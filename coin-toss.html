@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; frame-src 'self' https://fj-website-384fd.firebaseapp.com; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' https://www.gstatic.com; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com wss://firestore.googleapis.com https://firebasestorage.googleapis.com https://www.googleapis.com https://www.gstatic.com https://firebaseinstallations.googleapis.com https://fj-website-384fd.firebaseapp.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#020203">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="description" content="CoinToss 07 — a private, cryptographically fair coin toss.">
+  <title>CoinToss 07 — FJ</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css?v=20261213-1">
+</head>
+<body class="site-body coin-toss-body">
+  <header class="topbar">
+    <a class="site-mark" href="/" aria-label="FJ home">FJ</a>
+    <nav class="site-nav" aria-label="FJ pages">
+      <a href="/meet/">Meet me <span>01</span></a>
+      <a href="/gods/">To the gods <span>02</span></a>
+      <a href="/notes/">Notes <span>03</span></a>
+      <a href="/pip/">PIP + Notes <span>04</span></a>
+      <a href="/qr/">QR-tech <span>05</span></a>
+      <a href="/coin-toss-07/" aria-current="page">CoinToss <span>07</span></a>
+    </nav>
+  </header>
+
+  <main class="coin-toss-page" id="coin-toss-root">
+    <section class="coin-stage" aria-labelledby="coin-title">
+      <p class="eyebrow">FJ / FAIR CHANCE 07</p>
+      <h1 id="coin-title">CoinToss<span>.</span></h1>
+
+      <div class="coin-wrap" id="coin-wrap">
+        <div class="coin-shadow" aria-hidden="true"></div>
+        <div class="coin" id="coin" role="img" aria-label="Coin showing heads">
+          <div class="coin-face coin-heads">
+            <span class="coin-rim"></span>
+            <span class="coin-mark coin-mark-heads" aria-hidden="true">FJ</span>
+            <span class="coin-label" data-heads-label>HEADS</span>
+          </div>
+          <div class="coin-face coin-tails">
+            <span class="coin-rim"></span>
+            <span class="coin-mark coin-mark-tails" aria-hidden="true">07</span>
+            <span class="coin-label" data-tails-label>TAILS</span>
+          </div>
+        </div>
+      </div>
+
+      <p class="coin-result" id="coin-result" role="status" aria-live="polite" aria-atomic="true">READY</p>
+      <button class="coin-toss-button" id="coin-toss-button" type="button">
+        <span>Toss the coin</span><b aria-hidden="true">↗</b>
+      </button>
+    </section>
+
+    <aside class="coin-controls" aria-label="CoinToss settings and history">
+      <section class="coin-panel">
+        <div class="coin-panel-heading">
+          <p class="card-index">07 / CONTROL</p>
+          <button class="coin-icon-button" id="coin-mute" type="button" aria-label="Mute coin sound" aria-pressed="false">♪</button>
+        </div>
+
+        <fieldset>
+          <legend>Theme</legend>
+          <div class="coin-segmented" id="coin-theme">
+            <button type="button" data-theme="standard" aria-pressed="true">Standard</button>
+            <button type="button" data-theme="currency" aria-pressed="false">Currency</button>
+            <button type="button" data-theme="emoji" aria-pressed="false">Emoji</button>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Animation speed</legend>
+          <label class="coin-range">
+            <span>Quick</span>
+            <input id="coin-speed" type="range" min="0" max="2" step="1" value="1">
+            <span>Slow</span>
+          </label>
+        </fieldset>
+
+        <fieldset class="coin-label-fields">
+          <legend>Custom labels</legend>
+          <label for="heads-label">Heads
+            <input id="heads-label" type="text" maxlength="16" value="HEADS" autocomplete="off">
+          </label>
+          <label for="tails-label">Tails
+            <input id="tails-label" type="text" maxlength="16" value="TAILS" autocomplete="off">
+          </label>
+        </fieldset>
+
+        <label class="coin-check">
+          <input id="coin-reduced-motion" type="checkbox">
+          <span>Reduced motion</span>
+        </label>
+
+        <button class="coin-share" id="coin-share" type="button">Share this setup <span>↗</span></button>
+        <p class="coin-share-status" id="coin-share-status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="coin-history" aria-labelledby="history-title">
+        <div class="coin-history-heading">
+          <h2 id="history-title">Session</h2>
+          <button id="coin-clear-history" type="button">Clear</button>
+        </div>
+        <div class="coin-counts" aria-label="Session totals">
+          <div><span data-heads-label>HEADS</span><strong id="heads-count">0</strong></div>
+          <div><span data-tails-label>TAILS</span><strong id="tails-count">0</strong></div>
+        </div>
+        <ol id="coin-history-list" class="coin-history-list" aria-label="Coin toss history"></ol>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="coin-footer">
+    <span>CRYPTOGRAPHICALLY RANDOM</span>
+    <span>NO ACCOUNT / NO TRACKING</span>
+  </footer>
+  <script type="module" src="coin-toss.js?v=20261213-1"></script>
+</body>
+</html>
