@@ -15,7 +15,7 @@ const path = require('path');
 console.log("=== FULL WEBSITE AUDIT & ASSET VERIFICATION SUITE ===\n");
 
 const ROOT = path.join(__dirname, '..');
-const HTML_FILES = ['index.html', 'meet.html', 'gods.html', 'notes.html', 'random.html', 'qr.html', 'pip.html'];
+const HTML_FILES = ['index.html', 'meet.html', 'gods.html', 'notes.html', 'random.html', 'qr.html', 'pip.html', 'coin-toss.html'];
 let passedAudits = 0;
 
 // 1. Verify existence of all HTML files

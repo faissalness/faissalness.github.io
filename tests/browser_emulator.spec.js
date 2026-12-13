@@ -17,10 +17,14 @@ let origin;
 test.beforeAll(async () => {
   staticServer = http.createServer((request, response) => {
     const pathname = new URL(request.url, 'http://127.0.0.1').pathname;
-    const localPath = pathname === '/pip/' || pathname === '/pip'
+    const localPath = pathname === '/coin-toss-07/coin-toss.js'
+      ? 'coin-toss.js'
+      : pathname === '/pip/' || pathname === '/pip'
       ? 'pip.html'
       : pathname === '/notes/' || pathname === '/notes'
         ? 'notes.html'
+          : pathname === '/coin-toss-07/' || pathname === '/coin-toss-07'
+            ? 'coin-toss.html'
         : pathname.replace(/^\/(?:pip|notes)\//, '/').replace(/^\/+/, '');
     const file = path.resolve(root, localPath);
     if (!file.startsWith(`${root}${path.sep}`) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
@@ -40,6 +44,29 @@ test.beforeAll(async () => {
 
 test.afterAll(async () => {
   if (staticServer) await new Promise(resolve => staticServer.close(resolve));
+});
+
+test('CoinToss renders, tosses cryptographically, persists session history, and applies share settings', async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await context.newPage();
+  await page.goto(`${origin}/coin-toss-07/?heads=YES&tails=NO&theme=currency&speed=0&sound=off&motion=on`);
+  await expect(page.locator('#coin-toss-button')).toBeVisible();
+  await expect(page.locator('#heads-label')).toHaveValue('YES');
+  await expect(page.locator('#tails-label')).toHaveValue('NO');
+  await expect(page.locator('button[data-theme=currency]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#coin-toss-button').click();
+  await expect(page.locator('#coin-result')).not.toHaveText('FLIPPING');
+  const resultText = await page.locator('#coin-result').textContent();
+  expect(['YES', 'NO']).toContain(resultText);
+  await expect(page.locator('#coin-history-list li')).toHaveCount(1);
+  await expect(page.locator('#coin-clear-history')).toBeVisible();
+  await page.locator('#coin-clear-history').click();
+  await expect(page.locator('#coin-history-list li')).toHaveCount(0);
+  await page.locator('button[data-theme=emoji]').click();
+  await expect(page.locator('button[data-theme=emoji]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('#coin-share').click();
+  await expect(page.locator('#coin-share-status')).not.toHaveText('');
+  await context.close();
 });
 
 test('QR-tech renders and independently decodes its exact destination at desktop and mobile sizes', async ({ browser }) => {

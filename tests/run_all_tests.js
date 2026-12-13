@@ -19,6 +19,7 @@ const suites = [
   { name: "Invitations & Approval Workflow Suite", cmd: "node tests/invitations_approval_test.js", expectedTests: 3 },
   { name: "Client-Side QR Engine ISO/IEC Verification", cmd: "node tests/qr_client_test.js", expectedTests: 13 },
   { name: "Full Website & Asset Audit Suite", cmd: "node tests/website_audit_test.js", expectedTests: 45 },
+  { name: "CoinToss Cryptographic Fairness and Page Suite", cmd: "node tests/coin_toss_test.mjs", expectedTests: 12 },
   { name: "Human Verification and Reload Regression Checks", cmd: "node tests/human_verification_test.js", expectedTests: 6 },
   { name: "Cloudflare Worker Backend Security Suite", cmd: "node tests/worker_backend_test.js", expectedTests: 76 },
   { name: "Backend Authorization & Lifecycle Regression Suite", cmd: "node tests/backend_security_regression_test.js", expectedTests: 68 },
