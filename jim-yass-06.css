@@ -1,0 +1,991 @@
+/* Copyright (c) 2026 FJ. All Rights Reserved. */
+/* JimYass 06 — Futuristic Car Enthusiast Telemetry & Marketplace Styles */
+
+.jy-page {
+  width: min(1220px, calc(100% - 44px));
+  min-height: calc(100svh - 88px);
+  margin: 0 auto;
+  padding: 4vh 0 6vh;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.jy-auth-gate {
+  max-width: 720px;
+  margin: auto 0;
+  padding: clamp(26px, 4vw, 48px);
+  border: 1px solid #232427;
+  background: linear-gradient(145deg, #090a0d, #050506);
+  position: relative;
+}
+.jy-auth-gate::before {
+  content: "";
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  left: -1px;
+  top: -1px;
+  border-top: 1px solid var(--lime);
+  border-left: 1px solid var(--lime);
+}
+.jy-auth-gate h1 {
+  margin: 14px 0 18px;
+  font-size: clamp(2.6rem, 7vw, 5.2rem);
+  font-weight: 500;
+  line-height: 0.94;
+  letter-spacing: -0.08em;
+}
+.jy-auth-gate h1 span {
+  color: #6d6e72;
+}
+.jy-gate-copy {
+  color: #a6a7ac;
+  font-size: 13px;
+  line-height: 1.8;
+  margin: 0 0 26px;
+}
+.jy-gate-actions {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.jy-gate-actions .primary-button {
+  display: inline-flex;
+  align-items: center;
+  margin-top: 0;
+}
+
+.jy-app {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+
+/* Hero & Telemetry Stage */
+.jy-hero {
+  display: grid;
+  grid-template-columns: 0.95fr 1.05fr;
+  gap: clamp(20px, 3vw, 44px);
+  align-items: center;
+  padding: clamp(20px, 3vw, 34px);
+  border: 1px solid #232427;
+  background: radial-gradient(circle at 80% 35%, rgba(203, 255, 89, 0.06), transparent 55%),
+              linear-gradient(155deg, #090b0e 0%, #040506 100%);
+  position: relative;
+  overflow: hidden;
+}
+.jy-hero::before {
+  content: "";
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  left: -1px;
+  top: -1px;
+  border-top: 1px solid var(--lime);
+  border-left: 1px solid var(--lime);
+}
+
+.jy-hero-copy h1 {
+  margin: 16px 0 14px;
+  font-size: clamp(2.4rem, 5vw, 4.4rem);
+  font-weight: 500;
+  line-height: 0.96;
+  letter-spacing: -0.07em;
+}
+.jy-hero-copy h1 span {
+  color: var(--lime);
+}
+.jy-hero-intro {
+  color: #9e9fa5;
+  font-size: 13px;
+  line-height: 1.75;
+  max-width: 460px;
+  margin: 0 0 24px;
+}
+
+.jy-audio-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.jy-rev-button {
+  margin-top: 0;
+  height: 44px;
+  padding: 0 18px;
+}
+.jy-ctrl-btn {
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid #2e3036;
+  background: #0a0b0e;
+  color: #dedede;
+  font: 10px var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transition: border-color 0.2s, color 0.2s, background 0.2s;
+}
+.jy-ctrl-btn:hover {
+  border-color: var(--lime);
+  color: var(--lime);
+}
+.jy-ctrl-btn[aria-pressed="true"] {
+  border-color: var(--lime);
+  background: rgba(203, 255, 89, 0.12);
+  color: var(--lime);
+}
+
+.jy-telemetry-strip {
+  margin-top: 18px;
+  padding: 12px 14px;
+  border: 1px solid #1f2126;
+  background: #050608;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.jy-telemetry-label {
+  font: 9px var(--mono);
+  letter-spacing: 0.12em;
+  color: #777980;
+}
+.jy-rev-status {
+  margin: 0;
+  font: 11px var(--mono);
+  letter-spacing: 0.08em;
+  color: var(--lime);
+}
+
+/* Futuristic Car Stage */
+.jy-stage {
+  position: relative;
+  min-height: 300px;
+  border: 1px solid #1e2025;
+  background: radial-gradient(ellipse at 50% 62%, rgba(134, 217, 255, 0.08), transparent 65%), #040507;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: 14px 16px;
+  overflow: hidden;
+}
+.jy-wind-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0.85;
+}
+.jy-hud-top {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  font: 9px var(--mono);
+  letter-spacing: 0.12em;
+  color: #7e828b;
+}
+.jy-car-svg {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 540px;
+  height: auto;
+  justify-self: center;
+  align-self: center;
+  transition: transform 0.16s ease-out, filter 0.16s ease-out;
+  animation: jy-chassis-hover 4.8s ease-in-out infinite;
+}
+.jy-stage.is-revving .jy-car-svg {
+  animation: jy-chassis-rev 0.16s ease-in-out infinite alternate;
+  filter: drop-shadow(0 0 18px rgba(203, 255, 89, 0.28));
+}
+.jy-stage.is-revving .jy-wheel {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: jy-wheel-spin 0.35s linear infinite;
+}
+
+.jy-exhaust-rings {
+  position: absolute;
+  left: 9%;
+  bottom: 34%;
+  width: 90px;
+  height: 90px;
+  pointer-events: none;
+  z-index: 1;
+}
+.jy-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1px solid rgba(203, 255, 89, 0.75);
+  opacity: 0;
+  transform: scale(0.2);
+}
+.jy-stage.pulse-active .jy-ring-1 {
+  animation: jy-exhaust-pulse 0.55s ease-out forwards;
+}
+.jy-stage.pulse-active .jy-ring-2 {
+  animation: jy-exhaust-pulse 0.55s 0.08s ease-out forwards;
+  border-color: rgba(134, 217, 255, 0.65);
+}
+.jy-stage.pulse-active .jy-ring-3 {
+  animation: jy-exhaust-pulse 0.65s 0.16s ease-out forwards;
+  border-color: rgba(255, 113, 184, 0.55);
+}
+
+.jy-gauges {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  padding-top: 8px;
+}
+.jy-gauge-box {
+  border: 1px solid #1e2026;
+  background: rgba(8, 9, 12, 0.86);
+  padding: 8px 10px;
+}
+.jy-gauge-label {
+  font: 8px var(--mono);
+  letter-spacing: 0.12em;
+  color: #7d8088;
+}
+.jy-gauge-value {
+  float: right;
+  font: 10px var(--mono);
+  color: var(--paper);
+}
+.jy-bar-track {
+  margin-top: 7px;
+  height: 4px;
+  background: #181a1f;
+  overflow: hidden;
+}
+.jy-bar-fill {
+  height: 100%;
+  width: 11%;
+  background: linear-gradient(90deg, #87b835, var(--lime));
+  transition: width 0.14s ease-out;
+}
+.jy-bar-cyan {
+  width: 4%;
+  background: linear-gradient(90deg, #4b96c4, #86d9ff);
+}
+
+@keyframes jy-chassis-hover {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+@keyframes jy-chassis-rev {
+  0% { transform: translateY(0) scale(1); }
+  100% { transform: translateY(-2px) scale(1.012); }
+}
+@keyframes jy-wheel-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes jy-exhaust-pulse {
+  0% { opacity: 0.9; transform: scale(0.2); }
+  100% { opacity: 0; transform: scale(2.2); }
+}
+
+/* Reduced Motion Toggle + OS Pref */
+.jy-reduced-motion *,
+.jy-reduced-motion *::before,
+.jy-reduced-motion *::after {
+  animation: none !important;
+  transition-duration: 0.01ms !important;
+}
+
+/* Owner Studio Bar & Panels */
+.jy-owner-bar {
+  padding: 18px 22px;
+  border: 1px solid #3c4d21;
+  background: linear-gradient(120deg, rgba(203, 255, 89, 0.08), #07080a);
+}
+.jy-owner-bar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.jy-owner-bar-head h2 {
+  margin: 6px 0 0;
+  font-size: 1.25rem;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+}
+.jy-owner-bar-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.jy-owner-bar-actions .primary-button {
+  margin-top: 0;
+}
+.jy-pill-count {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 6px;
+  background: var(--lime);
+  color: #050606;
+  border-radius: 10px;
+  font-weight: 700;
+}
+
+.jy-panel {
+  border: 1px solid #282a30;
+  background: #07080a;
+  padding: clamp(18px, 3vw, 28px);
+}
+.jy-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  margin-bottom: 20px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #1e2025;
+}
+.jy-panel-head h2 {
+  margin: 6px 0 0;
+  font-size: 1.5rem;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+}
+
+.jy-editor-form {
+  display: grid;
+  gap: 16px;
+}
+.jy-form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.jy-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.jy-field-wide {
+  grid-column: 1 / -1;
+}
+.jy-field label {
+  font: 9px var(--mono);
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #a9abb0;
+}
+.jy-field input,
+.jy-field select,
+.jy-field textarea,
+.jy-comment-form textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #2f3137;
+  border-radius: 0;
+  background: #040507;
+  color: var(--paper);
+  font: 13px var(--sans);
+}
+.jy-field input:focus,
+.jy-field select:focus,
+.jy-field textarea:focus,
+.jy-comment-form textarea:focus {
+  outline: none;
+  border-color: var(--lime);
+}
+.jy-checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font: 11px var(--mono);
+  color: #cbccd1;
+}
+.jy-checkbox-row input {
+  accent-color: var(--lime);
+}
+
+.jy-specs-editor,
+.jy-photos-editor {
+  border-top: 1px solid #1d1f24;
+  padding-top: 14px;
+  display: grid;
+  gap: 10px;
+}
+.jy-specs-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font: 10px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #b5b7bc;
+}
+.jy-specs-rows {
+  display: grid;
+  gap: 8px;
+}
+.jy-spec-row {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr auto;
+  gap: 8px;
+}
+.jy-spec-row input {
+  padding: 8px 10px;
+  border: 1px solid #2e3036;
+  background: #040507;
+  color: var(--paper);
+  font-size: 12px;
+}
+.jy-photo-upload-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.jy-photo-upload-row input[type="text"] {
+  flex: 1;
+  min-width: 200px;
+  padding: 9px 12px;
+  border: 1px solid #2f3137;
+  background: #040507;
+  color: var(--paper);
+}
+.jy-editor-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+}
+.jy-editor-photo-card {
+  border: 1px solid #24262b;
+  background: #040507;
+  padding: 8px;
+  display: grid;
+  gap: 6px;
+}
+.jy-editor-photo-card img {
+  width: 100%;
+  height: 92px;
+  object-fit: cover;
+  display: block;
+}
+.jy-editor-photo-card p {
+  margin: 0;
+  font: 10px var(--mono);
+  color: #9b9da3;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.jy-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.jy-form-actions .primary-button {
+  margin-top: 0;
+}
+
+/* Search & Filter Toolbar */
+.jy-toolbar {
+  border: 1px solid #222429;
+  background: #07080a;
+  padding: 16px;
+  display: grid;
+  gap: 14px;
+}
+.jy-toolbar-top {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.jy-search-wrap {
+  flex: 1;
+  min-width: 220px;
+}
+.jy-search-wrap input {
+  width: 100%;
+  height: 42px;
+  padding: 0 14px;
+  border: 1px solid #2f3137;
+  background: #040507;
+  color: var(--paper);
+  font-size: 13px;
+}
+.jy-search-wrap input:focus {
+  outline: none;
+  border-color: var(--lime);
+}
+.jy-toolbar-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.jy-result-count {
+  font: 10px var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #93959c;
+}
+
+.jy-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: end;
+}
+.jy-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 130px;
+  flex: 1 1 130px;
+}
+.jy-filter-field label {
+  font: 8px var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #82848c;
+}
+.jy-filter-field select,
+.jy-filter-field input {
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #2b2d33;
+  background: #040507;
+  color: var(--paper);
+  font-size: 12px;
+}
+.jy-reset-btn {
+  height: 36px;
+  padding: 0 10px;
+}
+
+/* Listings Grid */
+.jy-loading,
+.jy-empty {
+  border: 1px solid #202226;
+  background: #060709;
+  padding: 40px 24px;
+  text-align: center;
+  color: #9e9fa5;
+}
+.jy-empty h3 {
+  margin: 10px 0 8px;
+  color: var(--paper);
+  font-weight: 500;
+}
+
+.jy-listings-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.jy-card {
+  border: 1px solid #23252a;
+  background: linear-gradient(160deg, #0a0b0e, #050608);
+  display: flex;
+  flex-direction: column;
+  transition: border-color 0.25s, transform 0.25s;
+}
+.jy-card:hover {
+  border-color: #545862;
+  transform: translateY(-3px);
+}
+.jy-card-media {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  background: #040507;
+  border-bottom: 1px solid #1e2025;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+}
+.jy-card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.jy-card-placeholder {
+  font: 10px var(--mono);
+  letter-spacing: 0.12em;
+  color: #6c6e75;
+  text-transform: uppercase;
+  padding: 12px;
+  text-align: center;
+}
+.jy-card-badges {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+.jy-badge {
+  padding: 4px 8px;
+  font: 8px var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  background: rgba(5, 6, 8, 0.86);
+  border: 1px solid #35373e;
+  color: var(--paper);
+}
+.jy-badge-lime {
+  border-color: rgba(203, 255, 89, 0.5);
+  color: var(--lime);
+}
+.jy-badge-draft {
+  border-color: rgba(255, 113, 184, 0.5);
+  color: var(--pink);
+}
+
+.jy-card-body {
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+.jy-card-kicker {
+  font: 9px var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #82848c;
+}
+.jy-card-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.jy-card-price {
+  font: 1.15rem var(--mono);
+  color: var(--lime);
+  font-weight: 500;
+}
+.jy-card-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.jy-pill {
+  padding: 3px 7px;
+  border: 1px solid #24262c;
+  font: 9px var(--mono);
+  color: #b4b5ba;
+}
+.jy-card-desc {
+  margin: 0;
+  color: #95969c;
+  font-size: 12px;
+  line-height: 1.55;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.jy-card-actions {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid #1b1d21;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.jy-card-owner-btns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* Modal Detail View */
+.jy-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  background: rgba(2, 2, 3, 0.88);
+  backdrop-filter: blur(6px);
+  display: grid;
+  place-items: center;
+  padding: 18px;
+  overflow-y: auto;
+}
+.jy-modal {
+  width: min(940px, 100%);
+  max-height: 92vh;
+  overflow-y: auto;
+  border: 1px solid #303238;
+  background: #07080a;
+  padding: clamp(18px, 3vw, 30px);
+  position: relative;
+}
+.jy-modal:focus {
+  outline: 1px solid var(--lime);
+}
+.jy-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #202227;
+}
+.jy-modal-head h2 {
+  margin: 6px 0 0;
+  font-size: clamp(1.3rem, 3vw, 2rem);
+  font-weight: 500;
+  letter-spacing: -0.04em;
+}
+.jy-modal-body {
+  display: grid;
+  gap: 24px;
+  margin-top: 18px;
+}
+
+.jy-gallery-stage {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #040507;
+  border: 1px solid #22242a;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+.jy-gallery-main-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+.jy-gallery-placeholder {
+  font: 10px var(--mono);
+  letter-spacing: 0.14em;
+  color: #707279;
+}
+.jy-gallery-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 38px;
+  height: 38px;
+  border: 1px solid #3c3e45;
+  background: rgba(5, 6, 8, 0.84);
+  color: var(--paper);
+  font-size: 20px;
+  display: grid;
+  place-items: center;
+}
+.jy-gallery-prev { left: 10px; }
+.jy-gallery-next { right: 10px; }
+.jy-gallery-nav:hover { border-color: var(--lime); color: var(--lime); }
+.jy-gallery-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+  font: 10px var(--mono);
+  color: #93959c;
+}
+.jy-gallery-thumbs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.jy-thumb-btn {
+  width: 78px;
+  height: 52px;
+  padding: 0;
+  border: 1px solid #2a2c32;
+  background: #040507;
+  overflow: hidden;
+}
+.jy-thumb-btn.active {
+  border-color: var(--lime);
+}
+.jy-thumb-btn img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.jy-detail-price-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.jy-detail-price {
+  font: 1.5rem var(--mono);
+  color: var(--lime);
+}
+.jy-status-badge {
+  padding: 4px 10px;
+  border: 1px solid #35373e;
+  font: 9px var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+.jy-detail-description {
+  margin: 0 0 18px;
+  color: #cdced2;
+  font-size: 13px;
+  line-height: 1.75;
+  white-space: pre-wrap;
+}
+.jy-detail-specs {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+}
+.jy-spec-item {
+  border: 1px solid #202227;
+  background: #050608;
+  padding: 10px 12px;
+}
+.jy-spec-item dt {
+  font: 8px var(--mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #7d7f86;
+}
+.jy-spec-item dd {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--paper);
+}
+
+.jy-detail-section {
+  border-top: 1px solid #202227;
+  padding-top: 20px;
+  display: grid;
+  gap: 12px;
+}
+.jy-detail-section h3 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 500;
+}
+.jy-privacy-note {
+  margin: 0;
+  font-size: 11px;
+  color: #93959c;
+}
+.jy-inquiry-form {
+  display: grid;
+  gap: 12px;
+}
+.jy-hp-field {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.jy-comments-list,
+.jy-inbox-list {
+  display: grid;
+  gap: 10px;
+}
+.jy-comment-card,
+.jy-inbox-card {
+  border: 1px solid #22242a;
+  background: #050608;
+  padding: 12px 14px;
+  display: grid;
+  gap: 6px;
+}
+.jy-comment-head,
+.jy-inbox-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.jy-comment-author {
+  font: 10px var(--mono);
+  color: var(--lime);
+}
+.jy-comment-date {
+  font: 9px var(--mono);
+  color: #7e8087;
+}
+.jy-comment-body {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: #e4e4e7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.jy-comment-form {
+  display: grid;
+  gap: 10px;
+}
+.jy-comment-form .primary-button {
+  justify-self: start;
+  margin-top: 0;
+}
+.jy-danger-link {
+  color: #ff8a99;
+}
+
+@media (max-width: 960px) {
+  .jy-hero {
+    grid-template-columns: 1fr;
+  }
+  .jy-listings-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .jy-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .jy-page {
+    width: calc(100% - 28px);
+    padding-top: 2vh;
+  }
+  .jy-listings-grid {
+    grid-template-columns: 1fr;
+  }
+  .jy-form-grid {
+    grid-template-columns: 1fr;
+  }
+  .jy-spec-row {
+    grid-template-columns: 1fr;
+  }
+  .jy-audio-controls {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .jy-rev-button {
+    grid-column: 1 / -1;
+  }
+}

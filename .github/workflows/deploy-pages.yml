@@ -34,7 +34,8 @@ jobs:
           mkdir -p dist
           for file in \
             index.html meet.html gods.html notes.html random.html qr.html pip.html coin-toss.html ground-zero.html \
-            app.js private-page.js notes.js pip.js ground-zero.js coin-toss.js note-crypto.mjs random.js qr-client.js qr-tech.js qr-url.js destinations.js \
+            app.js private-page.js notes.js pip.js ground-zero.js coin-toss.js equb-08.js equb-08.css note-crypto.mjs random.js qr-client.js qr-tech.js qr-url.js destinations.js \
+            jim-yass-06.js jim-yass-06.css jim-yass-06-audio.js jim-yass-06-entry.js jim-yass-06-entry.css \
             firebase-config.js styles.css favicon.svg qr.png random-qr.png; do
             test -f "$file"
             cp -- "$file" dist/
@@ -56,6 +57,12 @@ jobs:
           mkdir -p dist/coin-toss-07
           cp -- coin-toss.html dist/coin-toss-07/index.html
           sed -i '/<head>/a\  <base href="/">' dist/coin-toss-07/index.html
+          mkdir -p dist/jim-yass-06
+          cp -- jim-yass-06/index.html dist/jim-yass-06/index.html
+          sed -i '/<head>/a\  <base href="/">' dist/jim-yass-06/index.html
+          mkdir -p dist/equb-08
+          cp -- equb-08/index.html dist/equb-08/index.html
+          sed -i '/<head>/a\  <base href="/">' dist/equb-08/index.html
           if find dist -type f \( -iname '*.map' -o -iname '*worker*' -o -iname '*serviceaccount*' \) | grep -q .; then
             echo "Unexpected backend or source-map file in public artifact" >&2
             exit 1

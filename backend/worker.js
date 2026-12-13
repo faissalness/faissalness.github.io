@@ -10,6 +10,9 @@
  * - Durable password reset jobs via Firebase Identity Toolkit sendOobCode
  */
 
+import { handleJimYassRequest } from "./jimyass.js";
+import { handleEqubRequest } from "./equb.js";
+
 const OWNER_UID = "hDbzbNTC7pOuU2UFCjFksopbgaG3";
 const PROJECT_ID = "fj-website-384fd";
 const SITE_ORIGIN = "https://faissalness.github.io";
@@ -410,7 +413,7 @@ export default {
     const requestOrigin = request.headers.get("Origin");
     const corsHeaders = {
       "Vary": "Origin",
-      "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
+      "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
       "Access-Control-Allow-Headers": "Content-Type, Authorization",
       "Cache-Control": "no-store",
       "X-Content-Type-Options": "nosniff",
@@ -440,6 +443,29 @@ export default {
       const account = await env.DB.prepare("SELECT status, pip_status AS pipStatus FROM registered_users WHERE uid = ?").bind(uid).first();
       return account?.status === "active" && account?.pipStatus === "active";
     };
+
+    if (url.pathname.startsWith("/api/jimyass/")) {
+      return handleJimYassRequest(request, env, url, corsHeaders, {
+        readIdentity,
+        accountIsActive,
+        isOwnerIdentity,
+        readBoundedBody,
+        validProfileImage,
+        cleanDisplayName,
+        bufferToHex,
+        OWNER_UID
+      });
+    }
+
+    if (url.pathname.startsWith("/api/equb/")) {
+      return handleEqubRequest(request, env, url, corsHeaders, {
+        readIdentity,
+        accountIsActive,
+        isOwnerIdentity,
+        cleanDisplayName,
+        OWNER_UID
+      });
+    }
 
     if (url.pathname === "/api/users/count" && request.method === "GET") {
       try {
