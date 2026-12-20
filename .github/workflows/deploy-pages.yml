@@ -60,6 +60,9 @@ jobs:
           mkdir -p dist/jim-yass-06
           cp -- jim-yass-06/index.html dist/jim-yass-06/index.html
           sed -i '/<head>/a\  <base href="/">' dist/jim-yass-06/index.html
+          mkdir -p dist/vip-09
+          cp -- vip-09/index.html dist/vip-09/index.html
+          test -s dist/vip-09/index.html
           mkdir -p dist/equb-08
           cp -- equb-08/index.html dist/equb-08/index.html
           sed -i '/<head>/a\  <base href="/">' dist/equb-08/index.html
