@@ -290,3 +290,144 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:1px solid var(-
 @media(max-width:850px){.coin-toss-page{grid-template-columns:1fr;width:calc(100% - 36px);align-content:start;padding-top:18px}.coin-wrap{width:min(350px,78vw);margin-block:18px 10px}.coin-controls{grid-template-columns:minmax(0,1fr) minmax(240px,.7fr);align-items:start}.coin-toss-body .topbar{height:70px}.coin-toss-body .site-nav{gap:10px}.coin-toss-body .site-nav a{font-size:7px}.coin-toss-body .site-nav a span{display:none}}
 @media(max-width:600px){.coin-toss-page{width:calc(100% - 28px);min-height:auto}.coin-stage h1{font-size:clamp(3.2rem,16vw,5.4rem)}.coin-wrap{width:min(320px,86vw)}.coin-controls{grid-template-columns:1fr}.coin-toss-button{height:54px}.coin-panel{padding:15px}.coin-history-list{max-height:92px}.coin-footer{width:calc(100% - 28px);margin-top:20px}.coin-toss-body .site-nav a:nth-child(1),.coin-toss-body .site-nav a:nth-child(2),.coin-toss-body .site-nav a:nth-child(3){display:none}}
 
+/* FJ FREQUENCIES VIP09 START */
+/* Release 1797775296589 */
+
+header.topbar{
+  height:auto;
+  min-height:80px;
+  padding-block:20px;
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  column-gap:26px;
+  row-gap:16px;
+}
+
+.topbar nav.site-nav:not([hidden]),
+.hero-copy .hero-links{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  min-width:0;
+  max-width:100%;
+  gap:14px clamp(16px,1.8vw,26px);
+}
+
+.topbar nav.site-nav:not([hidden]){
+  flex:1 1 680px;
+  justify-content:flex-end;
+}
+
+.topbar nav.site-nav[hidden],
+.site-nav [hidden]{
+  display:none!important;
+}
+
+.topbar nav.site-nav a,
+.hero-copy .hero-links a{
+  display:inline-flex;
+  align-items:baseline;
+  justify-content:center;
+  gap:5px;
+  margin:0;
+  white-space:nowrap;
+  flex:0 0 auto;
+  font-size:10px;
+  line-height:1.55;
+  padding-block:6px;
+  text-decoration:none;
+}
+
+.topbar nav.site-nav a span,
+.hero-copy .hero-links a span{
+  display:inline;
+  font-size:9px;
+  margin:0;
+}
+
+.hero-copy{
+  min-width:0;
+}
+
+.fj-frequency-label{
+  flex:0 0 100%;
+  font:10px var(--mono,monospace);
+  letter-spacing:.22em;
+  text-transform:uppercase;
+  text-align:right;
+  color:#a6a6aa;
+}
+
+.vip09 .hero-copy h1 span,
+.vip09 a[aria-current="page"],
+.vip09 .hero-intro a{
+  color:var(--lime,#cbff59);
+}
+
+.vip09 .hero-copy h1{
+  font-size:clamp(4rem,9vw,10rem);
+  letter-spacing:-.08em;
+  line-height:.97;
+}
+
+.vip09 .monogram{
+  color:var(--lime,#cbff59);
+}
+
+.vip09 .hero-intro a{
+  text-decoration:underline;
+  text-underline-offset:4px;
+}
+
+.vip09 .hero-links{
+  margin-top:32px;
+}
+
+@media(max-width:900px){
+  header.topbar{
+    padding-block:18px;
+  }
+
+  .topbar nav.site-nav:not([hidden]){
+    flex-basis:100%;
+    justify-content:flex-start;
+    gap:14px 18px;
+  }
+
+  .fj-frequency-label{
+    text-align:left;
+  }
+}
+
+@media(max-width:600px){
+  header.topbar{
+    padding-inline:20px;
+    min-height:70px;
+  }
+
+  .topbar nav.site-nav:not([hidden]),
+  .hero-copy .hero-links{
+    gap:12px 16px;
+  }
+
+  .topbar nav.site-nav a,
+  .hero-copy .hero-links a{
+    font-size:10px;
+    min-height:32px;
+    align-items:center;
+  }
+
+  .vip09 .hero-copy h1{
+    font-size:clamp(3.6rem,17vw,6rem);
+  }
+}
+
+@media(max-width:380px){
+  .topbar nav.site-nav:not([hidden]),
+  .hero-copy .hero-links{
+    gap:10px 14px;
+  }
+}
+
+/* FJ FREQUENCIES VIP09 END */
