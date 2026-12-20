@@ -66,6 +66,10 @@ export async function membership(db,env,api,{uid,op,code}){
   if(!sub.livemode||sub.id!==s.sub||sub.metadata?.fj_uid!==uid||sub.items.data.length!==1||item.price.id!==env.PRICE||item.quantity!==1)throw Error('Subscription mismatch')
   if(!['canceled','incomplete_expired'].includes(sub.status)){
    if(op==='cancel'&&!sub.cancel_at_period_end)sub=await api(path,{cancel_at_period_end:'true'},'fj-stop-'+s.sub)
+   if(op==='start'){
+    try{await configureRenewal(api,env,sub)}
+    catch{console.error('VIP renewal setting pending. Check Stripe subscription write permission.')}
+   }
    const end=sub.cancel_at||item.current_period_end||sub.current_period_end
    const renew=!sub.cancel_at_period_end&&!sub.cancel_at
    if(['active','trialing'].includes(sub.status)&&end*1000>now){
@@ -118,4 +122,33 @@ export async function membership(db,env,api,{uid,op,code}){
  }
  if(!open.url?.startsWith('https://checkout.stripe.com/'))throw Error('Wrong host')
  return {url:open.url}
+}
+
+export async function configureRenewal(api,env,sub){
+ if(!sub.livemode||!sub.metadata?.fj_uid||!['intro','annual'].includes(sub.metadata.fj_offer)
+   ||sub.items?.data?.length!==1||sub.items.data[0].price.id!==env.PRICE||sub.items.data[0].quantity!==1
+   ||!['active','trialing','past_due'].includes(sub.status)||sub.cancel_at||sub.cancel_at_period_end
+   ||sub.pause_collection||sub.collection_method!=='charge_automatically'
+   ||sub.payment_settings?.save_default_payment_method==='on_subscription')return false
+ const updated=await api('subscriptions/'+sub.id,{
+  'payment_settings[save_default_payment_method]':'on_subscription',
+  proration_behavior:'none'
+ },'fj-renew-default-'+sub.id+'-'+Math.floor(Date.now()/3600000))
+ if(updated.id!==sub.id||updated.payment_settings?.save_default_payment_method!=='on_subscription')throw Error('Renewal setting not saved')
+ return true
+}
+export async function reconcile(api,env){
+ if(!env.PRICE||!env.ACCOUNT||(await api('account')).id!==env.ACCOUNT)throw Error('Check Stripe account')
+ let cursor='',calls=1,failed=false
+ do{
+  const page=await api('subscriptions?price='+encodeURIComponent(env.PRICE)+'&limit=100'+cursor)
+  calls++
+  for(const sub of page.data){
+   try{if(await configureRenewal(api,env,sub))calls++}
+   catch{failed=true;calls++}
+   if(calls>=45)break
+  }
+  cursor=page.has_more?'&starting_after='+encodeURIComponent(page.data.at(-1).id):''
+ }while(cursor&&calls<45)
+ if(failed)throw Error('Check Stripe subscription write permission')
 }
