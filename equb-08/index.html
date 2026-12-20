@@ -1,0 +1,81 @@
+<!doctype html>
+<!-- Copyright (c) 2026 FJ. All Rights Reserved. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#020203">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Equb 08 — FJ</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../styles.css?v=20261119-1">
+  <link rel="stylesheet" href="../equb-08.css?v=20261213-1">
+</head>
+<body class="site-body equb-body auth-pending">
+  <header class="topbar">
+    <a class="site-mark" href="/" aria-label="FJ home">FJ</a>
+    <nav class="site-nav" aria-label="FJ pages">
+      <a href="/meet/">Meet me <span>01</span></a>
+      <a href="/gods/">To the gods <span>02</span></a>
+      <a href="/notes/">Notes <span>03</span></a>
+      <a href="/pip/">PIP <span>04</span></a>
+      <a href="/qr/">QR-tech <span>05</span></a>
+      <a href="/jim-yass-06/">JimYass <span>06</span></a>
+      <a href="/coin-toss-07/">CoinToss <span>07</span></a>
+      <a href="/equb-08/" aria-current="page">Equb <span>08</span></a>
+    </nav>
+  </header>
+
+  <main class="equb-page">
+    <section class="equb-hero" aria-labelledby="equb-title">
+      <p class="eyebrow">FJ / COMMUNITY LEDGER / 08</p>
+      <h1 id="equb-title">Equb<span>.</span></h1>
+      <p>Small-group rotating savings coordination for Ethiopian and Eritrean communities. Pseudonymous, non-custodial, and transparent.</p>
+      <aside class="equb-risk" role="note">
+        <strong>No custody or automated payouts.</strong>
+        FJ never holds money or bank credentials. External transfer fees, deadlines, peer trust, and dispute risk remain with participants. Pseudonymity is limited: account metadata and administrators may still identify users.
+      </aside>
+    </section>
+
+    <p id="equb-status" class="status equb-status" role="status" aria-live="polite" hidden></p>
+
+    <section id="equb-auth" class="equb-auth" hidden>
+      <h2>Verified FJ account required</h2>
+      <p>Equb uses the existing FJ login. Sign in and verify that your PIP/Notes account is approved.</p>
+      <a class="primary-button" href="/">Sign in on FJ Home <span>↗</span></a>
+    </section>
+
+    <div id="equb-app" hidden>
+      <div class="equb-toolbar">
+        <h2>Rotating groups</h2>
+        <button id="equb-new" class="primary-button compact-btn" type="button">Create Group</button>
+      </div>
+
+      <section id="equb-create" class="equb-panel" aria-labelledby="equb-create-title" hidden>
+        <div class="equb-panel-head">
+          <h2 id="equb-create-title">Create Group</h2>
+          <button id="equb-close-create" class="icon-button" type="button" aria-label="Close creator">×</button>
+        </div>
+        <form id="equb-create-form" class="equb-form">
+          <label>Group name (sequentially shown as Group 1, Group 2, etc.)<input name="name" maxlength="80" required placeholder="Family Circle"></label>
+          <label>Pseudonym<input name="pseudonym" maxlength="32" required value="Member"></label>
+          <label>Fixed contribution amount (whole units)<input name="contribution" type="number" min="1" max="100000000" required></label>
+          <label>Schedule<select name="schedule"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></label>
+          <label>Maximum members<input name="maxMembers" type="number" min="2" max="100" value="12" required></label>
+          <label>Room password (optional)<input name="password" type="password" maxlength="128" autocomplete="new-password"></label>
+          <label>Rules<textarea name="rules" maxlength="3000" rows="5" placeholder="Contribution deadline, evidence method, acknowledgement process…"></textarea></label>
+          <button class="primary-button" type="submit">Create & become administrator <span>↗</span></button>
+        </form>
+      </section>
+
+      <section id="equb-groups" class="equb-groups" aria-label="Equb groups"></section>
+    </div>
+  </main>
+
+  <footer class="coin-footer">
+    <span>NON-CUSTODIAL LEDGER</span>
+    <span>FJ PLATFORM FEE — ZERO</span>
+  </footer>
+  <script type="module" src="../equb-08.js?v=20261213-1"></script>
+</body>
+</html>

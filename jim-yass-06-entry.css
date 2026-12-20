@@ -1,0 +1,101 @@
+/* Copyright (c) 2026 FJ. All Rights Reserved. */
+/* JimYass 06 — Homepage Entry Widget Styles */
+
+.jy-entry-card {
+  margin-top: 26px;
+  padding: 18px 20px;
+  border: 1px solid #26292f;
+  background: linear-gradient(135deg, rgba(203, 255, 89, 0.05), #07080a 65%);
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  gap: 12px;
+}
+.jy-entry-card::before {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  left: -1px;
+  top: -1px;
+  border-top: 1px solid var(--lime, #cbff59);
+  border-left: 1px solid var(--lime, #cbff59);
+}
+.jy-entry-sweep {
+  position: absolute;
+  inset: 0 auto 0 -40%;
+  width: 35%;
+  background: linear-gradient(90deg, transparent, rgba(203, 255, 89, 0.14), rgba(134, 217, 255, 0.1), transparent);
+  pointer-events: none;
+  opacity: 0;
+}
+.jy-entry-card.is-revving .jy-entry-sweep {
+  opacity: 1;
+  animation: jy-entry-sweep 0.55s ease-out infinite;
+}
+@keyframes jy-entry-sweep {
+  from { transform: translateX(0); }
+  to { transform: translateX(460%); }
+}
+.jy-entry-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.jy-entry-title {
+  margin: 4px 0 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+.jy-entry-status {
+  font: 10px var(--mono, monospace);
+  letter-spacing: 0.08em;
+  color: var(--lime, #cbff59);
+  margin: 0;
+}
+.jy-entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.jy-entry-btn {
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid #31343b;
+  background: #0a0b0e;
+  color: #e6e6e4;
+  font: 9px var(--mono, monospace);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+}
+.jy-entry-btn:hover,
+.jy-entry-btn[aria-pressed="true"] {
+  border-color: var(--lime, #cbff59);
+  color: var(--lime, #cbff59);
+}
+.jy-entry-primary {
+  background: var(--paper, #f3f2ee);
+  color: #08090b;
+  border-color: var(--paper, #f3f2ee);
+}
+.jy-entry-primary:hover {
+  background: var(--lime, #cbff59);
+  border-color: var(--lime, #cbff59);
+  color: #08090b;
+}
+.jy-entry-reduced .jy-entry-sweep {
+  animation: none !important;
+  opacity: 0 !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .jy-entry-sweep {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+}

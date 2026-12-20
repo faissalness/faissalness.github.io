@@ -12,7 +12,9 @@ const allowlist = allowlistSection.replace(/\\/g, '').trim().split(/\s+/).filter
 const required = [
   'index.html', 'meet.html', 'gods.html', 'notes.html', 'random.html', 'qr.html', 'pip.html', 'ground-zero.html',
   'app.js', 'private-page.js', 'notes.js', 'pip.js', 'ground-zero.js', 'note-crypto.mjs', 'random.js', 'qr-client.js', 'qr-tech.js', 'qr-url.js',
-  'destinations.js', 'firebase-config.js', 'styles.css', 'favicon.svg', 'qr.png'
+  'destinations.js', 'firebase-config.js', 'styles.css', 'favicon.svg', 'qr.png',
+  'coin-toss.html', 'coin-toss.js', 'jim-yass-06.js', 'jim-yass-06.css', 'jim-yass-06-audio.js',
+  'jim-yass-06-entry.js', 'jim-yass-06-entry.css', 'equb-08.js', 'equb-08.css'
 ];
 
 assert.ok(workflow.includes('actions/upload-pages-artifact@v3') && workflow.includes('actions/deploy-pages@v4'),
@@ -27,12 +29,12 @@ assert.ok(workflow.includes('cp -- pip.html dist/pip/index.html') && workflow.in
   'The PIP and QR clean routes must be included in the published artifact');
 
 const publicPages = ['index.html', 'meet.html', 'gods.html', 'notes.html', 'random.html', 'qr.html', 'pip.html', 'ground-zero.html'];
-const allPublicPagesCsp = publicPages.map(file => fs.readFileSync(path.join(root, file), 'utf8')).join('\n');
-assert.ok(allPublicPagesCsp.includes("script-src 'self' https://www.gstatic.com"),
-  'Published CSP must allow the Firebase SDK script source from gstatic');
-assert.ok(allPublicPagesCsp.includes('https://firebaseinstallations.googleapis.com'),
-  'Published CSP connect-src must allow the Firebase Installations API');
-assert.ok(allPublicPagesCsp.includes('https://fj-website-384fd.firebaseapp.com'),
-  'Published CSP must allow the Firebase Auth handler origin');
+const allPublicPagesHtml = publicPages.map(file => fs.readFileSync(path.join(root, file), 'utf8')).join('\n');
+assert.ok(!allPublicPagesHtml.includes('Content-Security-Policy'),
+  'Published pages must not carry inline CSP meta tags');
+assert.ok(!allPublicPagesHtml.includes('img-src'),
+  'Published pages must not carry duplicated img-src CSP directives');
+assert.ok(!allPublicPagesHtml.includes('font-src'),
+  'Published pages must not carry duplicated font-src CSP directives');
 
 console.log('=== PAGES PUBLIC ARTIFACT ALLOWLIST: 8 / 8 PASSED ===');

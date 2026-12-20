@@ -1,0 +1,486 @@
+<!doctype html>
+<!-- Copyright (c) 2026 FJ. All Rights Reserved. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <base href="/">
+  <meta name="theme-color" content="#020203">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="description" content="JimYass 06 — FJ futuristic automotive showroom, acoustic engine-rev telemetry, and private car marketplace.">
+  <title>JimYass 06 — FJ</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css?v=20261119-restore">
+  <link rel="stylesheet" href="/jim-yass-06.css?v=20261213-1">
+</head>
+<body class="site-body jy-body auth-pending">
+  <header class="topbar">
+    <a class="site-mark" id="fj" href="/" aria-label="FJ home">FJ</a>
+    <nav id="site-nav" class="site-nav" aria-label="FJ pages" hidden>
+      <a href="/ground-zero/" id="gz-nav" aria-label="Ground Zero 00" title="Ground Zero 00" hidden>Ground Zero 00</a>
+      <a href="/meet/">Meet me <span>01</span></a>
+      <a href="/gods/">To the gods <span>02</span></a>
+      <a href="/notes/">Notes <span>03</span></a>
+      <a href="/pip/">PIP + Notes <span>04</span></a>
+      <a href="/qr/">QR-tech <span>05</span></a>
+      <a href="/jim-yass-06/" aria-current="page">JimYass <span>06</span></a>
+      <a href="/coin-toss-07/">CoinToss <span>07</span></a>
+      <a href="/equb-08/">Equb <span>08</span></a>
+      <button class="icon-button signout" id="sign-out" type="button" aria-label="Sign out" title="Sign out">⇥</button>
+    </nav>
+  </header>
+
+  <main class="jy-page">
+    <div id="jy-global-status" class="status" role="status" aria-live="polite" hidden></div>
+
+    <!-- Authentication Gate (shown only when not signed in or unapproved) -->
+    <section id="jy-auth-gate" class="jy-auth-gate" aria-labelledby="jy-gate-title" hidden>
+      <p class="eyebrow">FJ / PRIVATE FREQUENCY / 006</p>
+      <h1 id="jy-gate-title">JimYass<br><span>06 Showroom.</span></h1>
+      <p id="jy-gate-copy" class="jy-gate-copy">Access to the JimYass 06 marketplace requires a verified, approved FJ account. Sign in on the main FJ website — there is no separate login.</p>
+      <div class="jy-gate-actions">
+        <a class="primary-button" href="/">Sign in on FJ Home <span>↗</span></a>
+      </div>
+    </section>
+
+    <!-- Authenticated Marketplace Application -->
+    <section id="jy-app" class="jy-app" hidden>
+      <!-- Futuristic Car Enthusiast Hero & Acoustic Telemetry Stage -->
+      <section class="jy-hero" aria-labelledby="jy-hero-title">
+        <div class="jy-hero-copy">
+          <p class="eyebrow">FJ / JIMYASS 06 <span class="live-dot" aria-hidden="true"></span> TELEMETRY &amp; GARAGE</p>
+          <h1 id="jy-hero-title">JimYass <span>06</span><br>Hyper-Garage.</h1>
+          <p class="jy-hero-intro">Aerodynamic telemetry, user-initiated twin-scroll acoustic synthesis, and an owner-curated private automotive marketplace.</p>
+
+          <div class="jy-audio-controls" role="group" aria-label="Engine rev sound and motion controls">
+            <button id="jy-rev-btn" class="primary-button jy-rev-button" type="button">
+              Ignite &amp; Rev (Khan ×3) <span>⚡</span>
+            </button>
+            <button id="jy-replay-btn" class="jy-ctrl-btn" type="button" aria-label="Replay engine rev sound">
+              ↻ Replay
+            </button>
+            <button id="jy-mute-btn" class="jy-ctrl-btn" type="button" aria-pressed="false">
+              🔊 Sound On
+            </button>
+            <button id="jy-motion-btn" class="jy-ctrl-btn" type="button" aria-pressed="false">
+              ✦ Full Motion
+            </button>
+          </div>
+
+          <div class="jy-telemetry-strip">
+            <span class="jy-telemetry-label">ACOUSTIC TELEMETRY</span>
+            <p id="jy-rev-status" class="jy-rev-status" role="status" aria-live="polite">IDLE · 900 RPM · STANDBY</p>
+          </div>
+        </div>
+
+        <div id="jy-stage" class="jy-stage" aria-label="Futuristic car silhouette and RPM telemetry display">
+          <canvas id="jy-wind-canvas" class="jy-wind-canvas" width="680" height="360" aria-hidden="true"></canvas>
+
+          <div class="jy-hud-top" aria-hidden="true">
+            <span>AERO VECTOR // 0.21 Cd</span>
+            <span>FJ—06 TELEMETRY</span>
+          </div>
+
+          <div class="jy-exhaust-rings" aria-hidden="true">
+            <span class="jy-ring jy-ring-1"></span>
+            <span class="jy-ring jy-ring-2"></span>
+            <span class="jy-ring jy-ring-3"></span>
+          </div>
+
+          <!-- Original futuristic GT coupe vector silhouette -->
+          <svg id="jy-car-svg" class="jy-car-svg" viewBox="0 0 640 240" role="img" aria-label="Futuristic JimYass 06 GT coupe silhouette">
+            <defs>
+              <linearGradient id="jyBodyGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#181b20"/>
+                <stop offset="48%" stop-color="#2a2f36"/>
+                <stop offset="100%" stop-color="#0d0f12"/>
+              </linearGradient>
+              <linearGradient id="jyLimeGlow" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#cbff59" stop-opacity="0.1"/>
+                <stop offset="55%" stop-color="#cbff59" stop-opacity="0.95"/>
+                <stop offset="100%" stop-color="#86d9ff" stop-opacity="0.9"/>
+              </linearGradient>
+            </defs>
+            <!-- Ground reflection line -->
+            <line x1="36" y1="196" x2="604" y2="196" stroke="#292c32" stroke-width="1.5"/>
+            <line id="jy-underglow" x1="120" y1="196" x2="520" y2="196" stroke="#cbff59" stroke-width="2" stroke-opacity="0.35"/>
+            <!-- Main aero body silhouette -->
+            <path d="M58,158 L72,130 L132,118 L218,74 Q292,56 382,66 L478,104 L568,120 L586,144 L574,166 L518,168 A44,44 0 0,0 434,168 L206,168 A44,44 0 0,0 122,168 L66,166 Z"
+                  fill="url(#jyBodyGrad)" stroke="#4d525c" stroke-width="1.6"/>
+            <!-- Canopy / glasshouse -->
+            <path d="M188,112 L236,80 Q306,66 376,76 L444,106 L342,112 Z"
+                  fill="#06080b" stroke="#86d9ff" stroke-opacity="0.45" stroke-width="1.2"/>
+            <!-- Signature aero side blade & lime character line -->
+            <path d="M110,136 Q275,124 552,134" fill="none" stroke="url(#jyLimeGlow)" stroke-width="2.4"/>
+            <!-- Active rear aero wing -->
+            <path d="M46,112 L94,104 L104,116 L54,120 Z" fill="#1b1e24" stroke="#cbff59" stroke-width="1.2"/>
+            <!-- Headlight & tail light blades -->
+            <path d="M530,126 L574,132 L566,138 L522,132 Z" fill="#cbff59"/>
+            <path d="M68,134 L94,132 L90,139 L64,141 Z" fill="#ff71b8"/>
+            <!-- Front & Rear Kinetic Wheels -->
+            <g class="jy-wheel" transform="translate(164 168)">
+              <circle r="36" fill="#07080a" stroke="#4c5059" stroke-width="2"/>
+              <circle r="24" fill="none" stroke="#cbff59" stroke-opacity="0.7" stroke-width="1.5" stroke-dasharray="10 6"/>
+              <circle r="7" fill="#cbff59"/>
+            </g>
+            <g class="jy-wheel" transform="translate(476 168)">
+              <circle r="36" fill="#07080a" stroke="#4c5059" stroke-width="2"/>
+              <circle r="24" fill="none" stroke="#86d9ff" stroke-opacity="0.7" stroke-width="1.5" stroke-dasharray="10 6"/>
+              <circle r="7" fill="#86d9ff"/>
+            </g>
+          </svg>
+
+          <div class="jy-gauges" aria-hidden="true">
+            <div class="jy-gauge-box">
+              <span class="jy-gauge-label">RPM</span>
+              <span id="jy-rpm-value" class="jy-gauge-value">0900</span>
+              <div class="jy-bar-track"><div id="jy-rpm-bar" class="jy-bar-fill"></div></div>
+            </div>
+            <div class="jy-gauge-box">
+              <span class="jy-gauge-label">BOOST</span>
+              <span id="jy-boost-value" class="jy-gauge-value">0.0 BAR</span>
+              <div class="jy-bar-track"><div id="jy-boost-bar" class="jy-bar-fill jy-bar-cyan"></div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Owner Studio Bar (visible only to authenticated site owner; backend enforces) -->
+      <section id="jy-owner-bar" class="jy-owner-bar" aria-label="Owner marketplace studio" hidden>
+        <div class="jy-owner-bar-head">
+          <div>
+            <p class="eyebrow">OWNER GARAGE CONTROL</p>
+            <h2>Manage Listings &amp; Buyer Inquiries</h2>
+          </div>
+          <div class="jy-owner-bar-actions">
+            <button id="jy-open-create" class="primary-button compact-btn" type="button">+ New Listing</button>
+            <button id="jy-open-owner-inbox" class="jy-ctrl-btn" type="button">Inquiry Inbox <span id="jy-owner-inbox-count" class="jy-pill-count">0</span></button>
+            <button id="jy-seed-drafts" class="jy-ctrl-btn" type="button">Load Sample Drafts</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Owner Listing Editor Panel -->
+      <section id="jy-editor-panel" class="jy-panel" aria-labelledby="jy-editor-title" hidden>
+        <div class="jy-panel-head">
+          <div>
+            <p class="eyebrow">OWNER STUDIO</p>
+            <h2 id="jy-editor-title">Create Vehicle Listing</h2>
+          </div>
+          <button id="jy-close-editor" class="icon-button" type="button" aria-label="Close listing editor">×</button>
+        </div>
+
+        <form id="jy-listing-form" class="jy-editor-form">
+          <input type="hidden" id="jy-edit-id">
+          <div class="jy-form-grid">
+            <div class="jy-field jy-field-wide">
+              <label for="jy-f-title">Listing Title *</label>
+              <input id="jy-f-title" type="text" required minlength="3" maxlength="120" placeholder="e.g. 2025 Porsche Taycan Turbo GT Weissach">
+            </div>
+            <div class="jy-field">
+              <label for="jy-f-make">Make *</label>
+              <input id="jy-f-make" type="text" required minlength="2" maxlength="48" placeholder="Porsche">
+            </div>
+            <div class="jy-field">
+              <label for="jy-f-model">Model *</label>
+              <input id="jy-f-model" type="text" required maxlength="64" placeholder="Taycan Turbo GT">
+            </div>
+            <div class="jy-field">
+              <label for="jy-f-year">Year *</label>
+              <input id="jy-f-year" type="number" required min="1900" max="2032" placeholder="2025">
+            </div>
+            <div class="jy-field">
+              <label for="jy-f-price">Price *</label>
+              <input id="jy-f-price" type="number" required min="1" max="50000000" placeholder="215000">
+            </div>
+            <div class="jy-field">
+              <label for="jy-f-currency">Currency</label>
+              <select id="jy-f-currency">
+                <option value="USD">USD ($)</option>
+                <option value="EUR">EUR (€)</option>
+                <option value="SEK">SEK (kr)</option>
+                <option value="GBP">GBP (£)</option>
+              </select>
+            </div>
+            <div class="jy-field">
+              <label for="jy-f-mileage">Mileage (km)</label>
+              <input id="jy-f-mileage" type="number" min="0" max="2000000" value="0">
+            </div>
+            <div class="jy-field">
+              <label for="jy-f-hp">Horsepower (HP)</label>
+              <input id="jy-f-hp" type="number" min="1" max="5000" placeholder="789">
+            </div>
+            <div class="jy-field">
+              <label for="jy-f-drivetrain">Drivetrain</label>
+              <input id="jy-f-drivetrain" type="text" maxlength="40" placeholder="AWD / RWD">
+            </div>
+            <div class="jy-field">
+              <label for="jy-f-fuel">Powertrain / Fuel</label>
+              <input id="jy-f-fuel" type="text" maxlength="40" placeholder="Twin-Turbo V8 / Electric">
+            </div>
+            <div class="jy-field">
+              <label for="jy-f-transmission">Transmission</label>
+              <input id="jy-f-transmission" type="text" maxlength="48" placeholder="8-Speed PDK">
+            </div>
+            <div class="jy-field">
+              <label for="jy-f-color">Exterior Finish</label>
+              <input id="jy-f-color" type="text" maxlength="48" placeholder="Obsidian Acid Lime">
+            </div>
+            <div class="jy-field">
+              <label for="jy-f-location">Location</label>
+              <input id="jy-f-location" type="text" maxlength="80" placeholder="Stockholm, SE">
+            </div>
+            <div class="jy-field">
+              <label for="jy-f-status">Publication Status</label>
+              <select id="jy-f-status">
+                <option value="draft">Draft (owner only)</option>
+                <option value="published">Published (visible to FJ members)</option>
+                <option value="sold">Sold (archive)</option>
+                <option value="archived">Archived</option>
+              </select>
+            </div>
+          </div>
+
+          <label class="jy-checkbox-row">
+            <input id="jy-f-featured" type="checkbox"> Feature this vehicle at top of showroom
+          </label>
+
+          <div class="jy-field">
+            <label for="jy-f-description">Description &amp; Provenance *</label>
+            <textarea id="jy-f-description" rows="4" required minlength="10" maxlength="6000" placeholder="Describe build sheet, maintenance history, condition, and highlights…"></textarea>
+          </div>
+
+          <div class="jy-specs-editor">
+            <div class="jy-specs-head">
+              <span>Custom Specifications (max 16)</span>
+              <button id="jy-add-spec-row" class="jy-ctrl-btn" type="button">+ Add Spec</button>
+            </div>
+            <div id="jy-specs-rows" class="jy-specs-rows"></div>
+          </div>
+
+          <!-- Multi-photo uploader -->
+          <div class="jy-photos-editor">
+            <div class="jy-specs-head">
+              <span>Advertisement Photographs (PNG/JPEG/WebP, max 512 KB each, up to 6)</span>
+            </div>
+            <div id="jy-editor-existing-photos" class="jy-editor-photo-grid"></div>
+            <div class="jy-photo-upload-row">
+              <input id="jy-f-photos" type="file" accept="image/png,image/jpeg,image/webp" multiple>
+              <input id="jy-f-photo-caption" type="text" maxlength="120" placeholder="Optional caption for newly selected photos">
+            </div>
+            <p class="micro-note">Save a new listing first or edit an existing listing to attach multiple photographs.</p>
+          </div>
+
+          <div class="jy-form-actions">
+            <button id="jy-save-listing" class="primary-button" type="submit">Save Listing <span>↗</span></button>
+            <button id="jy-cancel-editor" class="text-button" type="button">Cancel</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- Owner Inquiry Inbox Panel -->
+      <section id="jy-owner-inbox-panel" class="jy-panel" aria-labelledby="jy-owner-inbox-title" hidden>
+        <div class="jy-panel-head">
+          <div>
+            <p class="eyebrow">PRIVATE INBOX / OWNER ONLY</p>
+            <h2 id="jy-owner-inbox-title">Quote &amp; Purchase Requests</h2>
+          </div>
+          <button id="jy-close-owner-inbox" class="icon-button" type="button" aria-label="Close owner inquiry inbox">×</button>
+        </div>
+        <div id="jy-owner-inbox-list" class="jy-inbox-list" aria-live="polite"></div>
+      </section>
+
+      <!-- User Sent Inquiries Panel -->
+      <section id="jy-my-inquiries-panel" class="jy-panel" aria-labelledby="jy-my-inquiries-title" hidden>
+        <div class="jy-panel-head">
+          <div>
+            <p class="eyebrow">YOUR REQUESTS</p>
+            <h2 id="jy-my-inquiries-title">My Sent Quotes &amp; Inquiries</h2>
+          </div>
+          <button id="jy-close-my-inquiries" class="icon-button" type="button" aria-label="Close my inquiries">×</button>
+        </div>
+        <div id="jy-my-inquiries-list" class="jy-inbox-list" aria-live="polite"></div>
+      </section>
+
+      <!-- Marketplace Search, Filter & Sort Toolbar -->
+      <section class="jy-toolbar" aria-label="Search and filter car listings">
+        <div class="jy-toolbar-top">
+          <div class="jy-search-wrap">
+            <label class="sr-only" for="jy-search">Search vehicles</label>
+            <input id="jy-search" type="search" maxlength="80" placeholder="Search make, model, title, location…">
+          </div>
+          <div class="jy-toolbar-meta">
+            <span id="jy-result-count" class="jy-result-count">0 vehicles</span>
+            <button id="jy-open-my-inquiries" class="jy-ctrl-btn" type="button">My Requests</button>
+          </div>
+        </div>
+
+        <div class="jy-filter-row">
+          <div class="jy-filter-field">
+            <label for="jy-filter-make">Make</label>
+            <select id="jy-filter-make"><option value="">All makes</option></select>
+          </div>
+          <div class="jy-filter-field">
+            <label for="jy-filter-fuel">Powertrain</label>
+            <select id="jy-filter-fuel"><option value="">All powertrains</option></select>
+          </div>
+          <div class="jy-filter-field">
+            <label for="jy-filter-drivetrain">Drivetrain</label>
+            <select id="jy-filter-drivetrain"><option value="">All drivetrains</option></select>
+          </div>
+          <div class="jy-filter-field">
+            <label for="jy-filter-max-price">Max Price</label>
+            <input id="jy-filter-max-price" type="number" min="1" placeholder="Any">
+          </div>
+          <div class="jy-filter-field">
+            <label for="jy-filter-min-year">Min Year</label>
+            <input id="jy-filter-min-year" type="number" min="1900" max="2032" placeholder="Any">
+          </div>
+          <div id="jy-owner-status-filter-wrap" class="jy-filter-field" hidden>
+            <label for="jy-filter-status">Status</label>
+            <select id="jy-filter-status">
+              <option value="all">All statuses</option>
+              <option value="published">Published</option>
+              <option value="draft">Drafts</option>
+              <option value="sold">Sold</option>
+              <option value="archived">Archived</option>
+            </select>
+          </div>
+          <div class="jy-filter-field">
+            <label for="jy-sort">Sort by</label>
+            <select id="jy-sort">
+              <option value="newest">Featured &amp; Newest</option>
+              <option value="price_asc">Price: Low to High</option>
+              <option value="price_desc">Price: High to Low</option>
+              <option value="year_desc">Year: Newest First</option>
+              <option value="mileage_asc">Mileage: Lowest First</option>
+            </select>
+          </div>
+          <button id="jy-reset-filters" class="text-button jy-reset-btn" type="button">Reset</button>
+        </div>
+      </section>
+
+      <!-- Listings Grid + Loading + Empty States -->
+      <section aria-label="Vehicle marketplace listings">
+        <div id="jy-loading" class="jy-loading" role="status" aria-live="polite" hidden>
+          Loading showroom telemetry &amp; listings…
+        </div>
+        <div id="jy-empty" class="jy-empty" hidden>
+          <p class="eyebrow">SHOWROOM EMPTY</p>
+          <h3>No matching vehicles right now.</h3>
+          <p id="jy-empty-copy">Try adjusting your search filters, or check back as new vehicles are published.</p>
+        </div>
+        <div id="jy-listings-grid" class="jy-listings-grid"></div>
+      </section>
+    </section>
+
+    <!-- Listing Detail, Photo Gallery, Comments & Request-to-Buy Modal -->
+    <div id="jy-detail-backdrop" class="jy-modal-backdrop" hidden>
+      <div id="jy-detail-dialog" class="jy-modal" role="dialog" aria-modal="true" aria-labelledby="jy-detail-title" tabindex="-1">
+        <div class="jy-modal-head">
+          <div>
+            <p id="jy-detail-eyebrow" class="eyebrow">VEHICLE SPECIFICATION</p>
+            <h2 id="jy-detail-title">Vehicle</h2>
+          </div>
+          <button id="jy-detail-close" class="icon-button" type="button" aria-label="Close vehicle details">×</button>
+        </div>
+
+        <div class="jy-modal-body">
+          <!-- Photo Gallery -->
+          <div class="jy-gallery" aria-label="Vehicle photograph gallery">
+            <div class="jy-gallery-stage">
+              <div id="jy-gallery-placeholder" class="jy-gallery-placeholder">NO PHOTOGRAPHS ATTACHED</div>
+              <img id="jy-gallery-main-img" class="jy-gallery-main-img" alt="" hidden>
+              <button id="jy-gallery-prev" class="jy-gallery-nav jy-gallery-prev" type="button" aria-label="Previous photo" hidden>‹</button>
+              <button id="jy-gallery-next" class="jy-gallery-nav jy-gallery-next" type="button" aria-label="Next photo" hidden>›</button>
+            </div>
+            <div class="jy-gallery-meta">
+              <span id="jy-gallery-caption" class="jy-gallery-caption"></span>
+              <span id="jy-gallery-counter" class="jy-gallery-counter"></span>
+            </div>
+            <div id="jy-gallery-thumbs" class="jy-gallery-thumbs" aria-label="Photo thumbnails"></div>
+          </div>
+
+          <!-- Vehicle Price & Specifications -->
+          <div class="jy-detail-info">
+            <div class="jy-detail-price-row">
+              <span id="jy-detail-price" class="jy-detail-price"></span>
+              <span id="jy-detail-status-badge" class="jy-status-badge"></span>
+            </div>
+            <p id="jy-detail-description" class="jy-detail-description"></p>
+            <dl id="jy-detail-specs" class="jy-detail-specs"></dl>
+          </div>
+
+          <!-- Request Quote / Request to Buy Form -->
+          <section class="jy-detail-section" aria-labelledby="jy-inquiry-heading">
+            <p class="eyebrow">DIRECT PRIVATE DISPATCH</p>
+            <h3 id="jy-inquiry-heading">Request a Quote / Request to Buy</h3>
+            <p class="jy-privacy-note">Submitted requests are routed securely to the listing owner without exposing private email addresses publicly.</p>
+            <form id="jy-inquiry-form" class="jy-inquiry-form">
+              <div class="jy-form-grid">
+                <div class="jy-field">
+                  <label for="jy-inq-type">Request Type</label>
+                  <select id="jy-inq-type" required>
+                    <option value="quote">Request a Quote</option>
+                    <option value="buy">Request to Buy</option>
+                    <option value="viewing">Schedule Private Viewing</option>
+                  </select>
+                </div>
+                <div class="jy-field">
+                  <label for="jy-inq-offer">Offer / Budget (optional)</label>
+                  <input id="jy-inq-offer" type="number" min="1" max="50000000" placeholder="Optional offer amount">
+                </div>
+                <div class="jy-field">
+                  <label for="jy-inq-contact">Preferred Reply Channel</label>
+                  <select id="jy-inq-contact">
+                    <option value="email">Verified FJ Email</option>
+                    <option value="fj_pip">FJ PIP + Notes</option>
+                    <option value="either">Either</option>
+                  </select>
+                </div>
+              </div>
+              <!-- Anti-spam honeypot field -->
+              <div class="jy-hp-field" aria-hidden="true">
+                <label for="jy-inq-company">Company</label>
+                <input id="jy-inq-company" type="text" tabindex="-1" autocomplete="off">
+              </div>
+              <div class="jy-field">
+                <label for="jy-inq-message">Message to Owner *</label>
+                <textarea id="jy-inq-message" rows="3" required minlength="10" maxlength="2000" placeholder="Introduce your inquiry, timeline, or offer terms (10–2000 characters)…"></textarea>
+              </div>
+              <div class="jy-form-actions">
+                <button id="jy-inq-submit" class="primary-button compact-btn" type="submit">Send Request to Owner <span>↗</span></button>
+              </div>
+              <p id="jy-inq-status" class="status" role="status" aria-live="polite" hidden></p>
+            </form>
+          </section>
+
+          <!-- Public-to-Members Comments Section -->
+          <section class="jy-detail-section" aria-labelledby="jy-comments-heading">
+            <p class="eyebrow">ENTHUSIAST DISCUSSION</p>
+            <h3 id="jy-comments-heading">Comments</h3>
+            <div id="jy-comments-list" class="jy-comments-list" aria-live="polite"></div>
+            <form id="jy-comment-form" class="jy-comment-form">
+              <div class="jy-hp-field" aria-hidden="true">
+                <label for="jy-comment-website">Website</label>
+                <input id="jy-comment-website" type="text" tabindex="-1" autocomplete="off">
+              </div>
+              <label for="jy-comment-body" class="sr-only">Write a comment</label>
+              <textarea id="jy-comment-body" rows="2" required minlength="2" maxlength="1000" placeholder="Ask a question or share an impression…"></textarea>
+              <button id="jy-comment-submit" class="primary-button compact-btn" type="submit">Post Comment <span>↗</span></button>
+            </form>
+            <p id="jy-comment-status" class="status" role="status" aria-live="polite" hidden></p>
+          </section>
+        </div>
+      </div>
+    </div>
+
+    <footer class="page-footer">
+      <a href="/">← Back to the signal</a>
+      <span>FJ / JIMYASS 006 · © 2026 FJ ALL RIGHTS RESERVED</span>
+    </footer>
+  </main>
+
+  <script type="module" src="/jim-yass-06.js?v=20261213-1"></script>
+</body>
+</html>
