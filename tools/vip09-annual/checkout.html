@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VIP 09 membership | FJ</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080a09;color:#f6f7f2;font:16px/1.5 system-ui,sans-serif}
+main{width:min(100% - 36px,490px);margin:5vh auto 8vh}a,em{color:#cbff59;font-style:normal}
+header,form,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header,small{font:12px/1.6 monospace;letter-spacing:.08em}h1{font-size:clamp(64px,14vw,92px);line-height:1;margin:40px 0 20px;letter-spacing:-.08em}
+h2{font-size:23px;margin:12px 0 4px}p,small{color:#b4bab4}form{margin-top:7px}
+button,input,.field{border:1px solid #424640;border-radius:9px;font:inherit;color:inherit;min-width:0;background:#151816;padding:13px;width:100%}
+button{color:#090c06;cursor:pointer;background:#cbff59;font-weight:650}form button{width:auto}button:disabled{opacity:.5}
+label{display:block;margin:20px 0 8px}input[type=checkbox]{width:20px;height:20px;vertical-align:middle;accent-color:#cbff59}
+section{padding:10px 0 20px;border-top:1px solid #383b37;margin-top:24px}#msg{color:#cbff59}
+.field{height:52px;margin:9px 0;padding:0 12px}.row>*{flex:1}
+#apple,#google,#paypal{margin-bottom:10px}#apple:empty,#google:empty,#paypal:empty{display:none}
+apple-pay-button{--apple-pay-button-width:100%;--apple-pay-button-height:50px}
+[hidden]{display:none!important}summary{cursor:pointer;padding:9px 0}
+</style></head>
+<body><main><header><em>FJ &nbsp; / &nbsp; FREQUENCIES</em><a href="https://faissalness.github.io/">Exit checkout</a></header>
+<h1>VIP <em>09</em></h1>
+<h2 id="price">$99 USD per year</h2>
+<p>Access to VIP 09 for one FJ account. Cancel renewal in VIP 09 before the next billing date. Access continues until the end of your term.</p>
+<label for="code">Promo code (optional)</label>
+<form id="offer"><input id="code" maxlength="64" autocomplete="off"><button id="apply">Apply</button></form>
+<label id="terms" hidden><input type="checkbox" id="accept"> <span id="text"></span></label>
+<p id="msg" role="status" aria-live="polite">Checking your account…</p>
+<section id="methods" hidden>
+<div id="apple"></div><div id="google"></div><div id="paypal"></div>
+<details id="card" hidden open><summary>Visa or Mastercard</summary>
+<div id="number" class="field"></div><div class="row"><div id="expiry" class="field"></div><div id="cvv" class="field"></div></div>
+<button id="submit"></button></details>
+<small>Payment details are handled by PayPal Braintree. Wallet availability depends on your device and payment method.</small>
+</section>
+<a href="https://faissalness.github.io/vip-09/">Check existing membership</a>
+</main><script src="/checkout.js" defer></script></body></html>
