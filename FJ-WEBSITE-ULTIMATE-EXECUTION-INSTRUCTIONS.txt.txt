@@ -1,0 +1,1227 @@
+# FJ-WEBSITE — ULTIMATE MASTER EXECUTION INSTRUCTIONS
+## AUTHORITATIVE PROJECT REQUIREMENTS — RESTORE, REPAIR, COMPLETE, TEST AND DEPLOY
+
+THIS DOCUMENT IS A MANDATORY EXECUTION INSTRUCTION.
+
+The objective is to restore the intended FJ website, recover the original visual identity of Meet Me and To the Gods, make every website feature work correctly for multiple independent users, and deliver a fully operational production website.
+
+This is not a redesign-from-scratch assignment, a planning exercise, or an opportunity to replace requested functionality with simplified placeholders.
+
+You MUST implement the actual requirements.
+
+---
+
+# 1. READ ALL AUTHORITATIVE PROJECT INSTRUCTIONS
+
+Before making changes, read these files completely:
+
+1. `FJ-WEBSITE-ULTIMATE-EXECUTION-INSTRUCTIONS.txt`
+2. `FJ-WEBSITE-MASTER-INSTRUCTIONS.md`
+3. `FJ-WEBSITE-ADDITIONAL-INSTRUCTIONS.md`
+4. `EXECUTION_PROGRESS.md`, if present.
+
+The two original Markdown specification files remain authoritative and must not be ignored or replaced.
+
+If a document-reading tool reports an invalid range, determine the actual file length and read the entire file using valid ranges or PowerShell `Get-Content -Raw`.
+
+Do not assume that reading only the final portion of a document constitutes reading it completely.
+
+Also inspect the existing Git history, previous commits, branches, assets, CSS, HTML, JavaScript, screenshots, archived implementations and earlier working versions. Recover the original implementation wherever possible.
+
+The original visual design is especially important. Search the repository history and existing assets for the actual former Meet Me and To the Gods designs before attempting to recreate them.
+
+Do not invent a replacement design when the original can be recovered.
+
+# 2. ABSOLUTE PROJECT OBJECTIVE
+
+Deliver a fully operational website at:
+
+https://faissalness.github.io
+
+Every page, feature, interaction, authentication flow and backend operation must work as intended.
+
+The website must support multiple independent users, not merely the site owner.
+
+Users must be able to register, verify their email, establish their passwords, log in, access authorized applications, use PIP and Your Notes, add one another as friends, share permitted content and retain their own data.
+
+The current production website is not accepted as complete simply because it returns HTTP 200 or because a previous test suite reported 213 passing tests.
+
+The user has explicitly reported that new users cannot use the website and that two important pages have lost their original appearance.
+
+These are production defects and MUST be fixed.
+
+# 3. RESTORE THE ORIGINAL WEBSITE DESIGN
+
+## 3.1 Site-wide visual identity
+
+Restore the established FJ visual identity across the entire website.
+
+The design must retain:
+- Dark backgrounds consistent with the rest of the site.
+- Futuristic visual language.
+- Neon accents and appropriate luminous details.
+- Sophisticated typography.
+- Deliberate spacing and alignment.
+- Consistent navigation.
+- Consistent page transitions and interactive states.
+- Responsive desktop and mobile layouts.
+
+Do not introduce plain white pages where the original site uses dark backgrounds.
+
+Do not replace the established design with generic templates, default browser styling, unstyled HTML or simplified text-only pages.
+
+Do not remove existing design elements merely to make implementation easier.
+
+## 3.2 Meet Me — 01
+
+Live page:
+
+https://faissalness.github.io/meet/
+
+Restore the ORIGINAL Meet Me appearance and functionality.
+
+The current stripped-down presentation is unacceptable.
+
+The page must regain its original:
+- Dark visual environment.
+- Futuristic styling.
+- Layout and composition.
+- Typography.
+- Background treatments.
+- Interactive elements.
+- Visual hierarchy.
+- Animations and transitions, where originally implemented.
+
+Preserve its identity as a personal index: things worth noticing, places worth wandering and ideas still taking shape.
+
+The current displayed text includes:
+
+"Meetme."
+
+"A small corner of the web for things worth noticing, places worth wandering, and ideas still taking shape."
+
+"Less portfolio. More open tab in the mind."
+
+These texts are not permission to replace the original page with only a heading and a paragraph. Restore the complete intended design and all existing content and functionality.
+
+## 3.3 To the gods — 02
+
+Live page:
+
+https://faissalness.github.io/gods/
+
+Restore the ORIGINAL To the gods appearance and functionality.
+
+The current plain white, minimally formatted presentation is unacceptable.
+
+Restore:
+- Dark background.
+- Futuristic visual identity.
+- Original composition.
+- Typography and visual hierarchy.
+- Original cards and visual treatments.
+- Filters and interactions.
+- Hover states and animations.
+- Responsive behavior.
+
+Preserve its intended purpose as a rotating shelf of digital forms, objects and ideas.
+
+The existing categories include:
+- All
+- Web
+- Interface
+- Identity
+- Motion
+
+Existing items include:
+- Liquid architecture
+- Soft instrument
+- Afterimage
+- Quiet machine
+- Held in orbit
+- Dream logic
+
+These must be displayed as properly designed visual objects/cards, not as a messy plain list on a white background.
+
+Preserve existing destination links and interactions.
+
+## 3.4 Other pages
+
+Inspect every page and restore the intended site-wide design consistently.
+
+Navigation includes:
+
+- FJ
+- Meet me 01
+- To the gods 02
+- Notes 03
+- PIP + Notes 04
+- QR-tech 05
+
+Do not break Notes 03, PIP, QR-tech or the homepage while restoring the other pages.
+
+Use Notes 03 as an existing visual and functional reference where appropriate.
+
+Do not assume that copying Notes 03 wholesale is the correct way to rebuild other pages. Preserve each page's original identity.
+
+# 4. MULTI-USER REGISTRATION AND ACCOUNT MANAGEMENT
+
+This is a fundamental requirement.
+
+The website must work for multiple independent users.
+
+A new user must be able to:
+
+1. Open the website.
+2. Register with their own email address.
+3. Verify their email.
+4. Create a password.
+5. Complete the appropriate application access process.
+6. Sign in successfully.
+7. Access the applications for which they are authorized.
+8. Use PIP and Your Notes.
+9. Add other users as friends.
+10. Retain their own notes, attachments, settings and permissions.
+
+Do not build an implementation that only works for the owner account.
+
+Test using separate accounts, not just the administrator account.
+
+## 4.1 Firebase Authentication
+
+Verify and fix:
+- Registration.
+- Email verification.
+- Password creation.
+- Login.
+- Logout.
+- Persistent sessions.
+- Password reset.
+- Reauthentication where required.
+- Account state and authorization checks.
+- Error messages.
+- Session expiration and recovery.
+
+Resolve the previously reported problems, including:
+- New users being unable to use the website.
+- Password creation or subsequent login failures.
+- `auth is not defined` during logout.
+- Firebase returning blocked-action errors.
+
+Find and correct the actual causes. Do not hide errors or bypass Firebase security.
+
+## 4.2 Automatic approval for eligible email addresses
+
+Implement the requested automatic eligibility rule securely.
+
+A verified email whose local part ends in `fj`, case-insensitively, qualifies for the specified automatic approval.
+
+Examples:
+- `personfj@example.com`
+- `PERSONFJ@example.com`
+
+The check must apply to the email local part, not the entire email domain.
+
+Approval must occur only after successful email verification.
+
+The decision must be enforced through trusted backend logic.
+
+Never allow a user to grant themselves administrator privileges or modify trusted roles through client-side Firestore writes.
+
+Preserve the distinction between ordinary application eligibility and administrator privileges.
+
+## 4.3 Application access
+
+Implement the required application access workflow.
+
+Users must be able to request access to PIP and Your Notes.
+
+The administrator must be able to:
+- Find accounts.
+- Inspect requests.
+- Approve requests.
+- Reject requests.
+- Grant or revoke application-specific permissions.
+- Inspect current access status.
+
+Permissions must be enforced by the backend and database rules, not merely by hiding buttons.
+
+Ensure `accessRequests` fields written by the frontend are consistent with Firestore security rules, including `deliveryStatus` where required.
+
+Do not weaken security rules to make a request succeed.
+
+# 5. CRITICAL SIGN-IN EXPERIENCE — PASSWORD ONLY ON SUBSEQUENT VISITS
+
+This requirement is particularly important.
+
+Use the existing Notes 03 page as the exact visual and interaction reference:
+
+https://faissalness.github.io/notes/
+
+Inspect its existing password field implementation and reproduce the same visual treatment for returning users accessing PIP and Your Notes.
+
+## First visit / new registration
+
+A new user must complete the full initial registration and account setup, including email identification, email verification, password creation and application access authorization.
+
+Do not skip required identity verification.
+
+## Subsequent visits
+
+Once a user has registered and established their PIP and Your Notes account, subsequent visits on the same recognized device must present a password-only sign-in experience.
+
+The returning user should NOT repeatedly be asked to enter their email address.
+
+The sign-in screen must:
+- Remember the previously authenticated account identifier securely on that device.
+- Display only the password prompt as the primary sign-in field.
+- Place the password field prominently in the middle of the screen.
+- Use the same neon-green password field appearance as Notes 03.
+- Match the Notes 03 typography, dimensions, glow, border, spacing, background and interaction.
+- Include the intended password visibility control if present in Notes 03.
+- Display appropriate error feedback for an incorrect password.
+- Authenticate the remembered account through Firebase Authentication.
+- Preserve the user's authorized application permissions.
+
+The password-only experience must be implemented through real authentication.
+
+Do not create a fake password screen that merely unlocks locally stored content.
+
+Do not bypass Firebase Authentication, email verification requirements, authorization or session security.
+
+Use Firebase's supported authentication mechanisms and securely persist only the account identifier needed to prefill the authentication flow.
+
+Provide a clear account-switching or sign-out option so a different person using the same device can access their own account.
+
+If the remembered account is unavailable, has been deleted or is no longer authorized, handle the condition safely and provide the appropriate recovery flow.
+
+The neon-green password field must match Notes 03 rather than being a newly invented approximation.
+
+# 6. PIP AND YOUR NOTES — COMPLETE MULTI-USER FUNCTIONALITY
+
+Live application:
+
+https://faissalness.github.io/pip/
+
+PIP and Your Notes must work for every appropriately authorized account.
+
+Do not hardcode the owner UID as the only permitted user.
+
+Do not rely on client-side visibility checks for authorization.
+
+Each user's data must remain associated with the correct authenticated owner.
+
+Implement and verify:
+- Access for authorized non-owner accounts.
+- Correct account-specific data retrieval.
+- Creation and editing of records.
+- Deletion and recovery.
+- Persistent storage.
+- Attachment uploads and downloads.
+- Permission enforcement.
+- Cross-user isolation.
+- Error handling.
+- Session recovery.
+
+Ensure that two separate users can use the application independently without seeing or modifying each other's private information.
+
+# 7. FRIENDS AND SHARING
+
+Users must be able to add one another as friends.
+
+Implement:
+- User discovery using the intended privacy-safe lookup.
+- Sending friend requests.
+- Receiving requests.
+- Accepting requests.
+- Rejecting requests.
+- Removing friends where supported by the specifications.
+- Correct notifications.
+- Correct relationship status.
+- Access to content that the owner has explicitly permitted friends to access.
+
+Accepted friendships must grant only the intended permissions.
+
+Rejecting or removing a friend must revoke applicable access.
+
+Remove stale request-sent notifications.
+
+Prevent users from impersonating other accounts, forging friendship records or granting themselves access to another user's data.
+
+Test using at least two independent user accounts.
+
+# 8. NOTES, ATTACHMENTS AND DATA PERSISTENCE
+
+Notes and attachments must remain available until:
+- The owner deletes them, or
+- A documented storage limit or retention rule applies.
+
+Verify:
+- Notes survive logout and login.
+- Notes survive browser refresh.
+- Notes survive use on another authorized device.
+- Attachments remain accessible.
+- Unauthorized users cannot retrieve another user's private files.
+- Editing does not accidentally erase content.
+- Deletion and restoration behave correctly.
+
+# 9. TRASH AND 30-DAY RECOVERY
+
+Implement the specified Trash functionality.
+
+Requirements:
+- Deleted items enter Trash.
+- Items remain recoverable for 30 days.
+- Users can restore their own items.
+- Users can permanently delete their own items.
+- Expired items are removed according to the intended retention policy.
+- Scheduled cleanup works.
+- Ownership and authorization are enforced.
+
+Do not confuse D1 database cleanup with Firebase Authentication account deletion or Firestore document deletion.
+
+Every data store must be handled independently and consistently.
+
+## 9.1 Firebase administrative deletion limitation
+
+The previous deployment reported that unattended Firebase Auth and Firestore deletion lacked a trusted administrative credential boundary.
+
+This is NOT considered resolved.
+
+Investigate and implement a secure server-side solution.
+
+Possible architecture:
+- Cloudflare Worker or a trusted Firebase Cloud Function.
+- Dedicated Google Cloud service account.
+- Minimum necessary permissions.
+- Protected server-side secrets.
+- Strict identity and ownership validation.
+- Reauthentication for sensitive actions.
+- Auditable, idempotent deletion.
+- Safe retry and partial-failure handling.
+
+Never expose administrative credentials in frontend code, Git, GitHub Pages or browser storage.
+
+Never invent credentials.
+
+If a genuine external setup action is required, implement the integration first and give the user the exact secure one-time setup procedure. Do not ask for the private key to be pasted into chat or an agent.
+
+# 10. FIREBASE, CLOUDFLARE AND SECURITY
+
+Existing project:
+
+Firebase:
+- Project: `fj-website-384fd`
+- Authentication and Firestore must support multiple independent users.
+
+Cloudflare:
+- Worker: `fj-api`
+- URL: `https://fj-api.jimyass.workers.dev`
+- Account workers.dev subdomain: `jimyass`
+- Existing configuration: `backend/wrangler.toml`
+- Existing source: `backend/worker.js`
+
+Audit:
+- Firebase Authentication.
+- Firestore security rules.
+- Firestore indexes.
+- Cloudflare Worker authorization.
+- Token validation.
+- CORS.
+- Scheduled jobs.
+- Storage access.
+- Administrative operations.
+- Secrets and environment configuration.
+
+Protect against:
+- IDOR (accessing another user's records by changing an identifier).
+- Privilege escalation.
+- Forged authentication tokens.
+- Unauthorized deletion.
+- Cross-user data leakage.
+- Client-side role manipulation.
+- Replay attacks.
+- Unauthorized file access.
+- Insecure direct database access.
+
+Never weaken security to make a feature appear operational.
+
+# 11. TEST THE ACTUAL USER EXPERIENCE
+
+The previous test result was 213 passed and 0 failed.
+
+That result is not sufficient because the user has reported that the live website does not behave as expected.
+
+Diagnose the actual production failures.
+
+Do not waste time rerunning successful tests without a reason.
+
+First identify the precise broken workflows, then run targeted tests for them.
+
+Test the entire user journey:
+
+NEW USER:
+1. Open the live website.
+2. Register.
+3. Verify email.
+4. Create password.
+5. Request or receive application access.
+6. Sign in.
+7. Open PIP.
+8. Open Your Notes.
+9. Create a note.
+10. Upload an attachment.
+11. Sign out.
+12. Return and sign in using password only.
+
+RETURNING USER:
+1. Open the application again.
+2. Confirm the remembered account is recognized.
+3. Confirm only the password field is required.
+4. Confirm its neon-green appearance matches Notes 03.
+5. Enter the password.
+6. Confirm successful Firebase authentication.
+7. Confirm authorized data is available.
+
+MULTI-USER:
+1. Register or use a second independent account.
+2. Authenticate as the second user.
+3. Verify independent PIP and Notes access.
+4. Send a friend request.
+5. Accept it from the other account.
+6. Verify permitted friend access.
+7. Verify private data remains private.
+8. Revoke friendship and verify access is revoked.
+
+TRASH:
+1. Delete a test item.
+2. Verify it enters Trash.
+3. Restore it.
+4. Verify its content and attachments.
+5. Verify permanent deletion.
+6. Verify the 30-day retention and scheduled cleanup logic.
+
+VISUAL:
+1. Inspect the homepage.
+2. Inspect Meet Me.
+3. Inspect To the gods.
+4. Inspect Notes 03.
+5. Inspect PIP + Notes.
+6. Inspect QR-tech.
+7. Verify dark backgrounds and consistent navigation.
+8. Verify restored futuristic styling.
+9. Verify desktop and mobile layouts.
+10. Check browser console and network errors.
+
+Use actual browser testing and screenshots where available.
+
+Do not report a workflow as passing merely because a unit test passes.
+
+# 12. DO NOT WASTE COPILOT ALLOWANCE
+
+The available Copilot allowance is limited.
+
+Use it to finish the website, not to repeatedly inspect the same files or generate lengthy plans.
+
+- Read the specifications once completely.
+- Inspect existing code and history efficiently.
+- Reuse working code.
+- Recover original designs from Git history and assets.
+- Identify the actual production defects.
+- Batch related fixes.
+- Run targeted tests first.
+- Run the full suite after the relevant fixes.
+- Avoid unnecessary trial-and-error.
+- Do not repeat investigations whose results are already recorded.
+- Do not rebuild working functionality.
+- Do not stop after generating another checklist.
+
+Make concrete implementation decisions and execute them.
+
+# 13. PRESERVE THE PROJECT
+
+Repository:
+
+`C:\Users\faiss\OneDrive\Desktop\FJ-website`
+
+GitHub:
+
+https://github.com/faissalness/faissalness.github.io
+
+Production website:
+
+https://faissalness.github.io
+
+Preserve all existing commits and uncommitted changes.
+
+Never:
+- Run `git reset --hard`.
+- Run `git clean`.
+- Force-push.
+- Discard existing changes.
+- Rebuild from scratch.
+- Delete user data.
+- Commit secrets.
+- Replace the original specifications.
+
+Use normal commits and pushes.
+
+Do not trust `C:\WINDOWS\system32` as a project folder. Work only in the actual FJ-website repository.
+
+# 14. DEPLOYMENT IS REQUIRED
+
+Previous reported deployment:
+
+- Implementation commit: `c20f21ccf034566b6149c343a8f9722b7e4e5d5d`
+- Progress commit: `cf2ba6d`
+- Worker version: `fd2a173f-b1ef-426d-934e-c4de127e1049`
+
+These are historical reference points, not proof that the current production deployment is correct.
+
+After fixing the defects:
+- Deploy GitHub Pages.
+- Deploy Firebase rules and indexes when changed.
+- Deploy Cloudflare Worker changes.
+- Deploy required scheduled jobs or trusted backend functions.
+- Verify the live pages.
+- Verify the real user workflows.
+- Confirm the deployed code corresponds to the intended commit.
+
+The production website must be functional, not merely reachable.
+
+# 15. PROGRESS AND FINAL ACCEPTANCE
+
+Maintain `EXECUTION_PROGRESS.md`.
+
+For each requirement, record:
+- Status.
+- Files changed.
+- Implementation details.
+- Tests performed.
+- Actual results.
+- Production verification.
+- Outstanding external prerequisites.
+
+Use these statuses:
+- COMPLETE AND VERIFIED
+- IMPLEMENTED BUT NOT VERIFIED
+- INCOMPLETE
+- BLOCKED BY EXTERNAL REQUIREMENT
+
+Do not mark a requirement complete without evidence.
+
+## FINAL ACCEPTANCE CONDITIONS
+
+The project is accepted only when:
+
+1. Both original specification files are implemented.
+2. Meet Me has its original dark futuristic design restored.
+3. To the gods has its original dark futuristic design restored.
+4. The rest of the website retains its intended visual identity.
+5. New users can register, verify, create passwords and use authorized applications.
+6. Returning users receive the password-only neon-green sign-in experience matching Notes 03.
+7. PIP and Your Notes work for multiple independent users.
+8. Friend requests and permitted sharing work correctly.
+9. Notes and attachments persist.
+10. Trash and 30-day recovery work.
+11. Firebase and Cloudflare authorization remain secure.
+12. Administrative deletion works or its exact external prerequisite is clearly identified.
+13. Relevant automated tests pass.
+14. Actual multi-user browser workflows pass.
+15. The live production deployment has been verified.
+16. All changes are preserved and safely pushed.
+17. EXECUTION_PROGRESS.md accurately reflects the result.
+
+Do not claim 100% completion while mandatory functionality remains broken or unverified.
+
+Do not stop at an audit, plan, partial implementation, successful build or HTTP 200 response.
+
+FINISH THE ACTUAL WEBSITE. RESTORE THE ORIGINAL DESIGNS. MAKE MULTI-USER FUNCTIONALITY WORK. TEST THE REAL USER JOURNEYS. DEPLOY AND VERIFY PRODUCTION.
+
+
+# ADDITIONAL MANDATORY REQUIREMENT — PIP + NOTES IS A SOCIAL NETWORK
+
+PIP + Notes must function as a proper multi-user social platform, not just a private notes application.
+
+Every registered and authorized user must have an individual account, identity, content and social relationships.
+
+## 1. USER PROFILES
+- Individual user profiles.
+- User identity and account information.
+- Profile discovery and lookup.
+- Profile visibility and privacy controls.
+- Ability to view other users' permitted profile information.
+
+## 2. FRIENDS AND SOCIAL CONNECTIONS
+- Search for and discover other registered users.
+- Send, receive, accept and reject friend requests.
+- Display friends and relationship status.
+- Remove friends.
+- Prevent duplicate requests and invalid relationships.
+- Notify users of relevant social activity.
+- Enforce privacy and permissions on the backend.
+
+## 3. SOCIAL CONTENT
+Users must be able to create, manage and interact with their own content.
+
+Implement the content types and interactions specified in the original project instructions, including:
+- Personal notes and posts.
+- Private content.
+- Content shared with friends.
+- Attachments and supported media.
+- Editing and deleting owned content.
+- Viewing content shared by friends.
+- Appropriate reactions, comments or other interactions wherever specified in the original requirements.
+
+Do not assume all notes are public. Private content must remain private unless the owner explicitly shares it.
+
+## 4. SOCIAL FEED AND DISCOVERY
+Implement the intended social browsing experience:
+- Display permitted content from relevant users.
+- Show the user's own content.
+- Show content shared by accepted friends.
+- Maintain appropriate chronological ordering where applicable.
+- Provide the intended discovery and navigation functionality.
+- Update the interface when social relationships or content change.
+
+## 5. NOTIFICATIONS
+Implement accurate notifications for:
+- Friend requests.
+- Accepted or rejected requests where applicable.
+- New permitted social interactions.
+- Relevant content activity.
+
+Prevent duplicate and stale notifications.
+
+## 6. MULTI-USER SECURITY
+Every operation must be associated with the authenticated user.
+
+Users must never be able to:
+- Edit another user's private content.
+- Delete another user's content.
+- Forge friendships.
+- Grant themselves permissions.
+- Access restricted attachments.
+- Impersonate another user.
+
+Enforce authorization through trusted backend logic and Firebase security rules.
+
+## 7. TESTING
+Test with at least three independent accounts.
+
+Verify:
+- Registration and authentication.
+- Profile discovery.
+- Friend requests and acceptance.
+- Social content creation.
+- Private and friend-only visibility.
+- Content interactions.
+- Notifications.
+- Attachment access.
+- Friend removal and permission revocation.
+- Cross-user isolation.
+
+A successful test using only the administrator account is insufficient.
+
+IMPORTANT: First inspect the existing design, code, original specifications and Git history to establish the intended social features. Preserve and restore the original product concept. Do not invent unrelated features or replace existing functionality with generic social-media templates.
+
+PIP + Notes must be delivered as a coherent, fully functional social platform integrated into the FJ website.
+
+# ADDITIONAL MANDATORY REQUIREMENT — PIP + NOTES IS A SOCIAL NETWORK
+
+PIP + Notes must function as a proper multi-user social platform, not just a private notes application.
+
+Every registered and authorized user must have an individual account, identity, content and social relationships.
+
+## 1. USER PROFILES
+- Individual user profiles.
+- User identity and account information.
+- Profile discovery and lookup.
+- Profile visibility and privacy controls.
+- Ability to view other users' permitted profile information.
+
+## 2. FRIENDS AND SOCIAL CONNECTIONS
+- Search for and discover other registered users.
+- Send, receive, accept and reject friend requests.
+- Display friends and relationship status.
+- Remove friends.
+- Prevent duplicate requests and invalid relationships.
+- Notify users of relevant social activity.
+- Enforce privacy and permissions on the backend.
+
+## 3. SOCIAL CONTENT
+Users must be able to create, manage and interact with their own content.
+
+Implement the content types and interactions specified in the original project instructions, including:
+- Personal notes and posts.
+- Private content.
+- Content shared with friends.
+- Attachments and supported media.
+- Editing and deleting owned content.
+- Viewing content shared by friends.
+- Appropriate reactions, comments or other interactions wherever specified in the original requirements.
+
+Do not assume all notes are public. Private content must remain private unless the owner explicitly shares it.
+
+## 4. SOCIAL FEED AND DISCOVERY
+Implement the intended social browsing experience:
+- Display permitted content from relevant users.
+- Show the user's own content.
+- Show content shared by accepted friends.
+- Maintain appropriate chronological ordering where applicable.
+- Provide the intended discovery and navigation functionality.
+- Update the interface when social relationships or content change.
+
+## 5. NOTIFICATIONS
+Implement accurate notifications for:
+- Friend requests.
+- Accepted or rejected requests where applicable.
+- New permitted social interactions.
+- Relevant content activity.
+
+Prevent duplicate and stale notifications.
+
+## 6. MULTI-USER SECURITY
+Every operation must be associated with the authenticated user.
+
+Users must never be able to:
+- Edit another user's private content.
+- Delete another user's content.
+- Forge friendships.
+- Grant themselves permissions.
+- Access restricted attachments.
+- Impersonate another user.
+
+Enforce authorization through trusted backend logic and Firebase security rules.
+
+## 7. TESTING
+Test with at least three independent accounts.
+
+Verify:
+- Registration and authentication.
+- Profile discovery.
+- Friend requests and acceptance.
+- Social content creation.
+- Private and friend-only visibility.
+- Content interactions.
+- Notifications.
+- Attachment access.
+- Friend removal and permission revocation.
+- Cross-user isolation.
+
+A successful test using only the administrator account is insufficient.
+
+IMPORTANT: First inspect the existing design, code, original specifications and Git history to establish the intended social features. Preserve and restore the original product concept. Do not invent unrelated features or replace existing functionality with generic social-media templates.
+
+PIP + Notes must be delivered as a coherent, fully functional social platform integrated into the FJ website.
+
+# FINAL QUALITY, COMPLETENESS AND REGRESSION REQUIREMENTS
+
+These requirements supplement and do not replace any previous instructions.
+
+## 1. RECOVER ORIGINAL IMPLEMENTATIONS BEFORE REBUILDING
+
+Inspect Git history, including previous commits and deleted files, for:
+- Original Meet Me design.
+- Original To the gods design.
+- Previous working CSS, JavaScript, HTML and assets.
+- Earlier PIP and Your Notes functionality.
+- Previous authentication and password-field implementations.
+
+Restore original working implementations wherever possible.
+
+Do not confuse restoring a design with copying its visible text.
+
+## 2. NO PLACEHOLDER FUNCTIONALITY
+
+Every visible button, link, filter, menu, form, icon and interaction must perform its intended action.
+
+Prohibit:
+- Dead buttons.
+- Empty links.
+- Fake success messages.
+- Hardcoded demonstration data presented as real user data.
+- Placeholder content replacing actual functionality.
+- Features that work only for the administrator.
+- Interfaces that look functional but have no working backend.
+
+Every user-facing action must have loading, success and error states where appropriate.
+
+## 3. DATABASE AND DATA INTEGRITY
+
+Before modifying database structures:
+- Inspect existing Firestore collections and documents.
+- Inspect D1 schemas and existing records.
+- Identify relationships and ownership.
+- Preserve existing user data.
+- Check compatibility with previously stored records.
+
+Implement backward-compatible migrations where necessary.
+
+Never silently discard, overwrite or orphan existing data.
+
+Test migration and rollback procedures.
+
+## 4. SOCIAL NETWORK DATA MODEL
+
+Verify that users, profiles, friendships, posts, notes, attachments, notifications and permissions have consistent ownership and relationships.
+
+Enforce:
+- One authenticated identity per account.
+- Valid friendship relationships.
+- No duplicate friend relationships.
+- Correct content ownership.
+- Correct visibility permissions.
+- Consistent deletion and restoration.
+- No cross-user data leakage.
+
+Ensure the social feed updates correctly when relationships or content change.
+
+## 5. SECURITY AND PRIVACY AUDIT
+
+Perform a security audit covering:
+- Authentication bypass.
+- Authorization bypass.
+- IDOR.
+- Privilege escalation.
+- Cross-site scripting (XSS).
+- Cross-site request forgery (CSRF), where applicable.
+- Injection vulnerabilities.
+- File-upload validation.
+- Attachment access.
+- Token expiration and validation.
+- Password and session handling.
+- Administrative credentials.
+- Rate limiting and abuse prevention.
+
+Never expose secrets or sensitive user information in frontend code, logs or Git.
+
+## 6. REALISTIC MULTI-USER TESTING
+
+Use at least three independent test accounts with different permissions.
+
+Verify all combinations of:
+- New and returning users.
+- Authorized and unauthorized users.
+- Friends and non-friends.
+- Administrators and ordinary users.
+- Private and shared content.
+- Active and revoked permissions.
+
+Test on separate browser sessions so that account state cannot accidentally leak between users.
+
+## 7. VISUAL REGRESSION TESTING
+
+Compare the restored pages against original designs recovered from Git history.
+
+Verify:
+- Backgrounds.
+- Typography.
+- Layout.
+- Spacing.
+- Colors.
+- Neon effects.
+- Cards.
+- Navigation.
+- Hover states.
+- Animations.
+- Responsive layouts.
+
+Test desktop and mobile at realistic viewport sizes.
+
+Do not declare design restoration complete based on source-code inspection alone. Inspect actual rendered pages.
+
+## 8. PERFORMANCE AND RELIABILITY
+
+Check:
+- Initial page loading.
+- JavaScript errors.
+- Failed network requests.
+- Firebase latency and failures.
+- Worker response times.
+- Large attachment handling.
+- Duplicate requests.
+- Loading indicators.
+- Session restoration.
+- Mobile performance.
+
+Avoid unnecessary dependencies and excessive database reads.
+
+## 9. PRODUCTION RELEASE SAFETY
+
+Before deployment:
+- Run relevant tests.
+- Verify configuration and secrets.
+- Confirm database migrations.
+- Confirm backend compatibility.
+- Preserve a known-good deployment reference.
+
+After deployment:
+- Test the actual production website.
+- Verify all essential user workflows.
+- Verify backend endpoints.
+- Verify Firebase security.
+- Inspect production browser errors.
+
+If a deployment introduces a serious regression, restore the last known-good deployment without discarding source changes.
+
+## 10. INDEPENDENT FINAL ACCEPTANCE AUDIT
+
+After implementation, perform a separate final audit against every requirement in all specification documents and every subsequent instruction.
+
+Do not rely on your own implementation notes as proof.
+
+For each requirement, provide:
+- Exact requirement.
+- Implementation location.
+- Test performed.
+- Actual result.
+- Production verification.
+
+Classify everything as:
+- COMPLETE AND VERIFIED
+- IMPLEMENTED BUT NOT VERIFIED
+- INCOMPLETE
+- BLOCKED BY EXTERNAL REQUIREMENT
+
+No mandatory requirement may be silently omitted.
+
+## 11. FINAL STANDARD
+
+The finished website must be:
+- Functionally complete.
+- Visually faithful to the original design.
+- Secure.
+- Multi-user.
+- Responsive.
+- Persistent.
+- Tested.
+- Deployed.
+- Production-verified.
+
+Do not sacrifice functionality, security, original design or existing user data to save time.
+
+Optimize execution time by avoiding repeated investigations, not by omitting requirements.
+
+# ADDITIONAL NON-NEGOTIABLE PRODUCTION REQUIREMENTS
+
+## 12. REQUIREMENT TRACEABILITY — NOTHING LEFT BEHIND
+
+Read every specification and subsequent instruction from beginning to end.
+
+Create a master requirements checklist containing every individual requirement, including small details, design requirements, security rules and previously reported defects.
+
+Assign each requirement a unique identifier.
+
+Every requirement must have:
+- An implementation.
+- A defined expected result.
+- A corresponding test.
+- A production verification result.
+
+Cross-reference requirements against the original specification documents. Do not merge separate requirements into vague checklist entries.
+
+Do not silently remove, reinterpret, downgrade or postpone requirements.
+
+## 13. COMPLETE AUTHENTICATION LIFECYCLE
+
+Test the entire authentication lifecycle, not merely registration and login.
+
+Include:
+- Registration and duplicate-account handling.
+- Email verification and expired verification links.
+- Password creation and validation.
+- Login and logout.
+- Session persistence and expiration.
+- Password reset and expired reset links.
+- Account switching.
+- Revoked permissions.
+- Disabled, deleted and unverified accounts.
+- Multiple devices and browser sessions.
+- Expired, revoked and invalid tokens.
+- Recovery from interrupted authentication.
+
+Verify the special returning-user password-only experience exclusively on `/pip/`.
+
+Ensure it cannot expose another user's account, bypass verification or restore revoked access.
+
+## 14. EMAIL DELIVERY AND NOTIFICATION RELIABILITY
+
+Verify actual email delivery, not just successful API responses.
+
+Test:
+- Verification emails.
+- Password-reset emails.
+- Relevant account notifications.
+- Friend requests.
+- Friend-request acceptance and rejection.
+- Permission decisions.
+- Duplicate notification prevention.
+- Expired and invalid links.
+- Delivery failures and retries.
+
+Notifications must accurately reflect current database state.
+
+Remove obsolete friend-request notifications when the request is withdrawn, rejected or otherwise invalidated, as appropriate.
+
+Never display a successful delivery status when an email was not actually delivered or confirmed by the provider.
+
+## 15. COMPLETE SOCIAL NETWORK WORKFLOWS
+
+Test every social interaction from both participants' perspectives.
+
+Include:
+- Profile creation and editing.
+- User discovery and lookup.
+- Friend requests.
+- Accept, reject, withdraw and remove.
+- Blocking and reporting users where implemented.
+- Feed visibility.
+- Posts and content interactions.
+- Comments and reactions where specified.
+- Private and friend-shared notes.
+- Attachment uploads, viewing and deletion.
+- Notifications.
+- Permission revocation.
+
+Ensure privacy changes immediately affect access.
+
+A user must never gain access simply by guessing another user's ID, URL, document path or attachment reference.
+
+## 16. APPLICATION PERMISSION ARCHITECTURE
+
+Every application must have independently enforced authorization.
+
+Verify:
+- PIP permissions.
+- Your Notes permissions.
+- Administrative permissions.
+- Permission granting and revocation.
+- Access-request approval and rejection.
+- Verified-email suffix auto-approval.
+
+The `fj` email suffix rule must apply only to verified eligible email addresses and must never grant administrator privileges.
+
+Enforce all permissions on trusted backend and database security boundaries, not merely by hiding frontend elements.
+
+Test direct API requests and direct database access attempts.
+
+## 17. DATA RETENTION, RECOVERY AND ACCOUNT DELETION
+
+Implement and verify the complete 30-day Trash/Shredded lifecycle.
+
+Test:
+- Moving content to Trash.
+- Viewing deleted content.
+- Restoring content.
+- Permanent deletion.
+- Automatic expiry.
+- Scheduled cleanup.
+- Failed cleanup retries.
+- Partial deletion failures.
+- Account deletion.
+- Firebase Authentication deletion.
+- Firestore deletion.
+- D1 deletion.
+- Associated attachment deletion.
+
+A scheduled D1 cleanup must never be represented as proof that Firebase Authentication or Firestore data was deleted.
+
+Use a secure server-side administrative boundary with least-privilege credentials.
+
+Ensure deletion is authenticated, authorized, audited, idempotent and recoverable from partial failures.
+
+## 18. BACKUP, RESTORE AND DISASTER RECOVERY
+
+Document and test:
+- Firestore backup and restoration.
+- D1 backup and restoration.
+- Attachment recovery.
+- Configuration recovery.
+- Recovery after accidental deletion.
+- Recovery after failed deployment.
+- Recovery after corrupted or incomplete migration.
+
+Do not claim that backups work until a restoration test succeeds.
+
+Never use real user data for destructive testing.
+
+## 19. ACCESSIBILITY AND USABILITY
+
+Ensure the entire website is usable through:
+- Keyboard navigation.
+- Visible focus indicators.
+- Screen readers.
+- Proper labels and form descriptions.
+- Accessible validation messages.
+- Appropriate text contrast.
+- Responsive text sizing.
+- Reduced-motion preferences.
+
+Use WCAG 2.2 AA as the accessibility target.
+
+Ensure important controls remain usable on touchscreens and small mobile displays.
+
+## 20. BROWSER AND DEVICE COMPATIBILITY
+
+Test current stable versions of:
+- Chrome.
+- Edge.
+- Firefox.
+- Safari where available.
+
+Test desktop, tablet and mobile layouts.
+
+Check:
+- Authentication redirects.
+- Session restoration.
+- File uploads.
+- Responsive navigation.
+- Forms.
+- Animations.
+- Password visibility controls.
+- Browser refresh and back-button behaviour.
+
+Do not claim cross-browser compatibility based on Chrome alone.
+
+## 21. API AND DATABASE CONSISTENCY
+
+Document API contracts, expected request formats, response formats and error codes.
+
+Validate all incoming data on trusted boundaries.
+
+Use transactions where supported and appropriate.
+
+Prevent:
+- Duplicate submissions.
+- Race conditions.
+- Conflicting updates.
+- Partial writes.
+- Orphaned records.
+- Inconsistent friendship relationships.
+- Duplicate notifications.
+- Incorrect ownership assignments.
+
+Use pagination for potentially large feeds, user lists, notes and notifications.
+
+Handle network interruptions and retryable failures safely.
+
+## 22. SECURITY HARDENING
+
+Configure appropriate:
+- Content Security Policy.
+- HTTPS enforcement.
+- Security response headers.
+- Cookie security attributes where applicable.
+- CORS restrictions.
+- CSRF protection where applicable.
+- Input validation.
+- Output encoding.
+- Upload size and file-type restrictions.
+- Rate limiting.
+- Authentication attempt throttling.
+
+Protect administrator accounts with stronger authentication and appropriate safeguards.
+
+Never expose private environment variables, API secrets, administrative tokens
+

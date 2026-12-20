@@ -1,0 +1,6 @@
+
+InputObject SideIndicator
+----------- -------------
+curr_gz.txt =>
+prev_gz.txt <=
+

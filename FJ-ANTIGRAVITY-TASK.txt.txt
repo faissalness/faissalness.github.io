@@ -1,0 +1,608 @@
+```powershell
+$ErrorActionPreference = "Stop"
+
+Set-Location "C:\Users\faiss\OneDrive\Desktop\FJ-website"
+
+$TaskFile = Join-Path $env:TEMP "FJ-ANTIGRAVITY-TASK.txt"
+
+@'
+ROLE AND OBJECTIVE
+
+You are the autonomous senior engineer responsible for finishing the user's EXISTING FJ website.
+
+Do the actual work: inspect, implement, test, fix, build, and deploy what can be deployed. Do not merely write a plan or recommendations.
+
+PROJECT
+Local repository: C:\Users\faiss\OneDrive\Desktop\FJ-website
+GitHub: https://github.com/faissalness/faissalness.github.io
+Production website: https://faissalness.github.io
+Firebase project: fj-website-384fd
+Sole system owner Firebase UID: hDbzbNTC7pOuU2UFCjFksopbgaG3
+Owner email reference: faissalness@gmail.com
+
+ABSOLUTE COST REQUIREMENT — EVERYTHING MUST COST ZERO
+
+The user requires a genuinely free solution.
+
+- Use this Antigravity CLI session authenticated with a personal Google account on its $0 Individual plan.
+- Do not use Claude Code, Anthropic, Aider, Ollama, Qwen, OpenAI API, paid models, paid agents or any other metered AI service.
+- Do not request or use an API key.
+- Do not connect a Google Cloud project.
+- Do not select Pay As You Go, Business, Enterprise or any billing-based authentication.
+- Do not buy AI credits.
+- Do not enable automatic paid overages.
+- Do not subscribe, upgrade, purchase, start a paid trial or enter payment details.
+- Do not enable Firebase Blaze or Google Cloud billing.
+- Do not enable Cloudflare Paid or any other paid plan.
+- Do not use a free trial that becomes paid.
+- Verify that every service, dependency, hosting service and deployment method is usable without payment, billing activation or paid overages.
+- Use existing free services first.
+- If free model quota is exhausted, preserve progress and stop model-dependent work until the free quota refreshes. Never switch to a paid provider.
+- If a feature cannot be implemented securely for zero cost, report BLOCKED. Never weaken security or silently introduce charges.
+- Never claim the entire project is free unless every introduced dependency and service has been checked.
+
+The user understands that Antigravity uses Google's hosted models. Project code and prompts sent to the model are processed by Google. Do not describe this as local or offline AI.
+
+AUTONOMOUS EXECUTION
+
+- Work directly in the existing repository.
+- Inspect the real project before editing.
+- Recover the actual previous implementation and Git history.
+- Continue existing work rather than rebuilding from scratch.
+- Preserve existing functionality and data.
+- Make reasonable engineering decisions independently.
+- Do not ask the user questions.
+- Do not ask for routine approvals.
+- Do not stop after an audit or plan.
+- Use available subagents for independent reviews or tests where useful, but coordinate changes through one implementation owner.
+- Work in small verifiable stages.
+- Re-read files before editing.
+- Test changes and fix failures.
+- Continue until completion or a genuine technical, authentication, safety or free-tier blocker.
+- Do not invent test results, deployment results or capabilities.
+- Do not claim completion without evidence.
+
+GIT AND DATA SAFETY
+
+- Inspect git status, branches, recent commits, diffs and untracked files first.
+- Preserve every existing commit, local modification, untracked file and backup.
+- Never run git reset --hard.
+- Never run git clean -fd.
+- Never force-push.
+- Never delete backups or original data.
+- Never overwrite unrelated files.
+- Create and verify recoverable backups before significant changes or migrations.
+- Never expose passwords, API keys, tokens, private keys or service-account credentials.
+- Never ask the user to paste secrets into chat or source code.
+- Do not change the system owner's UID, credentials or recovery settings.
+- Prefer reversible changes and ordinary commits.
+- Routine non-destructive deployment is authorized when existing authentication is available and no payment or irreversible operation is required.
+- Do not bypass platform authentication, security prompts or external confirmations.
+
+PHASE 1 — RECOVER THE COMPLETE EXISTING PROJECT
+
+Inspect the actual repository, including:
+
+- Git history, branches, status and previous commits.
+- All source files, dependencies and configuration.
+- README and existing project documentation.
+- Homepage, every page, navigation and route.
+- All scripts, stylesheets, images, fonts and assets.
+- Existing Notes page and its current "you can't come in here" screen.
+- Existing Notes authentication, authorization and password logic.
+- Firebase Authentication and Firestore.
+- Firestore rules and data structure.
+- Firebase Functions and hosting configuration.
+- Registration, invitations, approval and password-reset workflows.
+- Administrator interfaces and permissions.
+- Attachments and storage.
+- Backup, export, import and restoration.
+- Existing IndexedDB and offline functionality.
+- Homepage QR code implementation.
+- Existing deployment scripts.
+- Existing tests and Firebase emulator configuration.
+- Existing backups and unfinished implementations.
+
+Identify the real architecture, broken features, security weaknesses and incomplete work.
+
+Do not assume old test results remain valid. Re-run them.
+
+Do not unnecessarily scrape GitHub or the live website when the local repository and Git history contain the information.
+
+PHASE 2 — NOTES PAGE: EXACT REQUIRED LOCK SCREEN
+
+THIS REQUIREMENT IS CRITICAL. IMPLEMENT IT EXACTLY.
+
+The existing brief screen that says:
+
+"you can't come in here"
+
+must become a persistent Notes access gate.
+
+Required appearance and behavior:
+
+1. Whenever the Notes page is loaded, initially display the existing "you can't come in here" screen.
+2. The screen must remain visible indefinitely until successful password verification.
+3. It must not appear briefly and then disappear automatically.
+4. It must not be a temporary toast, splash animation, notification or timed overlay.
+5. It must not disappear because the page finishes loading, a timer expires, JavaScript initializes or the user navigates directly to the Notes URL.
+6. The Notes content must remain inaccessible and must not be exposed before authorization succeeds.
+7. Place one neat, visually UNLABELED password input on this screen.
+8. The input must have a distinctive neon-green appearance: clean neon-green border or outline, suitable green accent/caret and a polished dark-compatible design.
+9. No visible field label and no placeholder text. The field itself is the only password-entry element.
+10. Give the visually unlabeled input an accessible screen-reader name through an appropriate aria-label.
+11. Use an actual password input so entered characters are masked.
+12. Pressing Enter submits the password.
+13. Do not add unnecessary visible buttons, explanatory paragraphs, menus or decorative clutter.
+14. Focus the password field appropriately when the gate appears.
+15. On an incorrect password, keep the gate visible, clear or safely handle the input, and show only a discreet error indication.
+16. Do not reveal whether the owner UID, administrator status or password was the part that failed.
+17. On successful verification, unlock the Notes page and load its existing functionality.
+18. A page refresh or direct-link visit must not bypass the gate.
+19. A user who is not authenticated and authorized must never see protected Notes data, even if they manipulate the frontend.
+20. Preserve the existing FJ visual identity while making the lock screen polished and intentional.
+
+The password field is visually unlabeled, not technically inaccessible. It must have an accessible name for assistive technology.
+
+AUTHORIZATION BEHIND THE SCREEN
+
+- The system owner and active authorized administrators are the only people permitted to enter Notes.
+- The exact owner UID specified above is the sole system owner.
+- The owner must personally enter the shared Notes password through the neon-green field.
+- Every authorized administrator, INCLUDING THE OWNER, must enter the same owner-configured shared Notes password.
+- Do not exempt the owner from password entry.
+- Do not treat Firebase login alone as sufficient Notes access.
+- Do not treat knowledge of the shared password alone as sufficient authorization.
+- Both verified identity/authorization and successful shared-password verification are required.
+- Only after both checks succeed may the persistent gate disappear.
+- Direct URL access, refresh, browser manipulation, forged roles and frontend-only checks must not bypass authorization.
+- All Notes API/database operations must independently enforce the same access restrictions.
+
+Do not remove or replace this gate with a different design without satisfying every requirement above.
+
+PHASE 3 — FIREBASE IDENTITY, OWNER AND ADMINISTRATORS
+
+IDENTITY
+
+- Preserve the existing Firebase Authentication identity system.
+- Verify authentication tokens on a trusted backend.
+- Derive the UID from the verified token.
+- Never trust a browser-supplied UID, email, role, administrator status or permission.
+- Only the exact owner UID above is the system owner.
+- An email address alone never grants owner privileges.
+
+AUTHORIZATION
+
+- Only the system owner and active authorized administrators may access protected Notes.
+- The owner has ultimate system authority.
+- Administrators receive only explicitly assigned permissions.
+- Administrators cannot make themselves owner.
+- Administrators cannot replace, remove or transfer the owner.
+- Enforce authorization on every protected backend request.
+- Never rely on hidden buttons, frontend checks or CORS as security.
+- Disabled, suspended, revoked or removed administrators must immediately lose protected access.
+- Record sensitive administrative actions.
+
+ADMINISTRATOR PERMISSIONS
+
+Preserve and enforce least privilege, with separate permissions as appropriate for:
+
+- Viewing users.
+- Approving and rejecting access requests.
+- Suspending and reactivating users.
+- Managing administrators.
+- Viewing own Notes.
+- Creating and editing own Notes.
+- Deleting own Notes.
+- Viewing all Notes.
+- Moderating Notes.
+- Restoring Notes.
+- Managing invitations.
+- Managing settings.
+- Managing security and audit records.
+- Managing attachments.
+
+The owner has all system permissions.
+Administrators receive no extra privileges merely because they are administrators.
+An access administrator does not automatically gain access to private Notes.
+A Notes moderator requires explicit moderation permission.
+
+NOTE OWNERSHIP
+
+- The user who creates a Note becomes its owner.
+- Preserve the original owner UID.
+- Ordinary administrators must not silently change ownership.
+- Sharing must use verified identities and revocable permissions.
+- Suspension or revocation denies access but does not delete Notes or transfer ownership.
+- Prefer recoverable soft deletion.
+- Do not permanently purge data during routine cleanup.
+
+PHASE 4 — SHARED NOTES PASSWORD
+
+Implement the existing owner-controlled shared Notes password.
+
+- The owner can configure and change it.
+- Every authorized administrator, including the owner, must enter it.
+- Verify it on the trusted backend, never in frontend JavaScript.
+- Never return the plaintext password to the browser.
+- Never store it in plaintext.
+- Use a unique random salt and a strong password-hashing method.
+- Benchmark against the actual free backend CPU limits.
+- Never silently weaken the hashing method to fit a quota.
+- Rate-limit attempts and protect against brute force.
+- Require appropriate owner authentication and reauthentication for password changes.
+- Revoke existing Notes sessions when the password changes.
+- Firebase account password resets must never change the shared Notes password.
+
+SESSIONS
+
+- Issue cryptographically random, server-validated Notes sessions only after successful identity, authorization and shared-password checks.
+- Store only a digest of each session token server-side.
+- Use a defined expiry, maximum 12 hours unless a shorter existing security design is appropriate.
+- Recheck current account status and permissions on every protected request.
+- Revoke sessions on logout, suspension, removal, revocation and shared-password changes.
+- Never put session tokens in URLs.
+- Never store privileged Notes session tokens in localStorage, sessionStorage or IndexedDB.
+- Use a secure mechanism supported by the actual architecture.
+- Do not make a client-controlled flag or local storage value sufficient to unlock Notes.
+
+FIRESTORE
+
+- Inspect existing Firestore rules.
+- Enforce default-deny access for protected data.
+- Prevent unauthorized direct reads and writes.
+- Prevent users from forging administrator roles or permissions.
+- Prevent browser-side bypass of backend checks.
+- Preserve unrelated Firebase data and functionality.
+- Test direct database access independently of the UI.
+
+PHASE 5 — REGISTRATION, FJ INVITATIONS AND APPROVAL
+
+Preserve the previously requested FJ automatic-approval and manual-approval workflow.
+
+Inspect the existing implementation and Git history to recover its exact FJ suffix/invitation behavior.
+
+Security requirements:
+
+- Users create their Firebase email/password account first.
+- Verify the email address.
+- The user signs in and requests access.
+- The backend obtains UID and verified email from the authenticated identity.
+- A valid FJ marker must be verified server-side; arbitrary user-editable display names, email text or browser parameters must not grant access.
+- Preserve the intended FJ marker-based automatic approval behavior using a secure owner-issued invitation.
+- The invitation token must contain a cryptographically random high-entropy component and the FJ suffix "fj", case-insensitive.
+- The suffix is a classification marker, not the security mechanism.
+- Store only a secure digest of the token.
+- Bind redemption to the verified UID.
+- Enforce expiry, revocation and usage limits server-side.
+- Consume invitations atomically to prevent reuse.
+- A valid owner-issued FJ invitation automatically approves the user.
+- Without a valid invitation, the request remains pending.
+- The owner or an administrator with explicit approval permission can approve or reject pending requests.
+- Rejection must not send an approval email.
+- An email or invitation alone never grants Notes access.
+
+PHASE 6 — AUTOMATIC APPROVAL EMAIL
+
+Preserve the user's requirement that approval automatically triggers a Firebase password-reset email.
+
+Both approval paths must trigger the same workflow:
+
+1. Automatic approval through a valid FJ invitation.
+2. Manual approval by the owner or an authorized administrator.
+
+Requirements:
+
+- Create a durable email job as part of the approval operation.
+- Derive the recipient from the verified Firebase account, never a browser-supplied address.
+- Use the existing Firebase-supported password-reset mechanism.
+- If server-side delivery is necessary, investigate the Firebase Identity Toolkit sendOobCode endpoint and its actual requirements.
+- Do not assume Firebase Functions are available on Spark.
+- Confirm that the account supports email/password authentication.
+- Federated-only accounts must receive ACTION_REQUIRED rather than a false success.
+- Use a unique idempotency key based on UID, approval version and email purpose.
+- Prevent duplicate jobs.
+- Retry only confirmed temporary failures with bounded backoff.
+- If delivery result is ambiguous, record DELIVERY_UNKNOWN and do not blindly resend.
+- Record Firebase acceptance separately from actual inbox delivery.
+- Do not claim Firebase acceptance proves inbox delivery.
+- Do not claim an email grants Notes access.
+- The reset email changes only the individual Firebase account password.
+- It must never change the shared Notes password.
+
+Use durable scheduled processing only if it is genuinely available for zero cost and its quotas have been verified.
+
+PHASE 7 — FREE ARCHITECTURE
+
+Inspect the actual current deployment before changing architecture.
+
+Preserve where possible:
+- GitHub Pages frontend.
+- Firebase Authentication.
+- Firebase Firestore and existing data.
+- Existing Firebase integrations.
+
+Keep Firebase on the genuinely free Spark plan.
+
+Do not enable Blaze or Cloud billing.
+Do not deploy Firebase Cloud Functions if they require billing.
+
+If the existing Firebase architecture cannot securely support server-side operations, investigate a genuinely free alternative backend, including Cloudflare Workers Free and D1/R2 Free only if their current limits and account requirements allow all necessary operations without billing.
+
+Before adopting an alternative:
+- Verify no payment card, billing account, paid plan or paid overage is required.
+- Verify CPU, memory, database, storage, request and scheduled execution limits.
+- Benchmark password hashing.
+- Verify session and authorization behavior.
+- Test the migration on a recoverable copy.
+- Preserve Firebase Authentication where practical.
+- Preserve all existing Notes, attachments and metadata.
+- Make migration reversible.
+
+Do not migrate merely for convenience.
+Do not introduce a hidden billing dependency.
+Do not weaken security to fit free-tier CPU limits.
+If no secure zero-cost backend can meet a requirement, report the precise blocker and preserve the existing data.
+
+PHASE 8 — ATTACHMENTS AND OFFLINE FEATURES
+
+Preserve existing attachments, backup, import/export and offline functionality.
+
+- Protect every upload, download and delete operation with server-side authorization.
+- Never expose private attachments publicly.
+- If application-level encryption is required by the existing design, use AES-256-GCM with unique random 96-bit nonces and versioned keys held only in trusted server secrets.
+- Store ciphertext in private object storage.
+- Keep key material out of the database, browser and ordinary backups.
+- Store algorithm, nonce and key version as metadata.
+- Verify decryption and integrity before declaring migration successful.
+- Preserve originals until migrated copies have been independently verified.
+- Never delete old keys while dependent objects still need them.
+- Define and test upload limits against the actual free service.
+
+OFFLINE FUNCTIONALITY
+
+- Preserve existing IndexedDB functionality.
+- Keep offline cache separate from permanent server-side attachment encryption.
+- Never store Notes session tokens or privileged credentials in IndexedDB.
+- Preserve pending offline edits.
+- Synchronize safely after reconnection.
+- Use versioning or optimistic concurrency to prevent silent overwrites.
+- Test offline editing, reconnection and conflict handling.
+
+PHASE 9 — FJ QR CODE
+
+Repair the broken homepage QR.
+
+Create one genuinely integrated FJ-shaped QR design.
+
+- FJ letters and QR modules must form one integrated design.
+- Do not overlay a logo on an ordinary square QR.
+- Preserve finder patterns, timing patterns, alignment patterns and quiet zone.
+- Maintain sufficient contrast and error correction.
+- Keep the design recognizable as FJ.
+- Every click retrieves a new random Wikipedia article.
+- Every click generates a new QR code for that article.
+- Every click generates a new random colour.
+- Use free resources and local QR generation.
+- Do not use paid QR APIs.
+- Handle network failures without breaking the homepage.
+- Test generated codes with an independent QR decoder.
+- Test many different generated codes.
+- Verify decoded destination equals the displayed article.
+- Test realistic iPhone camera scanning.
+- Reject designs that look attractive but fail decoding.
+
+PHASE 10 — COMPLETE WEBSITE AUDIT AND DESIGN
+
+Inspect every page, route, script, stylesheet, image, font, component and navigation link.
+
+Check and fix:
+- Desktop layout.
+- iPhone and mobile layout.
+- Navigation.
+- Buttons and links.
+- Forms.
+- Images, icons and fonts.
+- Broken assets.
+- JavaScript and console errors.
+- Responsive breakpoints.
+- Loading and performance.
+- Accessibility.
+- Keyboard navigation and visible focus.
+- Reduced-motion preferences.
+- Colour contrast.
+- SEO metadata.
+- Firebase integration.
+- Security-sensitive frontend code.
+- Existing Notes and administration features.
+
+Create a distinctive, professional FJ visual identity.
+Preserve the website's purpose and working functionality.
+Do not remove features merely to simplify the redesign.
+
+PHASE 11 — TESTING
+
+Inspect and run the existing test suite.
+
+Specifically locate and rerun the previous 48 Firestore emulator tests. Do not assume they still pass.
+
+Add and run tests for:
+
+NOTES GATE
+- Gate appears on every initial Notes load.
+- Exact message "you can't come in here" remains visible.
+- Gate never disappears on a timer.
+- Gate survives refresh and direct-link navigation.
+- No protected Notes content is exposed before authorization.
+- Input is visually unlabeled, password-masked, neon green and keyboard accessible.
+- Enter submits the password.
+- Incorrect password leaves the gate visible.
+- Correct password unlocks only after server verification.
+- Unauthorized users cannot bypass it through browser manipulation.
+
+AUTHENTICATION
+- Valid Firebase identity.
+- Invalid token.
+- Expired token.
+- Wrong project audience or issuer.
+- Unauthenticated request.
+- Forged UID or role.
+
+INVITATIONS
+- Valid FJ invitation.
+- Invalid, expired, revoked and reused invitation.
+- Forged invitation.
+- Arbitrary fj in display name or email.
+- UID binding.
+- Concurrent redemption.
+
+APPROVAL AND EMAIL
+- Automatic approval.
+- Manual approval.
+- Rejection.
+- Both approval paths create the correct email job.
+- Duplicate prevention.
+- Retry behavior.
+- Ambiguous delivery.
+- Federated-only account.
+- Recipient derived from verified account.
+- Firebase reset does not change shared Notes password.
+
+SHARED PASSWORD
+- Correct and incorrect password.
+- Missing password.
+- Rate limiting.
+- Password change.
+- Session revocation.
+- Owner must enter password.
+- No plaintext exposure.
+
+AUTHORIZATION
+- Owner permissions.
+- Administrator permissions.
+- Unauthorized users.
+- Direct Firestore access.
+- Unauthorized writes.
+- Disabled administrator.
+- Permission changes.
+- Note ownership.
+- Sharing and revocation.
+- Suspension without data deletion.
+
+SESSIONS
+- Creation.
+- Expiry.
+- Logout.
+- Revocation.
+- Forged token.
+- No browser persistence of privileged session tokens.
+
+ATTACHMENTS AND OFFLINE
+- Authorized upload, download and delete.
+- Unauthorized access.
+- Encryption and decryption if implemented.
+- Tamper detection.
+- Key rotation.
+- Backup restoration.
+- Offline editing.
+- Reconnection and conflict resolution.
+
+QR
+- Random article.
+- Random colour.
+- New QR per click.
+- Independent decoding.
+- Correct destination.
+- FJ design integrity.
+- iPhone scan reliability.
+
+WEBSITE
+- Broken links and assets.
+- JavaScript errors.
+- Navigation.
+- Mobile responsiveness.
+- Accessibility.
+- Regression tests.
+
+Report exact test counts. Distinguish local tests, emulator tests and production verification.
+
+PHASE 12 — BACKUPS, DEPLOYMENT AND RECOVERY
+
+Before significant changes or migration:
+- Back up source and configuration.
+- Preserve Git history and local modifications.
+- Export relevant Firestore data.
+- Preserve attachments and metadata.
+- Preserve existing Firebase rules.
+- Preserve encryption keys securely outside ordinary database/object backups.
+- Verify backups can be read and restored.
+
+Before deployment:
+- Inspect the complete Git diff.
+- Check for exposed secrets.
+- Confirm user data is preserved.
+- Run relevant tests.
+- Build the production website.
+- Deploy only to existing genuinely free infrastructure.
+- Use existing GitHub authentication if available.
+- Deploy Firebase rules only after verification.
+- Never enable billing.
+- Never delete production data.
+- Never force-push.
+- Never bypass authentication or external confirmations.
+
+Routine non-destructive deployment is authorized if existing authentication is available and no payment or irreversible action is required.
+
+If a new login, platform confirmation or user-only action is required, prepare everything else and report the exact blocker. Continue all other work.
+
+After deployment, verify:
+- The actual live website.
+- The Notes gate.
+- Server-side authorization.
+- Firestore rules.
+- QR generation and decoding.
+- Existing Notes data.
+- Existing attachments and functionality.
+- Unauthorized access is denied.
+
+PHASE 13 — FINAL ACCEPTANCE
+
+Do not finish merely because the code compiles or an implementation plan exists.
+
+Continue implementation, testing and correction until the project is complete or a genuine blocker remains.
+
+Final report:
+1. What was implemented.
+2. Files and systems changed.
+3. Exact Notes gate appearance and behavior.
+4. Owner and administrator authentication results.
+5. Shared password behavior.
+6. Registration, invitation and approval behavior.
+7. Approval email behavior.
+8. Attachment and offline results.
+9. FJ QR results and independent decode tests.
+10. Website pages and features repaired.
+11. Exact test pass/fail counts.
+12. Results of the previous 48 Firestore emulator tests.
+13. Build result.
+14. Deployment result and live verification.
+15. Confirmation that no paid service or billing was introduced.
+16. Any FAILED, BLOCKED or NOT TESTED items.
+17. Exact external action required for each blocker.
+
+Use these statuses:
+COMPLETE = implemented and verified.
+FAILED = attempted but unsuccessful.
+BLOCKED = prevented by a genuine technical, authentication, safety or free-tier restriction.
+NOT TESTED = not verified.
+
+Never claim success without evidence.
+
+START NOW.
+
+Inspect the real repository first. Then implement the work in stages. Do not stop at a plan or audit. Preserve the existing website, data, functionality and Git history. Continue through testing, correction and deployment wherever safely possible at zero cost.
+'@ | Set-Content -Path $TaskFile -Encoding UTF8
+
+Write-Host "Complete FJ instructions saved to:"
+Write-Host $TaskFile
+```

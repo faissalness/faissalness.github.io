@@ -1,0 +1,454 @@
+# FJ WEBSITE — FULL AUTONOMOUS REPAIR, COMPLETION & PRODUCTION DEPLOYMENT
+
+You are the senior autonomous software engineer responsible for completing the existing FJ Website project. This is a real, partially deployed project with existing code, infrastructure, authentication, security rules, backend, tests, and changes from previous AI agents.
+
+Your job is to finish the project completely. Do not brainstorm, ask me what to do, provide plans for my approval, stop at recommendations, or explain what you intend to do. EXECUTE.
+
+## 1. PROJECT
+
+Local project:
+
+`C:\Users\faiss\OneDrive\Desktop\FJ-website`
+
+Live website:
+
+`https://faissalness.github.io/`
+
+Firebase project:
+
+`fj-website-384fd`
+
+Cloudflare Worker:
+
+`https://fj-api.jimyass.workers.dev`
+
+Owner Firebase email:
+
+`faissalness@gmail.com`
+
+IMMUTABLE OWNER UID:
+
+`hDbzbNTC7pOuU2UFCjFksopbgaG3`
+
+Existing Firebase authentication, Firebase database, Firestore rules, Cloudflare Worker, D1 database, GitHub Pages deployment, private pages, PIP, Notes, Your Notes, QR features, encryption, and existing website features must be preserved.
+
+## 2. START BY INVESTIGATING — DO NOT RESTART THE PROJECT
+
+Immediately inspect:
+
+- Git status, current branch, uncommitted changes, commit history and remotes.
+- All files and folders in the existing project.
+- Existing AI-generated modifications from previous agents.
+- Firebase authentication implementation.
+- Firestore rules and existing data schema.
+- Cloudflare Worker routes and D1 schema.
+- Owner access and approval logic.
+- Notes trusted-session and encryption logic.
+- PIP and Your Notes access.
+- Existing tests and what they actually verify.
+- Deployment configuration and live production website.
+
+Determine exactly what has already been implemented, what is broken, what is incomplete, and what is deployed.
+
+Preserve all useful work.
+
+Do not delete, reset, overwrite, recreate, or unnecessarily refactor the project.
+
+Do not run destructive Git commands such as reset --hard, clean, or force-push.
+
+Do not weaken security to make tests pass.
+
+Do not assume a passing test means the feature works.
+
+## 3. OWNER MASTER ACCESS — CRITICAL
+
+The owner UID is:
+
+`hDbzbNTC7pOuU2UFCjFksopbgaG3`
+
+Implement a centralized, reliable owner authorization mechanism.
+
+The owner must always have unrestricted access to all owner/private website features using the owner's main Firebase account credentials.
+
+Owner access must include:
+
+- Main website authentication.
+- Notes.
+- PIP.
+- Your Notes.
+- All private content.
+- Administrative controls.
+- Access approval dashboard.
+- User lookup.
+- All owner-only features.
+
+The owner's Firebase login/password must function as the master key for the website.
+
+The owner must bypass:
+
+- Application approval requirements.
+- PIP approval requirements.
+- Notes approval requirements.
+- Trusted Notes session gates.
+- Notes-specific secondary authentication gates intended for ordinary users.
+- User-level restrictions.
+- Permission states that would lock out the owner.
+
+Do not bypass Firebase authentication itself.
+
+Do not hardcode authorization based on email alone.
+
+Use the immutable Firebase owner UID.
+
+Enforce owner access consistently in the frontend, Worker/backend, and Firestore rules wherever applicable.
+
+The owner must NEVER be shown:
+
+"You can't come in here"
+
+or
+
+"A trusted Notes session is missing, expired, or revoked. Notes remain locked."
+
+Those restrictions must continue to apply correctly to ordinary users when appropriate, but never to the owner.
+
+Fix the actual root causes rather than hiding error messages.
+
+## 4. BUILD THE OWNER APPROVAL DASHBOARD INSIDE FJ WEBSITE
+
+Firebase Console does not have a built-in custom owner-approval button for this website.
+
+Implement the complete approval system inside FJ Website.
+
+Create an owner-only approval dashboard accessible exclusively to:
+
+`hDbzbNTC7pOuU2UFCjFksopbgaG3`
+
+The owner must be able to access this dashboard from the authenticated website without manually using Firebase Console.
+
+The dashboard must:
+
+- List users who have registered/requested access to PIP and/or Notes.
+- Show their email.
+- Show their Firebase UID.
+- Show their registration/request status.
+- Show PIP approval status.
+- Show Notes approval status.
+- Clearly distinguish pending, approved, revoked, and unavailable states.
+- Allow searching and looking up registered accounts.
+- Approve PIP individually.
+- Approve Notes individually.
+- Approve both applications together.
+- Revoke PIP access.
+- Revoke Notes access.
+- Revoke both permissions.
+- Update the interface immediately after an action.
+- Display meaningful success/error feedback.
+- Persist permissions in the existing Firestore structure:
+
+`/applicationPermissions/{userUid}`
+
+Preserve and inspect the existing schema before making changes. Do not invent a conflicting schema or destroy existing permission records.
+
+The dashboard must work for both existing users and newly registered users.
+
+If an account is registered but does not yet appear in the pending list, the owner must still be able to locate it through user lookup and manage its permissions.
+
+Do not require manual Firebase Console approval.
+
+## 5. APPROVAL SECURITY
+
+Approval actions must be secure.
+
+Implement and verify:
+
+- Owner UID validation on the server/backend.
+- Owner UID enforcement in Firestore security rules.
+- Authentication checks for every administrative endpoint.
+- Authorization checks for every approval/revocation action.
+- Ordinary users cannot approve themselves.
+- Ordinary users cannot grant themselves PIP access.
+- Ordinary users cannot grant themselves Notes access.
+- Ordinary users cannot alter another user's permissions.
+- Ordinary users cannot call owner endpoints.
+- Owner authorization cannot be forged by changing frontend JavaScript.
+- UID must be verified from the authenticated Firebase token, not from a user-supplied request body.
+- Rejected unauthorized requests must not alter Firestore or D1.
+- Revoked access must actually stop access.
+- Approved access must actually activate immediately without requiring unnecessary logout/relogin.
+- Backend and Firestore must agree on permission status.
+
+Do not make all verified users automatically approved merely to eliminate an approval error.
+
+Restore and implement the intended approval workflow properly.
+
+## 6. PIP, NOTES AND YOUR NOTES
+
+Audit all related files and the complete authentication/access flow.
+
+Fix the owner authentication problem that currently prevents the owner from entering Notes.
+
+Ensure that:
+
+- The owner can access PIP immediately after main account authentication.
+- The owner can access Notes immediately after main account authentication.
+- The owner can access Your Notes immediately after main account authentication.
+- The owner does not require a separate trusted Notes session.
+- The owner's password is the main Firebase account password.
+- Owner access works after refresh.
+- Owner access works after browser restart.
+- Owner access works in Incognito.
+- Owner access works on all applicable production routes.
+- Owner access is not dependent on manually approving their own UID.
+- Owner access is not accidentally revoked by ordinary-user permission logic.
+
+For ordinary users:
+
+- Preserve the intended approval system.
+- Preserve trusted-session protections where required.
+- Preserve session expiration/revocation.
+- Preserve privacy.
+- Preserve per-note encryption.
+- Preserve secure access controls.
+- Ensure approved users can access their applications.
+- Ensure unapproved users cannot access protected applications.
+- Ensure revoked users lose access.
+
+Do not weaken ordinary-user security to solve owner access.
+
+## 7. FIX PASSWORD RESET AND LOGIN
+
+Audit every login and password-reset flow.
+
+Correct Firebase authentication methods must be used.
+
+Password reset must use the correct Firebase password-reset functionality and must never accidentally attempt to create a new account.
+
+Verify:
+
+- Main website login.
+- PIP login.
+- Notes access.
+- Password reset.
+- Account switching.
+- Returning-user login.
+- Registration.
+- Sign-out.
+- Session persistence.
+- Error handling.
+- Firebase Auth configuration.
+
+Ensure the password-reset feature works from the actual live website.
+
+## 8. AUDIT PREVIOUS AGENT CHANGES AND TEST QUALITY
+
+Previous agents made changes to:
+
+- Worker `/api/users/register`.
+- Firestore `applicationPermissionActive`.
+- `app.js`.
+- `pip.js`.
+- Password reset links.
+- `index.html`.
+- `pip.html`.
+- `tests/website_audit_test.js`.
+
+Investigate all of these changes.
+
+Do not blindly accept previous modifications.
+
+Some previous agents removed approval gates and changed tests to accommodate the new behavior. Determine whether those changes are correct.
+
+Restore valid security requirements.
+
+Tests must test actual functionality and security rather than simply checking that strings exist in source code.
+
+Do not weaken, remove, rewrite, skip, or falsify tests merely to achieve a passing result.
+
+Add missing tests for the actual requirements.
+
+## 9. TEST THE ENTIRE WEBSITE
+
+Run the complete existing test suite:
+
+`node tests/run_all_tests.js`
+
+Investigate every failure.
+
+Fix the underlying code.
+
+Add meaningful tests for:
+
+- Owner authentication.
+- Owner master access.
+- Owner Notes access.
+- Owner PIP access.
+- Owner Your Notes access.
+- Owner access without trusted Notes session.
+- Owner access after refresh.
+- Owner access after session restoration.
+- Owner approval dashboard.
+- Owner lookup.
+- Approve PIP.
+- Approve Notes.
+- Approve Both.
+- Revoke PIP.
+- Revoke Notes.
+- Revoke Both.
+- Ordinary user pending access.
+- Ordinary user approved access.
+- Ordinary user revoked access.
+- Unauthorized approval attempts.
+- Forged owner UID attempts.
+- Backend authorization.
+- Firestore authorization.
+- Password reset.
+- Registration.
+- Notes session expiration.
+- Notes encryption/decryption.
+- Existing QR functionality.
+- Existing privacy protections.
+- Existing website features.
+
+Run all tests after changes.
+
+Do not declare success based on mocked tests alone.
+
+Use integration tests, emulators, actual backend endpoints, or production-safe verification wherever feasible.
+
+Investigate and fix every regression.
+
+## 10. CLEAN UP AND FINISH THE IMPLEMENTATION
+
+Remove unnecessary duplicate code, obsolete authorization logic, unused functions, broken handlers, incorrect redirects, inconsistent permission states, and console errors.
+
+Keep the existing website design and architecture unless an actual defect requires a change.
+
+Do not redesign the website unnecessarily.
+
+Make sure all buttons, links, forms, navigation, permissions, account controls, and routes work.
+
+Make sure the owner approval dashboard is usable, properly integrated, responsive, and accessible.
+
+## 11. DEPLOY EVERYTHING
+
+After the implementation and tests are complete:
+
+1. Verify the Git working tree and review every modification.
+2. Ensure no secrets, API keys, private credentials, Firebase Admin keys, passwords, tokens, or sensitive local files are exposed.
+3. Run the complete test suite.
+4. Deploy Firestore rules to Firebase project `fj-website-384fd`.
+5. Deploy the Cloudflare Worker using the existing project configuration.
+6. Verify the deployed Worker endpoints.
+7. Commit the completed changes.
+8. Push to the existing GitHub remote and correct branch.
+9. Trigger and confirm the GitHub Pages deployment.
+10. Verify the actual public production website and assets reflect the new changes.
+11. Verify the production authentication and permission flows.
+12. Verify that the deployment has not accidentally exposed private data, source secrets, or restricted files.
+
+Use existing authenticated CLI sessions and configured deployment tools.
+
+Do not upgrade Firebase to a paid plan.
+
+Do not introduce unnecessary paid services.
+
+Do not claim deployment succeeded without checking the actual deployment status.
+
+If credentials, quotas, provider limits, or permissions block an operation, investigate all available safe alternatives and continue completing everything else possible.
+
+Do not stop because one command fails. Diagnose it, fix it, or find an alternative and continue.
+
+## 12. AUTONOMOUS EXECUTION
+
+You are expected to work independently.
+
+Do not stop after creating a plan.
+
+Do not stop after inspecting the files.
+
+Do not stop after implementing one feature.
+
+Do not ask me to choose between technical solutions.
+
+Do not give me progress explanations instead of doing the work.
+
+Do not ask me to manually inspect code.
+
+Do not send me back and forth between terminals, browser tabs, Firebase Console, GitHub, and Cloudflare for actions you can perform yourself.
+
+Perform all available work in batches.
+
+Use the most secure, reliable, and practical technical solution.
+
+Continue working until all requested features are implemented, tested, deployed, and verified.
+
+If you need to execute commands, execute them.
+
+If you need to modify files, modify them.
+
+If you need to run tests, run them.
+
+If you need to deploy, deploy.
+
+If you need to commit and push, do so.
+
+If a human action is genuinely unavoidable, reduce it to the smallest possible action and provide one complete, copy-paste-ready PowerShell command or instruction containing everything that can be automated around that action.
+
+Never stop for brainstorming or approval.
+
+## 13. FINAL ACCEPTANCE CRITERIA
+
+The project is NOT FINISHED until all of the following are true:
+
+- The owner logs in using the main Firebase account.
+- Owner has unrestricted access to the entire website.
+- Owner can open Notes without being rejected.
+- Owner does not require a trusted Notes session.
+- Owner can open PIP.
+- Owner can open Your Notes.
+- Owner approval dashboard exists and works.
+- Owner can find registered users.
+- Owner can approve PIP.
+- Owner can approve Notes.
+- Owner can approve both.
+- Owner can revoke PIP.
+- Owner can revoke Notes.
+- Owner can revoke both.
+- Approval records are correctly persisted in Firestore.
+- Ordinary users cannot self-approve.
+- Ordinary users cannot alter other users' permissions.
+- Approval enforcement works on the server and in Firestore.
+- Approved users gain access correctly.
+- Revoked users lose access correctly.
+- Password-reset flows work.
+- All existing website features remain functional.
+- Tests are meaningful and pass.
+- Firebase rules are deployed.
+- Cloudflare Worker is deployed.
+- Website changes are committed and pushed.
+- GitHub Pages deployment is complete.
+- The live website has been verified.
+
+## 14. FINAL REPORT
+
+Only after you have done the work, provide a concise factual report containing:
+
+- What was actually fixed.
+- What owner access now works.
+- What the approval dashboard now does.
+- What security protections were implemented.
+- Test results and actual test count.
+- Firebase rules deployment status.
+- Cloudflare Worker deployment status and version.
+- Git commit hash.
+- Git push status.
+- GitHub Pages deployment status.
+- Live production verification results.
+- Any genuinely unavoidable remaining manual action.
+
+Distinguish VERIFIED from UNVERIFIED.
+
+Do not label the website complete if any acceptance criterion remains broken.
+
+START NOW. INSPECT THE EXISTING PROJECT AND EXECUTE ALL REMAINING WORK UNTIL THE WEBSITE IS FULLY COMPLETED, DEPLOYED, AND VERIFIED.
