@@ -5,18 +5,23 @@ function RunFJGit {
     & $git -C $root @args
     if ($LASTEXITCODE -ne 0) { throw 'FJ Git operation failed.' }
 }
-function ReadFJValue([string]$name,[string]$label,[switch]$private) {
-    $value = [Environment]::GetEnvironmentVariable($name)
-    if (!$value) {
-        if ($private) {
-            $secure = Read-Host $label -AsSecureString
-            $value = [System.Net.NetworkCredential]::new('', $secure).Password
-        } else {
-            $value = Read-Host $label
+function ReadFJStripeKey([string]$value) {
+    while ($true) {
+        if ([string]::IsNullOrWhiteSpace($value)) {
+            $secure = Read-Host 'Paste live Stripe secret or restricted key' -AsSecureString
+            try {
+                $value = [System.Net.NetworkCredential]::new('', $secure).Password
+            } finally { $secure.Dispose() }
         }
+        $value = $value.Trim().Trim([char[]]@(34,39)).Trim()
+        $value = $value -replace '^(?:Bearer\s+|STRIPE_SECRET_KEY\s*=\s*)',''
+        $value = $value.Trim().Trim([char[]]@(34,39)).Trim()
+        if ($value -cmatch '^(?:sk|rk)_live_\S+$' -and $value -notmatch '\*|\.\.\.|\u2026|\u2022') {
+            return $value
+        }
+        Write-Host 'Paste the unmasked live value beginning sk_live_ or rk_live_. Press Ctrl+C to exit.' -ForegroundColor Yellow
+        $value = ''
     }
-    if ([string]::IsNullOrWhiteSpace($value)) { throw "$label is required." }
-    return $value.Trim()
 }
 $wrangler = (Get-Command wrangler.cmd -ErrorAction SilentlyContinue).Source
 if (!$wrangler) { $wrangler = (Get-Command wrangler.exe).Source }
@@ -53,15 +58,24 @@ for(const f of ['billing.mjs','gate.mjs','service.mjs','prepare.mjs']){
     if ($LASTEXITCODE) { throw 'Failed to extract deployment files.' }
     & $wrangler whoami
     if ($LASTEXITCODE) { throw 'Cloudflare authentication required.' }
+    if (!$FJPromo) { throw 'Promo setting missing.' }
     $credentials = @{
-        STRIPE = ReadFJValue 'STRIPE_SECRET_KEY' 'Full live Stripe secret or restricted key' -private
         PROMO = $FJPromo
         TEST_KEY = [guid]::NewGuid().ToString('N')
     }
-    if (!$credentials.PROMO -or $credentials.STRIPE -cnotmatch '^(sk|rk)_live_[A-Za-z0-9_]{20,}$') { throw 'Enter the complete live key.' }
-    $json = $credentials | ConvertTo-Json -Compress
-    $json | & $node prepare.mjs
-    if ($LASTEXITCODE) { throw 'Stripe preparation failed. VIP page unchanged.' }
+    $candidate = $env:STRIPE_SECRET_KEY
+    do {
+        $credentials.STRIPE = ReadFJStripeKey $candidate
+        $candidate = $null
+        $json = $credentials | ConvertTo-Json -Compress
+        $json | & $node prepare.mjs
+        $result = $LASTEXITCODE
+        if ($result -eq 41) {
+            $json = $null
+            $credentials.STRIPE = $null
+        }
+    } while ($result -eq 41)
+    if ($result -ne 0) { throw 'Stripe preparation failed. VIP page unchanged.' }
     & $wrangler deploy --config wrangler.json --keep-vars
     if ($LASTEXITCODE) { throw 'Worker deployment failed.' }
     $json | & $wrangler secret bulk --config wrangler.json
