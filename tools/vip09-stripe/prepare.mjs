@@ -56,4 +56,15 @@ async function setup(){
  write('wrangler.json',JSON.stringify(cfg,null,2))
  console.log('Both annual Checkout sessions verified and expired. PayPal requested: '+cfg.vars.PAYPAL)
 }
-setup().catch(e=>{console.error(String(e.message).replaceAll(STRIPE,'[redacted]').replace(/(?:sk|rk)_live_\S+/g,'[redacted]'));process.exitCode=1})
+setup().catch(e=>{
+ if(e.status===401){
+  console.error('Stripe rejected the credential (401). Paste the full active live key again.')
+  process.exitCode=41
+ }else if(e.status===403){
+  console.error('Stripe denied permission (403). Verify the key can read the account, prices and subscriptions and write prices, Checkout Sessions and subscriptions.')
+  process.exitCode=1
+ }else{
+  console.error(String(e.message).replaceAll(STRIPE,'[redacted]').replace(/(?:sk|rk)_live_\S+/g,'[redacted]'))
+  process.exitCode=1
+ }
+})
