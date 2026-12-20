@@ -29,19 +29,19 @@ export default {
   const headers={'Access-Control-Allow-Origin':site,'Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'private, no-store'}
   const send=(v,status=200)=>Response.json(v,{status,headers})
   try{
-   if(op==='health')return send({ready:!!(env.STRIPE&&env.PROMO&&env.PRICE&&env.ACCESS),release:env.RELEASE})
+   if(op==='health')return send({ready:!!(env.STRIPE&&env.PROMO&&env.PRICE&&env.ACCESS&&env.ACCOUNT&&env.OWNER&&env.FIREBASE_KEY),inline:!!env.PUBLISHABLE_KEY,release:env.RELEASE})
    if(op==='check'&&env.TEST_KEY&&req.headers.get('Authorization')==='Bearer '+env.TEST_KEY){
     const api=stripe(env.STRIPE)
     const a=await api('account')
     return send({ok:a.id===env.ACCOUNT&&a.charges_enabled&&annual(await api('prices/'+env.PRICE))})
    }
-   if(!['start','checkout','cancel'].includes(op)||req.headers.get('Origin')!==site)return send({},403)
+   if(!['start','inline','checkout','cancel'].includes(op)||req.headers.get('Origin')!==site)return send({},403)
    if(req.method==='OPTIONS')return new Response(null,{status:204,headers})
    if(req.method!=='POST')return send({},405)
    const uid=await account(req,env)
    if(!uid)return send({error:'Sign in with an approved FJ account.'},401)
    if(uid===env.OWNER)return send({access:true,owner:true,content})
-   const code=op==='checkout'?(await req.json()).code:''
+   const code=['checkout','inline'].includes(op)?(await req.json()).code:''
    const object=env.ACCESS.get(env.ACCESS.idFromName(uid))
    const response=await object.fetch('https://internal/',{method:'POST',body:JSON.stringify({uid,op,code})})
    const value=await response.json()
