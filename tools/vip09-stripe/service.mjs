@@ -1,4 +1,4 @@
-import {stripe,membership,annual} from './billing.mjs'
+import {stripe,membership,annual,reconcile} from './billing.mjs'
 import {content} from './bundle.mjs'
 const site='https://faissalness.github.io'
 async function account(req,env){
@@ -24,6 +24,9 @@ export class Vip{
  }
 }
 export default {
+ async scheduled(event,env){
+  await reconcile(stripe(env.STRIPE),env)
+ },
  async fetch(req,env){
   const op=new URL(req.url).pathname.slice(1)
   const headers={'Access-Control-Allow-Origin':site,'Access-Control-Allow-Headers':'Authorization, Content-Type','Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'private, no-store'}
