@@ -1,6 +1,6 @@
 export function stripe(secret){
  return async(path,fields,id)=>{
-  const headers={Authorization:'Bearer '+secret,'Stripe-Version':'2025-03-31.basil'}
+  const headers={Authorization:'Bearer '+secret,'Stripe-Version':fields?.ui_mode==='elements'||path.startsWith('checkout/sessions/')?'2026-12-16.endive':'2025-03-31.basil'}
   if(id)headers['Idempotency-Key']=id
   const res=await fetch('https://api.stripe.com/v1/'+path,{method:fields?'POST':'GET',headers,body:fields?new URLSearchParams(fields):undefined,signal:AbortSignal.timeout(15000)})
   const obj=await res.json()
@@ -44,7 +44,7 @@ export async function membership(db,env,api,{uid,op,code}){
   if(now-d.time>23*3600000)throw Error('Check unresolved checkout in Stripe')
   const session=await api('checkout/sessions',d.form,d.key)
   if(!session.livemode||session.client_reference_id!==uid||!session.id)throw Error('Wrong session')
-  s.pending={id:session.id,trial:d.trial};delete s.draft;await save()
+  s.pending={id:session.id,trial:d.trial,inline:d.form.ui_mode==='elements'};delete s.draft;await save()
  }
  let open
  if(s.pending){
@@ -75,7 +75,8 @@ export async function membership(db,env,api,{uid,op,code}){
   }
   delete s.sub;await save()
  }
- if(op!=='checkout')return {...locked,used:!!s.used}
+ const inline=op==='inline'&&!!env.PUBLISHABLE_KEY
+ if(op!=='checkout'&&!inline)return {...locked,used:!!s.used,inline:!!env.PUBLISHABLE_KEY}
  if(typeof code!=='string'||code.length>64)return {error:'Invalid promo code.'}
  const trial=!!code
  if(trial){
@@ -87,7 +88,7 @@ export async function membership(db,env,api,{uid,op,code}){
    return {error:'Invalid promo code. No charge made.'}
   }
  }
- if(open&&s.pending.trial!==trial){
+ if(open&&(s.pending.trial!==trial||!!s.pending.inline!==inline)){
   const expired=await api('checkout/sessions/'+open.id+'/expire',{})
   if(expired.status!=='expired')throw Error('Checkout changed')
   delete s.pending;await save();open=null
@@ -95,13 +96,25 @@ export async function membership(db,env,api,{uid,op,code}){
  if(!open){
   s.account=env.ACCOUNT
   s.draft={key:crypto.randomUUID(),time:now,trial,form:checkout(env,uid,trial,now)}
+  if(inline){
+   const form=s.draft.form
+   form.ui_mode='elements'
+   form.return_url=form.success_url
+   delete form.success_url
+   delete form.cancel_url
+   delete form['custom_text[submit][message]']
+  }
   await save()
   let session
   try{session=await api('checkout/sessions',s.draft.form,s.draft.key)}
   catch(e){if(e.status===400||e.status===403){delete s.draft;await save()}throw e}
   if(!session.livemode||session.client_reference_id!==uid||session.mode!=='subscription'||!session.id)throw Error('Bad session')
-  s.pending={id:session.id,trial};delete s.draft;await save()
+  s.pending={id:session.id,trial,inline};delete s.draft;await save()
   open=session
+ }
+ if(inline){
+  if(!open.client_secret)throw Error('Missing Stripe session secret')
+  return {secret:open.client_secret,key:env.PUBLISHABLE_KEY,trial}
  }
  if(!open.url?.startsWith('https://checkout.stripe.com/'))throw Error('Wrong host')
  return {url:open.url}
