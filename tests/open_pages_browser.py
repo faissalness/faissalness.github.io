@@ -50,13 +50,19 @@ try:
             page.set_viewport_size({'width':width,'height':844})
             for route,selector in expected:
                 page.goto(base+'/')
-                assert page.locator('.fj-hub-grid a').count()==7
+                assert page.locator('.fj-hub-grid a').count()==8
                 assert page.locator('.fj-hub-grid a[href="https://fj-studio-commerce.jimyass.workers.dev/"]').count()==1
+                assert page.locator('.fj-hub-grid a[href="https://fj-studio-commerce.jimyass.workers.dev/custom-sites/"]').count()==1
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), (width,'home')
                 page.locator('.fj-hub-grid a[href="'+route+'"]').click()
                 page.locator(selector).first.wait_for()
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), (width,route)
         assert page.locator('.exhibit').count()==18
+        assert page.locator('.rent-frame').count()==3
+        assert page.locator('#rental-spaces').get_by_text('Paid checkout is currently unavailable.', exact=False).count()==1
+        assert page.locator('#licensed img').count()==8
+        assert page.locator('#licensed img').evaluate_all('(imgs) => imgs.every(i => i.complete && i.naturalWidth > 0)')
+        assert page.locator('#rental-spaces a[href="https://fj-studio-commerce.jimyass.workers.dev/museum/"]').count()==1
         assert page.locator('.exhibit .source[href^="https://"]').count()==18
         page.locator('#query').fill('Moo Deng')
         assert page.locator('.exhibit:visible').count()==1
@@ -120,7 +126,7 @@ try:
         page.reload()
         assert page.locator('#planner-output').is_hidden()
         assert not errors,errors
-        print('PASS: artifact boundary, 6 local home links plus the hosted publication link at 320/390/1280, Guide context/search, signed-out Equb, leap day, persistence, CSV and clear')
+        print('PASS: artifact boundary, 6 local home links plus hosted publication and custom-quote links at 320/390/1280, Guide context/search, signed-out Equb, leap day, persistence, CSV and clear')
         browser.close()
 finally:
     server.shutdown()
