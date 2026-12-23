@@ -18,7 +18,7 @@ function paint(el){const path=icons[el.dataset.fjIcon];if(path)el.innerHTML='<sv
 const base=location.pathname.replace(/index\.html$/,'');
 const active=directory.find(x=>x[2]===base)?.[2]||'';
 const top=node('div',null,'fj-bar');
-top.innerHTML='<div class="fj-row"><a class="fj-logo" aria-label="FJ home" href="/">FJ<span>.</span></a><div class="fj-products"><a href="/services/">Services</a><a href="/studio/">Studio</a><a href="/equb-08/">Equb</a><a href="/museum/">Museum</a></div><button class="fj-menu" data-fj-open="menu" aria-label="Products and services"><span data-fj-icon="menu"></span>Menu</button><button class="fj-bot" data-fj-open="bot"><span data-fj-icon="bot"></span>FJ Bot</button><a class="fj-account" href="/#account-access" aria-label="Account" title="Account"><span data-fj-icon="account"></span></a></div>';
+top.innerHTML='<div class="fj-row"><a class="fj-logo" aria-label="FJ home" href="/">FJ<span>.</span></a><div class="fj-products"><a href="/services/">Services</a><a href="https://fj-studio-commerce.jimyass.workers.dev/studio/">Studio</a><a href="/equb-08/">Equb</a><a href="/museum/">Museum</a></div><button class="fj-menu" data-fj-open="menu" aria-label="Products and services"><span data-fj-icon="menu"></span>Menu</button><button class="fj-bot" data-fj-open="bot"><span data-fj-icon="bot"></span>FJ Bot</button><a class="fj-account" href="/#account-access" aria-label="Account" title="Account"><span data-fj-icon="account"></span></a></div>';
 top.setAttribute('role','navigation');top.setAttribute('aria-label','FJ products');
 document.body.prepend(top);
 for(const a of top.querySelectorAll('a[href]'))a.href=canonicalProjectHref(a.getAttribute('href'),location.origin);

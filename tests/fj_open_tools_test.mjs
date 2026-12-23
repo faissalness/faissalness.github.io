@@ -28,7 +28,7 @@ assert.equal(await localChoice(mock('a link'),'build',all),null);
 assert.equal(await localChoice({availability:async()=>'downloadable'},'build',all),null);
 console.log('FJ Bot routes',tools.length,'titles, four natural tasks and optional model validation PASS');
 
-assert.equal(findGuide("publish website",all)[0].item[2],"https://fj-studio-commerce.jimyass.workers.dev/");
+assert.equal(findGuide("publish website",all)[0].item[2],"https://fj-studio-commerce.jimyass.workers.dev/studio/");
 assert.equal(findGuide("build a website",all)[0].item[2],"/studio/");
 console.log("Hosted publishing navigation and local Studio guide distinction PASS");
 

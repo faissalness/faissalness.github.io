@@ -30,6 +30,7 @@ const root=path.resolve(__dirname,".."),id="a".repeat(32),postId="b".repeat(32);
  });
  async function load(){await page.goto("https://example.test/equb-08/");await page.getByText("Community Circle",{exact:true}).waitFor();await page.getByRole("button",{name:"Open circle"}).click();}
  await load();await page.getByText("Welcome to our circle",{exact:true}).waitFor();
+ assert(await page.getByText("Payments happen directly between members outside FJ.",{exact:true}).isVisible());assert.equal(await page.locator(".equb-hero details").getAttribute("open"),null);await page.locator(".equb-hero details summary").click();assert(await page.getByText("No custody or automated payouts.",{exact:true}).isVisible());await page.locator(".equb-hero details summary").click();
  assert(await page.getByText(/1,000 ETB · not a held balance/).isVisible());
  assert(await page.getByText(/Legacy service/).isVisible());assert.equal(await page.getByText("Pending secret alias").count(),0);assert.equal(await page.getByText("Removed secret alias").count(),0);
  assert.equal(await page.getByRole("button",{name:"Approve"}).count(),0);assert.equal(await page.getByRole("button",{name:"Record external contribution"}).count(),0);

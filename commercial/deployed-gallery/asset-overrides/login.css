@@ -1,0 +1,2 @@
+body{background:#101827;color:#eee;font:18px/1.6 system-ui}main{max-width:720px;margin:6vh auto;padding:24px}section{border:1px solid #536985;padding:20px;border-radius:20px}label{display:block;margin:10px 0}input,button{display:block;width:100%;padding:12px;border-radius:8px;margin:8px 0}a{color:#b5deff}button{background:#b5deff;color:#101827;cursor:pointer}
+h1{font-size:clamp(1.7rem,3vw,2.4rem)!important;letter-spacing:-.03em!important;line-height:1.15!important}h2{font-size:1.25rem!important}details>summary{cursor:pointer}

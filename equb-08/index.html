@@ -31,13 +31,13 @@
       <p class="eyebrow">FJ / COMMUNITY LEDGER / 08</p>
       <h1 id="equb-title">Equb<span>.</span></h1>
       <p>እቁብ · Save together, receive in turn. Create a circle and track contributions.</p>
-      <aside class="equb-risk" role="note">
-        <strong>No custody or automated payouts.</strong>
-        Participants transfer money outside FJ and retain their own share when it is their turn. FJ cannot verify or guarantee payments. Fees, deadlines and disputes are participants’ responsibility. Pseudonymity is limited: administrators may identify account holders.
-      </aside>
+      <p class="equb-fact">Payments happen directly between members outside FJ.</p>
+      <details class="fj-info"><summary><span aria-hidden="true">ⓘ</span> <span>How Equb works</span></summary><div>
+        <p><strong>No custody or automated payouts.</strong> FJ does not hold money, verify payments or guarantee receipt. Fees, deadlines and disputes are members’ responsibility.</p>
+        <p>Example: 10 members contribute 500 ETB. The recipient keeps their own 500 and receives 4,500 from peers. Each member takes a turn. Pseudonymity is limited: administrators may identify account holders. The FJ platform fee is zero.</p>
+      </div></details>
     </section>
 
-    <p class="equb-risk">Practice locally or sign in for shared rooms. Example: 10 members contribute 500 ETB each. Each recipient keeps 500 and receives 4,500 from peers.</p>
     <p id="equb-status" class="status equb-status" role="status" aria-live="polite" hidden></p>
 
     <section id="equb-auth" class="equb-auth" hidden>
@@ -71,12 +71,11 @@
 
       <section id="equb-groups" class="equb-groups" aria-label="Equb groups"></section>
     </div>
-    <details class="equb-panel" id="equb-planner" aria-labelledby="planner-title"><summary>Optional local practice planner</summary><p class="eyebrow">ዕቁብ / IQQUB • PRIVATE PLANNER</p><h2 id="planner-title">Plan your rotation before you join</h2><p>Enter your circle's agreed amount and members. Your plan and checklist are visible to anyone using this browser profile. Clear the plan on shared devices. The planner stores details locally; it does not transfer money, collect bank details or verify receipts.</p><form class="equb-form" id="planner-form"><label>Member pseudonyms (one per line, in your agreed payout order)<textarea name="members" rows="5" required placeholder="Member 1&#10;Member 2&#10;Member 3"></textarea></label><div><label>Contribution per person<input name="amount" type="number" min="1" max="1000000" step="1" value="1000" required></label><label>Currency<select name="currency"><option>ETB</option><option>ERN</option><option>SEK</option><option>USD</option><option>EUR</option></select></label><label>First round date<input name="start" type="date" required></label><label>Frequency<select name="frequency"><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="daily">Daily</option></select></label></div><button class="primary-button">Calculate rotation</button></form><p id="planner-status" aria-live="polite"></p><div id="planner-output" hidden><div id="planner-metrics" class="equb-meta"></div><div class="planner-table-wrap"><table class="planner-table"><thead><tr><th>Round</th><th>Date</th><th>Recipient</th><th>Pool</th><th>External contributions noted</th></tr></thead><tbody id="planner-list"></tbody></table></div><div class="equb-actions"><button type="button" id="planner-export">Download CSV</button><button type="button" id="planner-clear">Clear this local plan</button></div><p>Each checkbox is your own local note; it is not bank confirmation or a shared record. The recipient retains their own contribution; the displayed pool includes it.</p></div></details>
+    <details class="equb-panel" id="equb-planner" aria-labelledby="planner-title"><summary>Optional local practice planner</summary><p class="eyebrow">ዕቁብ / IQQUB • PRIVATE PLANNER</p><h2 id="planner-title">Plan your rotation before you join</h2><p>Plan a rotation locally. Payments remain outside FJ.</p><details class="fj-info"><summary><span aria-hidden="true">ⓘ</span> Local privacy</summary><div>Your plan is visible to anyone using this browser profile. Clear it on shared devices. No bank details, transfers or receipt verification.</div></details><form class="equb-form" id="planner-form"><label>Member pseudonyms (one per line, in your agreed payout order)<textarea name="members" rows="5" required placeholder="Member 1&#10;Member 2&#10;Member 3"></textarea></label><div><label>Contribution per person<input name="amount" type="number" min="1" max="1000000" step="1" value="1000" required></label><label>Currency<select name="currency"><option>ETB</option><option>ERN</option><option>SEK</option><option>USD</option><option>EUR</option></select></label><label>First round date<input name="start" type="date" required></label><label>Frequency<select name="frequency"><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="daily">Daily</option></select></label></div><button class="primary-button">Calculate rotation</button></form><p id="planner-status" aria-live="polite"></p><div id="planner-output" hidden><div id="planner-metrics" class="equb-meta"></div><div class="planner-table-wrap"><table class="planner-table"><thead><tr><th>Round</th><th>Date</th><th>Recipient</th><th>Pool</th><th>External contributions noted</th></tr></thead><tbody id="planner-list"></tbody></table></div><div class="equb-actions"><button type="button" id="planner-export">Download CSV</button><button type="button" id="planner-clear">Clear this local plan</button></div><p>Each checkbox is your own local note; it is not bank confirmation or a shared record. The recipient retains their own contribution; the displayed pool includes it.</p></div></details>
   </main>
 
   <footer class="coin-footer">
-    <span>NON-CUSTODIAL LEDGER</span>
-    <span>FJ PLATFORM FEE — ZERO</span> · <a href="/guide/?topic=equb">Ask FJ Bot about Equb</a>
+    <a href="/guide/?topic=equb">Equb help</a>
   </footer>
   <script type="module" src="../equb-08.js?v=20261224-compat2"></script>
 <script type="module" src="/equb-planner.mjs"></script>
