@@ -16,3 +16,14 @@ assert.equal(findGuide('create website')[0].item[1],'Studio');
 assert.equal(findGuide('equb contribution')[0].item[1],'Equb');
 assert.equal(findGuide('unrelated nonsense').length,0);
 console.log('FJ open tools tests: 12 passed');
+
+import {routes,localChoice} from '../guide/guide.mjs';
+import {tools} from '../services/catalog.mjs';
+const all=routes(tools);
+for(const t of tools)assert.equal(findGuide(t.title,all)[0].item[2],'/services/#'+t.id,t.title);
+for(const [q,link] of Object.entries({'launch my store':'/studio/','make an invoice':'/services/#invoice','price a menu':'/services/#food-cost','QR code':'/toolbox/'}))assert.equal(findGuide(q,all)[0].item[2],link);
+const mock=reply=>({availability:async()=>'available',create:async()=>({prompt:async()=>reply})});
+assert.equal(await localChoice(mock('2'),'build',all),all[1]);
+assert.equal(await localChoice(mock('a link'),'build',all),null);
+assert.equal(await localChoice({availability:async()=>'downloadable'},'build',all),null);
+console.log('FJ Bot routes',tools.length,'titles, four natural tasks and optional model validation PASS');

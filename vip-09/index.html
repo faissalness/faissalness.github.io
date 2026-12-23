@@ -5,7 +5,7 @@
   <base href="/">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#020203">
+  <meta name="theme-color" content="#070b13">
 
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="description" content="VIP 09 - FJ private frequency.">
@@ -13,7 +13,7 @@
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css?v=1797775296589">
   <link rel="stylesheet" href="jim-yass-06-entry.css?v=20261213-1">
-</head>
+<link rel="stylesheet" href="/fj.css"><script type="module" src="/fj-shell.mjs"></script></head>
 <body class="vip09 site-body auth-pending">
   <header class="topbar">
     <a class="site-mark" id="fj" href="/" aria-label="FJ home">FJ</a>
@@ -27,7 +27,7 @@
       <a href="/jim-yass-06/">JimYass <span>06</span></a>
       <a href="/coin-toss-07/">CoinToss <span>07</span></a>
       <a href="/equb-08/">Equb <span>08</span></a><a href="/vip-09/" aria-current="page">VIP <span>09</span></a>
-      <button class="icon-button" id="owner-open" type="button" aria-label="Review access requests" title="Review access requests" hidden>↗</button>
+      <button class="icon-button" id="owner-open" type="button" aria-label="Review access requests" title="Review access requests" hidden></button>
       <button class="icon-button signout" id="sign-out" type="button" aria-label="Sign out" title="Sign out">⇥</button>
     </nav>
   </header>
@@ -40,7 +40,7 @@
       <p class="gate-copy">A quick human check keeps this little space quiet.</p>
       <form id="human-form" class="human-form">
         <label id="human-question" for="human-answer">Loading check…</label>
-        <div class="human-controls"><input id="human-answer" inputmode="numeric" autocomplete="off" required aria-describedby="human-status"><button type="submit">Verify & continue <span>↗</span></button></div>
+        <div class="human-controls"><input id="human-answer" inputmode="numeric" autocomplete="off" required aria-describedby="human-status"><button type="submit">Verify & continue</button></div>
         <p id="human-status" class="inline-status" role="status" aria-live="polite"></p>
       </form>
       <p class="micro-note">A tiny, local check. No trackers. No external CAPTCHA.</p>
@@ -55,12 +55,12 @@
           <label for="sign-in-email">Email</label><input id="sign-in-email" type="email" autocomplete="username" required>
           <label for="sign-in-password">Password</label><input id="sign-in-password" type="password" autocomplete="current-password" required>
           <p class="forgot-password-link"><a href="#" id="forgot-password-link" aria-label="Request a password reset link">Forgot password?</a></p>
-          <button class="primary-button" type="submit">Sign in <span>↗</span></button>
+          <button class="primary-button" type="submit">Sign in</button>
         </form>
 <aside class="auth-card request-card">
           <p class="card-index">02 / FIRST VISIT</p><h2>Request access</h2><p class="card-copy">Create your account. I'll review your request. Once approved, you can sign in.</p>
-          <form id="request-form" class="compact-form"><label for="request-email">Email</label><input id="request-email" type="email" autocomplete="email" required><label for="request-password">Password</label><input id="request-password" type="password" autocomplete="new-password" required minlength="8"><button class="text-button" type="submit">Request access <span>↗</span></button></form>
-          <form id="reset-form" class="compact-form reset-form"><label for="reset-email">Password help</label><input id="reset-email" type="email" autocomplete="email" placeholder="Email for a reset link" required><button class="text-button" type="submit">Send password link <span>↗</span></button></form>
+          <form id="request-form" class="compact-form"><label for="request-email">Email</label><input id="request-email" type="email" autocomplete="email" required><label for="request-password">Password</label><input id="request-password" type="password" autocomplete="new-password" required minlength="8"><button class="text-button" type="submit">Request access</button></form>
+          <form id="reset-form" class="compact-form reset-form"><label for="reset-email">Password help</label><input id="reset-email" type="email" autocomplete="email" placeholder="Email for a reset link" required><button class="text-button" type="submit">Send password link</button></form>
         </aside>
       </div>
       <p id="status" class="status" role="status" aria-live="polite" aria-atomic="true" hidden></p>
@@ -84,7 +84,7 @@
       <form id="admin-account-lookup" class="compact-form">
         <label for="admin-account-email">Look up verified account by email</label>
         <input id="admin-account-email" type="email" autocomplete="email" required>
-        <button class="primary-button compact-btn" type="submit">Find account <span>↗</span></button>
+        <button class="primary-button compact-btn" type="submit">Find account</button>
       </form>
       <div id="admin-account-result" class="request-row" hidden></div>
       <div id="requests-list" aria-live="polite"></div>

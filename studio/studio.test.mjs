@@ -31,3 +31,27 @@ test('reject malformed messaging destinations and escape unsafe price fields',()
  assert.ok(!html.includes('<img src=x>'));
  assert.ok(html.includes('&lt;script&gt; &lt;img src=x&gt;'));
 });
+import {publicProject,normalizeSlug,commerceOrigin,publicationReady} from './studio.js';
+test('public publication strips private notes and planning',()=>{
+ const project=publicProject({name:"A",notes:"PRIVATE",pages:99,blocks:[{title:"Hi",body:"Test"}],theme:"neon"});
+ assert.ok(!Object.hasOwn(project,"notes"));assert.ok(!Object.hasOwn(project,"pages"));assert.equal(project.theme,"neon");assert.ok(!JSON.stringify(project).includes("PRIVATE"));
+});
+test('slug and commercial origin are fail closed',()=>{
+ assert.equal(normalizeSlug(' My-Shop '),'my-shop');assert.equal(normalizeSlug('a-'),'');assert.equal(normalizeSlug('a/b'),'');
+ assert.equal(commerceOrigin('https://my-site.example','https://my-site.example'),'https://my-site.example');
+ assert.equal(commerceOrigin('https://faissalness.github.io','https://faissalness.github.io'),'');
+ assert.equal(commerceOrigin('https://other.example','https://my-site.example'),'');
+ assert.equal(commerceOrigin('http://my-site.example','http://my-site.example'),'');
+});
+test('publish readiness requires backend status and terms and paid provider confirmation',()=>{
+ const base={publicationReady:true,termsVersion:"v1",termsText:"Public terms"};
+ assert.equal(!!publicationReady({...base,firstPageFree:true}),true);
+ assert.equal(!!publicationReady({...base,firstPageFree:false}),false);
+ assert.equal(!!publicationReady({...base,firstPageFree:false,checkoutReady:true,additionalPagePrice:{amount:1000,currency:"USD"}}),true);
+ assert.equal(!!publicationReady({...base,firstPageFree:false,checkoutReady:true,additionalPagePrice:{amount:1,currency:"USD"}}),false);
+ assert.equal(!!publicationReady({publicationReady:true,firstPageFree:true}),false);
+ assert.equal(!!publicationReady({...base,publicationReady:false,firstPageFree:true}),false);
+});
+test('four additional dark themes export standalone',()=>{
+ for(const theme of ['neon','obsidian','lunar','ember']){assert.equal(clean({theme}).theme,theme);assert.ok(createPage({theme,name:'Test'}).includes('radial-gradient'))}
+});

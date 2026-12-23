@@ -29,6 +29,7 @@ async function integration() {
   const { DatabaseSync } = require("node:sqlite");
   const db = new DatabaseSync(":memory:");
   db.exec(migration);
+  db.exec(fs.readFileSync(path.join(root,'backend','migrations','0011_equb_community.sql'),'utf8'));
   const env = { DB: {
     prepare(sql) {
       let args = [];
@@ -62,8 +63,12 @@ async function integration() {
   await req(null, "/groups", "GET", undefined, 401);
   await req("inactive", "/groups", "GET", undefined, 403);
   const a = "alice", b = "bob", c = "carol", d = "david";
-  const created = await req(a, "/groups", "POST", {name:"Circle", contribution:500, schedule:"monthly", maxMembers:2, pseudonym:"A", password:"room", rules:"Private rules"}, 201);
+  const created = await req(a, "/groups", "POST", {name:"Circle", contribution:500, schedule:"monthly", maxMembers:2, pseudonym:"A", password:"sample room phrase", rules:"Private rules"}, 201);
   const route = "/groups/" + created.group.id;
+  assert.equal(created.group.number,1);assert.equal(created.group.currency,"ETB");
+  await req(a,"/groups","POST",{name:"No pass",contribution:50,schedule:"monthly",maxMembers:2},400);
+  const two=await req(a,"/groups","POST",{name:"Another",contribution:50,schedule:"weekly",maxMembers:3,password:"sample room phrase",currency:"SEK"},201);
+  assert.equal(two.group.number,2);assert.equal(two.group.currency,"SEK");
   await req(a, "/groups", "POST", null, 400);
   await req(a, "/groups", "POST", {name:"x".repeat(33000)}, 400);
   assert.equal((await req(a,"/groups")).groups[0].members[0].uid, a);
@@ -72,16 +77,16 @@ async function integration() {
   assert.equal(hidden.adminUid, null); assert.equal(hidden.rules, ""); assert.deepEqual(hidden.members, []);
   assert.equal(hidden.approvedCount, 1); assert.equal(hidden.realMoneyEnabled,false);
   await req(b, route+"/join", "POST", {password:"wrong"},403);
-  const pending = (await req(b,route+"/join","POST",{password:"room",pseudonym:"B"})).group;
+  const pending = (await req(b,route+"/join","POST",{password:"sample room phrase",pseudonym:"B"})).group;
   assert.deepEqual(pending.members.map(m=>m.uid),[b]); assert.deepEqual(pending.payoutOrder,[]);
-  await req(c,route+"/join","POST",{password:"room",pseudonym:"C"});
+  await req(c,route+"/join","POST",{password:"sample room phrase",pseudonym:"C"});
   await req(c,route+"/members/"+b+"/approve","POST",undefined,403);
   await req(a,route+"/members/"+c+"/transfer","POST",undefined,409);
   await req(a,route+"/members/missing/transfer","POST",undefined,404);
   await req(a,route+"/members/"+a+"/remove","POST",undefined,409);
   await req(a,route+"/members/"+b+"/approve","POST");
   await req(a,route+"/members/"+c+"/approve","POST",undefined,409);
-  await req(d,route+"/join","POST",{password:"room"},409);
+  await req(d,route+"/join","POST",{password:"sample room phrase"},409);
   await req(b,route+"/ledger","POST",{cycle:1,round:1,evidence:"external"},409);
   await req(a,route+"/members/"+b+"/transfer","POST");
   await req(a,route+"/lock","POST",undefined,403);
@@ -109,6 +114,34 @@ async function integration() {
   assert.equal((await req(payer,route+"/ledger")).ledger[0].status,"confirmed");
   await req(payer,route+"/posts","POST",{body:"Hello"},201);
   assert.equal((await req(recipient,route+"/posts")).posts[0].body,"Hello");
+  const post=(await req(recipient,route+"/posts")).posts[0];
+  const comments=route+"/posts/"+post.id+"/comments";
+  await req(c,comments,"GET",undefined,403);
+  await req(recipient,comments,"POST",{body:"Thanks"},201);
+  assert.equal((await req(payer,comments)).comments[0].body,"Thanks");
+  await req(c,route+"/reset-vote","POST",undefined,403);
+  await req(a,route+"/next-cycle","POST",undefined,403);
+  await req(b,route+"/next-cycle","POST",undefined,409);
+  await req(recipient,route+"/ledger","POST",{cycle:1,round:2,evidence:"external 2"},201);
+  const secondEntry=(await req(payer,route+"/ledger")).ledger.find(e=>e.round===2);
+  await req(payer,route+"/ledger/"+secondEntry.id+"/acknowledge","POST");
+  const next=await req(b,route+"/next-cycle","POST");assert.equal(next.cycle,2);assert.equal(next.reset,false);
+  assert.deepEqual((await req(b,route)).group.payoutOrder,locked.payoutOrder);
+  await req(payer,route+"/ledger","POST",{cycle:1,round:1,evidence:"obsolete"},400);
+  await req(a,route+"/reset-vote","POST"); await req(b,route+"/reset-vote","POST");
+  await req(payer,route+"/ledger","POST",{cycle:2,round:1,evidence:"external 3"},201);
+  await req(recipient,route+"/ledger","POST",{cycle:2,round:2,evidence:"external 4"},201);
+  const cycle2=(await req(a,route+"/ledger")).ledger.filter(e=>e.cycle===2);
+  for(const entry of cycle2) await req(entry.recipient_uid,route+"/ledger/"+entry.id+"/acknowledge","POST");
+  const third=await req(b,route+"/next-cycle","POST");assert.equal(third.cycle,3);assert.equal(third.reset,true);
+  assert.deepEqual((await req(b,route)).group.payoutOrder.slice().sort(),locked.payoutOrder.slice().sort());
+  await req(a,"/groups","POST",{name:"Short",contribution:50,schedule:"weekly",maxMembers:3,password:"short"},400);
+  assert.equal((await req(a,"/groups")).communityVersion,3);
+  const stored=db.prepare("SELECT password_hash FROM equb_groups").all();
+  assert.match(stored[0].password_hash,/^v2:[0-9a-f]{32}:[0-9a-f]{64}$/);
+  assert.notEqual(stored[0].password_hash,stored[1].password_hash);
+  db.prepare("UPDATE equb_groups SET password_hash=? WHERE id=?").run(require("node:crypto").createHash("sha256").update("old-key").digest("hex"),two.group.id);
+  await req(d,"/groups/"+two.group.id+"/join","POST",{password:"old-key"});
   db.close();
   console.log("=== EQUB 08 SQL REQUEST REGRESSIONS: " + checks + " PASSED ===");
 }

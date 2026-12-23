@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#020203">
+  <meta name="theme-color" content="#070b13">
 
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="description" content="Private owner-only notes.">
   <title>Notes — FJ</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css?v=1797775296589">
-</head>
+<link rel="stylesheet" href="/fj.css"><script type="module" src="/fj-shell.mjs"></script></head>
 <body class="site-body">
   <header class="topbar" id="topbar" hidden>
     <a class="site-mark" id="fj" href="/" aria-label="FJ home">FJ</a>
@@ -70,7 +70,7 @@
             <div class="editor-actions">
               <span id="save-indicator" class="save-indicator">Saved</span>
               <button type="button" id="delete-note-btn" class="icon-button danger-btn" title="Delete note" aria-label="Delete note">×</button>
-              <button type="submit" id="save-note-btn" class="primary-button compact-btn">Save <span>↗</span></button>
+              <button type="submit" id="save-note-btn" class="primary-button compact-btn">Save</button>
             </div>
           </div>
 
@@ -113,7 +113,7 @@
         <input type="text" id="admin-uid-input" placeholder="User UID" required>
         <label for="admin-email-input">Admin Email (optional)</label>
         <input type="email" id="admin-email-input" placeholder="admin@example.com">
-        <button type="submit" class="primary-button compact-btn">Authorize admin <span>↗</span></button>
+        <button type="submit" class="primary-button compact-btn">Authorize admin</button>
       </form>
 
       <div id="admins-list" class="admins-list"></div>
@@ -126,7 +126,7 @@
         <input type="password" id="new-shared-password" autocomplete="new-password" required minlength="6">
         <label for="confirm-shared-password">Confirm New Password</label>
         <input type="password" id="confirm-shared-password" autocomplete="new-password" required minlength="6">
-        <button type="submit" class="primary-button compact-btn">Update shared password <span>↗</span></button>
+        <button type="submit" class="primary-button compact-btn">Update shared password</button>
         <p id="password-change-status" class="inline-status" role="status" aria-live="polite"></p>
       </form>
 
@@ -134,7 +134,7 @@
       <h2>FJ Invitations</h2>
       <p class="card-copy">Generate secure, single-use invitation tokens ending in "fj" for automatic registration approval.</p>
       <form id="generate-invitation-form" class="compact-form">
-        <button type="submit" class="primary-button compact-btn">Generate FJ invitation <span>↗</span></button>
+        <button type="submit" class="primary-button compact-btn">Generate FJ invitation</button>
         <div id="invitation-result-box" style="margin-top: 12px;" hidden>
           <p class="micro-note">Copy and share this invitation token with the user:</p>
           <input type="text" id="invitation-token-display" readonly style="width: 100%; height: 38px; background: #08090b; border: 1px solid var(--lime); color: var(--lime); font-family: var(--mono); padding: 0 10px; font-size: 11px;">

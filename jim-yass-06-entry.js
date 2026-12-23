@@ -59,7 +59,7 @@ export function initJimYassHomeEntry(container) {
   const enterLink = document.createElement("a");
   enterLink.className = "jy-entry-btn";
   enterLink.href = "/jim-yass-06/";
-  enterLink.textContent = "Enter Showroom ↗";
+  enterLink.textContent = "Enter Showroom";
 
   const muteBtn = document.createElement("button");
   muteBtn.type = "button";

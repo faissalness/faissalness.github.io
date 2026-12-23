@@ -385,7 +385,7 @@ function renderListings(listings) {
     const inspectBtn = document.createElement("button");
     inspectBtn.type = "button";
     inspectBtn.className = "primary-button compact-btn";
-    inspectBtn.textContent = "Inspect & Inquire ↗";
+    inspectBtn.textContent = "Inspect & Inquire";
     inspectBtn.addEventListener("click", () => openListingDetail(item.id, inspectBtn));
     actions.append(inspectBtn);
 

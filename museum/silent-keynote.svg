@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" role="img" aria-labelledby="title">
+<title id="title">A flawless speech. Zero witnesses.</title>
+<defs><radialGradient id="night"><stop stop-color="#393271"/><stop offset="1" stop-color="#0a0e20"/></radialGradient>
+<linearGradient id="tone"><stop stop-color="#72ffdb"/><stop offset="1" stop-color="#ba84ff"/></linearGradient></defs>
+<rect width="600" height="600" fill="url(#night)"/>
+<g font-family="monospace" fill="#8bf3de" font-size="16" letter-spacing="3"><text x="32" y="52">FJ / ORIGINALS</text><text x="492" y="52">01:00</text></g>
+<g fill="none" stroke-linecap="round" stroke="url(#tone)">
+<path stroke-width="4" d="M32 230 v20 M40 219 v42 M48 205 v70 M56 194 v92 M64 191 v98 M72 198 v84 M80 211 v58 M88 224 v32 M96 224 v32 M104 223 v34 M112 205 v70 M120 184 v112 M128 169 v142 M136 172 v136 M144 193 v94 M152 219 v42 M160 181 v118 M168 154 v172 M176 149 v182 M184 164 v152 M192 191 v98 M200 216 v48 M208 217 v46 M216 209 v62 M224 175 v130 M232 136 v208 M240 107 v266 M248 103 v274 M256 127 v226 M264 171 v138 M272 218 v44 M280 183 v114 M288 173 v134 M296 188 v104 M304 219 v42 M312 191 v98 M320 182 v116 M328 200 v80 M336 199 v82 M344 151 v178 M352 113 v254 M360 99 v282 M368 113 v254 M376 148 v184 M384 189 v102 M392 219 v42 M400 214 v52 M408 215 v50 M416 189 v102 M424 166 v148 M432 157 v166 M440 169 v142 M448 200 v80 M456 211 v58 M464 180 v120 M472 166 v148 M480 170 v140 M488 188 v104 M496 209 v62 M504 224 v32 M512 227 v26 M520 221 v38 M528 209 v62 M536 198 v84 M544 196 v88 M552 202 v76 M560 213 v54 M568 226 v28"/>
+<circle cx="300" cy="240" r="123" opacity=".45"/><circle cx="300" cy="240" r="134" opacity=".27"/>
+<circle cx="300" cy="240" r="107" fill="#10152d" stroke-width="3"/>
+<g stroke="#f2f5ff" stroke-width="10"><rect x="274" y="171" width="52" height="92" rx="26"/><path d="M254 226a46 46 0 0 0 92 0 M300 275v29m-29 0h58"/></g>
+<path d="M235 175L365 305" stroke-width="24" stroke="#10152d"/><path d="M235 175L365 305" stroke-width="10"/>
+</g><g font-family="system-ui,sans-serif" font-weight="800" font-size="49" letter-spacing="-2" text-anchor="middle"><text x="300" y="465" fill="#fff">A flawless speech.</text><text x="300" y="527" fill="#86f6dd">Zero witnesses.</text></g></svg>

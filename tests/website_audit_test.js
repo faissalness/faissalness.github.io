@@ -47,7 +47,7 @@ HTML_FILES.forEach(file => {
   assert.ok(!/http-equiv="Content-Security-Policy"/i.test(content),
     `${file} must not carry an inline Content-Security-Policy meta tag`);
   if (file !== 'random.html') {
-    assert.ok(content.includes('<meta name="theme-color" content="#020203">'), `${file} must contain theme-color meta tag`);
+    assert.ok(content.includes('<meta name="theme-color" content="#070b13">'), `${file} must contain theme-color meta tag`);
   }
   passedAudits++;
 });

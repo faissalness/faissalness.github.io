@@ -1,3 +1,4 @@
+import {studioReady,studioRoute,publicSite,reserveStudio} from './studio.mjs';
 import {verifyFirebaseIdToken} from './auth.mjs';
 const catalog = Object.freeze({website: {sku:'website', name:'FJ additional web pages', currency:'sek', unitAmount:75000, firstPageFree:true, maxPages:100}, publish:{sku:'publish',name:'FJ self-service publication',currency:'usd',unitAmount:1000,oneTime:true,hostingTermsRequired:true}});
 const enc = new TextEncoder();
@@ -19,7 +20,7 @@ export function ready(env) {
 export function publishReady(env){
   return !!ready(env) && env.PUBLISH_ENABLED==='true' && env.HOSTING_REVIEWED==='true' &&
     /^[a-zA-Z0-9._-]{1,64}$/.test(env.PUBLISH_TERMS_VERSION||'') &&
-    typeof env.PUBLISH_CAPACITY?.fetch==='function';
+    studioReady(env);
 }
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 async function readBody(req,limit=32768) {
@@ -56,25 +57,6 @@ const publicOrder=o=>({id:o.id,sku:o.sku,pages:o.pages,subtotal:o.subtotal,curre
   ...(o.sku==='publish'?{siteId:o.site_ref,termsVersion:o.terms_version,
     publicationEntitlement:o.status==='paid'&&o.capacity_ref?'publication_pending':'not_paid',
     hostingActive:false}: {})});
-async function reserveCapacity(env,o){
-  // Private service binding must verify site ownership, terms and capacity, and retain
-  // its idempotent reservation until provider reconciliation. No public/user-supplied URL.
-  const response=await env.PUBLISH_CAPACITY.fetch(new Request('https://capacity.internal/reserve',{
-    method:'POST',headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({orderId:o.id,uid:o.uid,siteId:o.site_ref,termsVersion:o.terms_version,checkoutExpiresAt:o.created_at+3600})
-  }));
-  if(!response.ok)throw error(503,'Publishing capacity not available');
-  const r=await response.json();
-  if(r.orderId!==o.id || r.uid!==o.uid || r.siteId!==o.site_ref || r.termsVersion!==o.terms_version ||
-     r.reserved!==true || !/^[a-zA-Z0-9_-]{16,128}$/.test(r.reservationId||'') ||
-     !Number.isSafeInteger(r.reservedUntil)||r.reservedUntil<o.created_at+3600+86400)
-    throw error(503,'Publishing reservation not verified');
-  await env.COMMERCE_DB.prepare('UPDATE merchant_orders SET capacity_ref=? WHERE id=? AND (capacity_ref IS NULL OR capacity_ref=?)')
-    .bind(r.reservationId,o.id,r.reservationId).run();
-  const updated=await byId(env.COMMERCE_DB,o.id);
-  if(updated?.capacity_ref!==r.reservationId)throw error(409,'Reservation mismatch');
-  return updated;
-}
 async function checkout(req,env,identity,fetcher){
   if(!ready(env))throw error(503,'Checkout not enabled');
   const data=await bodyJSON(req);const q=quote(data);
@@ -100,7 +82,7 @@ async function checkout(req,env,identity,fetcher){
   }
   if(!o||o.sku!==q.sku||o.pages!==q.pages||(publishing&&(o.site_ref!==data.siteId||o.terms_version!==data.acceptedTermsVersion)))throw error(409,'Order conflict');
   if(o.status==='paid')return json(publicOrder(o));
-  if(publishing&&!o.capacity_ref)o=await reserveCapacity(env,o);
+  if(publishing&&!o.capacity_ref)o=await reserveStudio(env,o);
   if(o.stripe_url)return json({...publicOrder(o),checkoutUrl:o.stripe_url});
   const form=new URLSearchParams({
     mode:'payment','payment_method_types[0]':'card',
@@ -147,11 +129,17 @@ export function makeWorker({authenticate=verifyFirebaseIdToken,fetcher=fetch}={}
  return {async fetch(req,env){
   try{
     const url=new URL(req.url),path=url.pathname;
+    if(env.PUBLICATION_ORIGIN && url.origin===env.PUBLICATION_ORIGIN)return await publicSite(req,env);
     if(env.COMMERCE_ORIGIN && url.origin!==env.COMMERCE_ORIGIN)throw error(403,'Host not allowed');
     if(path==='/webhook' && req.method==='POST')return await webhook(req,env);
     // Browser app and API must be same-origin. No cross-origin credentials.
     const origin=req.headers.get('Origin');
     if(origin && origin!==env.COMMERCE_ORIGIN)throw error(403,'Origin not allowed');
+    if(path.startsWith('/studio/')){
+      const bearer=req.headers.get('Authorization')?.match(/^Bearer (\S+)$/);
+      const identity=bearer&&await authenticate(bearer[1]);
+      return await studioRoute(req,env,identity,{checkout:(r,e,i)=>checkout(r,e,i,fetcher),publishReady});
+    }
     if(path==='/catalog' && req.method==='GET')return json({services:Object.values(catalog),checkoutConfigured:!!ready(env),publishingConfigured:publishReady(env),equbPayments:false});
     if(path==='/quote' && req.method==='POST')return json(quote(await bodyJSON(req)));
     if(path==='/checkout'&&req.method==='POST'){

@@ -17,6 +17,12 @@ try:
         page.on("pageerror",lambda e: errors.append(str(e)))
         page.goto(f"http://127.0.0.1:{server.server_port}/studio/")
         assert page.locator("#name").input_value()=="Your brand"
+        assert page.locator("#publish").is_disabled()
+        assert "unavailable on this host" in page.locator("#publish-status").inner_text()
+        assert page.locator("#theme-gallery button").count()==8
+        assert page.locator("#industry-gallery button").count()==12
+        page.locator("#theme-gallery").get_by_role("button",name="Neon").click()
+        assert page.locator("#theme").input_value()=="neon"
         page.locator("#name").fill("Test studio")
         page.locator("#tagline").fill("Local design test")
         page.frame_locator("#preview").get_by_role("heading",name="Local design test").wait_for()

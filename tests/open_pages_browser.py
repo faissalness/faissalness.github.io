@@ -45,12 +45,12 @@ try:
                 return route.fulfill(content_type='application/javascript',body=stub)
             return route.abort()
         page.route('**/*',local_only)
-        expected = [('/toolbox/', '#tabs'), ('/studio/', '#preview'), ('/equb-08/#equb-planner', '#planner-form'), ('/guide/','#cards a'), ('/museum/','#collection article')]
+        expected = [('/toolbox/', '#tabs'), ('/studio/', '#preview'), ('/services/','#tools .tool'), ('/equb-08/', '#equb-planner'), ('/guide/','#cards a'), ('/museum/','#collection article')]
         for width in (320,390,1280):
             page.set_viewport_size({'width':width,'height':844})
             for route,selector in expected:
                 page.goto(base+'/')
-                assert page.locator('.fj-hub-grid a').count()==5
+                assert page.locator('.fj-hub-grid a').count()==6
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), (width,'home')
                 page.locator('.fj-hub-grid a[href="'+route+'"]').click()
                 page.locator(selector).first.wait_for()
@@ -100,15 +100,17 @@ try:
         page.goto(base+'/equb-08/')
         page.locator('#equb-auth').wait_for()
         assert page.locator('#equb-app').is_hidden()
+        page.locator('#equb-planner > summary').click()
         page.locator('[name=members]').fill('A\nB\nC')
         page.locator('#planner-form [name=start]').fill('2028-01-31')
         page.locator('#planner-form [name=frequency]').select_option('monthly')
         page.locator('#planner-form button').click()
         assert page.locator('#planner-list tr:nth-child(2) td:nth-child(2)').text_content()=='2028-02-29'
-        page.locator('summary').first.click()
-        page.locator('[type=checkbox]').first.check()
+        page.locator('#planner-list summary').first.click()
+        page.locator('#planner-list [type=checkbox]').first.check()
         page.reload()
-        assert page.locator('summary').first.text_content()=='1 / 2 noted'
+        assert page.locator('#planner-list summary').first.text_content()=='1 / 2 noted'
+        page.locator('#equb-planner > summary').click()
         with page.expect_download() as download:
             page.locator('#planner-export').click()
         assert '"B","yes"' in download.value.path().read_text()
@@ -117,7 +119,7 @@ try:
         page.reload()
         assert page.locator('#planner-output').is_hidden()
         assert not errors,errors
-        print('PASS: artifact boundary, 5 home links at 320/390/1280, Guide context/search, signed-out Equb, leap day, persistence, CSV and clear')
+        print('PASS: artifact boundary, 6 home links at 320/390/1280, Guide context/search, signed-out Equb, leap day, persistence, CSV and clear')
         browser.close()
 finally:
     server.shutdown()

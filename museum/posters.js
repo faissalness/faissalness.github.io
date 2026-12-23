@@ -57,3 +57,4 @@ $("save").onclick=()=>{$("preview").firstElementChild.toBlob(blob=>{
 });};
 for(const button of document.querySelectorAll("[data-filter]"))button.onclick=()=>{filter=button.dataset.filter;display();};
 display();
+if(location.hash==="#silent")$("gallery").querySelector(".controls button:last-child")?.click();

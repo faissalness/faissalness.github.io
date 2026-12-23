@@ -8,6 +8,7 @@ function database(){
  const sql=new DatabaseSync(':memory:');
  sql.exec(readFileSync(new URL('./migrations/0001_orders.sql',import.meta.url),'utf8'));
  sql.exec(readFileSync(new URL('./migrations/0002_publication.sql',import.meta.url),'utf8'));
+ sql.exec(readFileSync(new URL('./migrations/0003_studio.sql',import.meta.url),'utf8'));
  return {prepare:(q)=>({bind:(...args)=>({first:async()=>sql.prepare(q).get(...args),run:async()=>sql.prepare(q).run(...args)})})};
 }
 const env=()=>({CHECKOUT_ENABLED:'true',MERCHANT_REVIEWED:'true',COMMERCE_ORIGIN:'https://example.com',STRIPE_ACCOUNT_ID:'acct_test',STRIPE_SECRET_KEY:'sk_live_mock',STRIPE_WEBHOOK_SECRET:'whsec_mock',COMMERCE_DB:database()});
@@ -87,23 +88,36 @@ test('publish quote-only without separately verified host and capacity; no provi
  e.PUBLISH_ENABLED='true';e.HOSTING_REVIEWED='true';e.PUBLISH_TERMS_VERSION='v1';
  assert.equal((await worker.fetch(request('/checkout',{sku:'publish'},auth),e)).status,503);
 });
-test('one publication entitlement only after reserved capacity and valid payment',async()=>{
- const e=env();e.PUBLISH_ENABLED='true';e.HOSTING_REVIEWED='true';e.PUBLISH_TERMS_VERSION='v1';
- let reserves=0,sessions=0;const siteId='site_abcdefghijklmnop';
- e.PUBLISH_CAPACITY={fetch:async(req)=>{reserves++;const r=await req.json();assert.equal(r.uid,'alice');assert.equal(r.siteId,siteId);return Response.json({...r,reserved:true,reservationId:'reserve_abcdefghijklmnop',reservedUntil:r.checkoutExpiresAt+86400})}};
- const worker=makeWorker({authenticate:async t=>({sub:t}),fetcher:async(url,opts)=>{
+
+const studioEnv=()=>({...env(),STUDIO_ENABLED:'true',PUBLICATION_ENABLED:'true',HOSTING_REVIEWED:'true',PUBLISH_ENABLED:'true',PUBLISH_TERMS_VERSION:'v1',PUBLISH_TERMS_TEXT:'Finite 12 month hosting, subject to quota and terms.',PUBLICATION_ORIGIN:'https://public.example.com',STUDIO_MAX_SITES:'3',PUBLICATION_PROBE:{fetch:async r=>{const d=await r.json();return Response.json({...d,verified:true})}}});
+const project={version:1,industry:'Retail',language:'en',theme:'orbit',name:'Test <script>alert(1)</script>',tagline:'Shop',blocks:[{title:'Offer',body:'Good',price:'10'}]};
+const draft=slug=>({slug,pageCount:1,project,acceptedTermsVersion:'v1'});
+test('free publication constrained rendering and post-payment extra page',async()=>{
+ const e=studioEnv();let sessions=0;
+ const worker=makeWorker({authenticate:async t=>({sub:t,email_verified:true}),fetcher:async(url,opts)=>{
  if(url.endsWith('/account'))return Response.json({id:'acct_test',charges_enabled:true,payouts_enabled:true,details_submitted:true,capabilities:{card_payments:'active'}});
  sessions++;assert.equal(opts.body.get('line_items[0][price_data][unit_amount]'),'1000');assert.equal(opts.body.get('line_items[0][price_data][currency]'),'usd');assert.equal(opts.body.get('mode'),'payment');return Response.json({id:'cs_live_publish',url:'https://checkout.stripe.com/c/mock',currency:'usd',mode:'payment',livemode:true,amount_total:1000});
  }});
- assert.equal((await worker.fetch(request('/checkout',{sku:'publish',siteId,acceptedTermsVersion:'old'},auth),e)).status,400);
- const details={sku:'publish',siteId,acceptedTermsVersion:'v1'};
- const first=await worker.fetch(request('/checkout',details,auth),e);assert.equal(first.status,200);
- const o=await first.json();assert.equal(o.publicationEntitlement,'not_paid');
- assert.equal((await worker.fetch(request('/checkout',details,auth),e)).status,200);assert.equal(reserves,1);assert.equal(sessions,1);
- assert.equal((await worker.fetch(request('/checkout',details,{...auth,'Idempotency-Key':'different-key-987654321'}),e)).status,409);
- const event={id:'evt_publish',type:'checkout.session.completed',livemode:true,data:{object:{id:'cs_live_publish',livemode:true,mode:'payment',payment_status:'paid',client_reference_id:o.id,metadata:{fj_order_id:o.id},amount_total:1000,currency:'usd'}}};
- const hook=()=>{const raw=JSON.stringify(event);return worker.fetch(request('/webhook',raw,{'Stripe-Signature':signed(raw)}),e)};
- assert.equal((await hook()).status,200);assert.equal((await hook()).status,200);
- const paid=await (await worker.fetch(request('/orders/'+o.id,undefined,auth),e)).json();
- assert.equal(paid.publicationEntitlement,'publication_pending');assert.equal(paid.hostingActive,false);
+ const status=await (await worker.fetch(request('/studio/status',undefined,auth),e)).json();
+ assert.equal(status.publicationReady,true);assert.equal(status.firstPageFree,true);assert.equal(status.checkoutReady,true);
+ const free=await worker.fetch(request('/studio/publish',draft('shop-free'),auth),e);assert.equal(free.status,200);
+ assert.equal((await free.json()).url,'https://public.example.com/s/shop-free');assert.equal(sessions,0);
+ const page=await worker.fetch(new Request('https://public.example.com/s/shop-free'),e);assert.equal(page.status,200);
+ assert.ok(page.headers.get('Content-Security-Policy').includes("form-action 'none'"));
+ const pageBody=await page.text();assert.ok(pageBody.includes('&lt;script&gt;'));assert.ok(!pageBody.includes('<script>'));
+ const extra=await worker.fetch(request('/studio/publish',draft('shop-extra'),auth),e);assert.equal(extra.status,200);
+ const o=await extra.json();assert.equal(o.status,'checkout_required');assert.equal(sessions,1);
+ assert.equal((await worker.fetch(new Request('https://public.example.com/s/shop-extra'),e)).status,404);
+ assert.equal((await worker.fetch(request('/studio/publish',draft('shop-extra'),auth),e)).status,200);assert.equal(sessions,1);
+ const event={id:'evt_publish',type:'checkout.session.completed',livemode:true,data:{object:{id:'cs_live_publish',livemode:true,mode:'payment',payment_status:'paid',client_reference_id:o.orderId,metadata:{fj_order_id:o.orderId},amount_total:1000,currency:'usd'}}};
+ const raw=JSON.stringify(event);assert.equal((await worker.fetch(request('/webhook',raw,{'Stripe-Signature':signed(raw)}),e)).status,200);
+ const paid=await worker.fetch(request('/studio/publish',draft('shop-extra'),auth),e);assert.equal((await paid.json()).status,'published');
+ assert.equal((await worker.fetch(new Request('https://public.example.com/s/shop-extra'),e)).status,200);
+ assert.equal((await worker.fetch(request('/studio/publish',draft('shop-free'),{Authorization:'Bearer bob'}),e)).status,409);
+});
+test('unverified readback never claims a live URL',async()=>{
+ const e=studioEnv();e.PUBLICATION_PROBE={fetch:async()=>new Response('fail',{status:503})};
+ const w=makeWorker({authenticate:async()=>({sub:'alice',email_verified:true}),fetcher:()=>{throw Error('no calls')}});
+ const r=await w.fetch(request('/studio/publish',draft('probe-check'),auth),e);
+ assert.equal(r.status,202);assert.equal((await r.json()).status,'publication_pending');
 });

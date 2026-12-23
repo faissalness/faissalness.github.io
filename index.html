@@ -4,16 +4,16 @@
   <meta name="fj-release" content="1797775296589">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#020203">
+  <meta name="theme-color" content="#070b13">
 
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="description" content="Free browser tools for building a website, converting images and PDFs, and planning an Equb circle.">
-  <title>FJ — open tools and private frequencies</title>
+  <title>FJ · Services, Studio and Community</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css?v=1797775296589">
   <link rel="stylesheet" href="jim-yass-06-entry.css?v=20261213-1">
   <link rel="stylesheet" href="fj-hub.css">
-</head>
+<link rel="stylesheet" href="/fj.css"><script type="module" src="/fj-shell.mjs"></script></head>
 <body class="site-body auth-pending">
   <header class="topbar">
     <a class="site-mark" id="fj" href="/" aria-label="FJ home">FJ</a>
@@ -27,42 +27,83 @@
       <a href="/jim-yass-06/">JimYass <span>06</span></a>
       <a href="/coin-toss-07/">CoinToss <span>07</span></a>
       <a href="/equb-08/">Equb <span>08</span></a><a href="/vip-09/">VIP <span>09</span></a>
-      <button class="icon-button" id="owner-open" type="button" aria-label="Review access requests" title="Review access requests" hidden>↗</button>
+      <button class="icon-button" id="owner-open" type="button" aria-label="Review access requests" title="Review access requests" hidden>Review</button>
       <button class="icon-button signout" id="sign-out" type="button" aria-label="Sign out" title="Sign out">⇥</button>
     </nav>
   </header>
 
   <main>
-    <section class="fj-hub" aria-labelledby="hub-title"><p class="eyebrow">FJ / OPEN FREQUENCIES</p><h2 id="hub-title">What will you make today?</h2><p class="fj-hub-intro">Build a website, convert files or plan a savings circle. Your work stays in your browser. No sign-in needed.</p><div class="fj-hub-grid"><a href="/toolbox/"><span>10 / TOOLBOX</span><strong>Convert & create</strong><small>Work with files and images in your browser.</small><b aria-hidden="true">↗</b></a><a href="/studio/"><span>11 / STUDIO</span><strong>Build your own page</strong><small>Create and export a page to host yourself.</small><b aria-hidden="true">↗</b></a><a href="/equb-08/#equb-planner"><span>08 / EQUB</span><strong>Plan your savings circle</strong><small>Calculate a private rotation and track contributions.</small><b aria-hidden="true">↗</b></a><a href="/guide/"><span>12 / FJ GUIDE</span><strong>Find your frequency</strong><small>Find the right tool, learn or troubleshoot.</small><b aria-hidden="true">↗</b></a><a href="/museum/"><span>13 / MUSEUM MEME</span><strong>Visit the collection</strong><small>Explore 18 internet stories or caption an original poster.</small><b aria-hidden="true">↗</b></a></div><a class="open-frequency-shortcut" href="#account-access">Access your FJ account ↓</a></section>
+    <section class="fj-hub" aria-labelledby="hub-title">
+      <div class="fj-hero">
+        <div class="fj-lead">
+          <p class="fj-kicker"><i></i> FJ WORKSPACE</p>
+          <h1 id="hub-title">What are you<br>working <em>on?</em></h1>
+          <p>Build a site, price a service or organize your circle. Start with a task and FJ Bot will find the right tool.</p>
+          <form id="fj-start" role="search">
+            <span data-fj-icon="bot"></span>
+            <input maxlength="240" aria-label="Ask FJ Bot" name="task" placeholder="Ask FJ Bot or find a tool" autocomplete="off">
+            <button type="submit">Ask FJ Bot</button>
+          </form>
+          <div class="fj-suggestions"><button data-fj-ask="Make an invoice">Create an invoice</button><button data-fj-ask="Build a website">Build a website</button><button data-fj-ask="Convert images to PDF">Images to PDF</button></div>
+        </div>
+        <div class="fj-art" aria-hidden="true">
+          <svg viewBox="0 0 500 460" focusable="false">
+            <defs><linearGradient id="glow" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#a2ffdc"/><stop offset=".46" stop-color="#52cfed"/><stop offset=".77" stop-color="#8a7eff"/><stop offset="1" stop-color="#f2beff"/></linearGradient>
+            <radialGradient id="core" cx="30%" cy="19%"><stop stop-color="#31555f"/><stop offset=".68" stop-color="#10192b"/><stop offset="1" stop-color="#070d18"/></radialGradient></defs>
+            <g fill="none" stroke="#537488" stroke-opacity=".35"><circle cx="250" cy="230" r="211" stroke-dasharray="1 8" stroke-width="3"/><circle cx="250" cy="230" r="186"/><path d="M250 0V460M12 230H488" stroke-dasharray="3 7"/></g>
+            <g id="fj-rings" fill="none" stroke="url(#glow)" stroke-width="1.15" opacity=".85"></g>
+            <circle cx="250" cy="230" r="97" fill="url(#core)" stroke="url(#glow)" stroke-width="1.5"/>
+            <path fill="url(#glow)" d="M194 187H262L253 204H213V222H247L238 239H213V272H194ZM287 187H307V243Q307 273 276 273H243L252 255H274Q287 255 287 242Z"/>
+            <g fill="#9effd8"><circle cx="64" cy="230" r="4"/><circle cx="250" cy="44" r="4"/><circle cx="383" cy="360" r="4"/></g>
+          </svg>
+        </div>
+      </div>
+      <div id="fj-pins" hidden><h2>Pinned tools</h2><div></div></div>
+      <div class="fj-section-title"><h2>Workspaces</h2><button data-fj-open="menu">All products <span data-fj-icon="grid"></span></button></div>
+      <div class="fj-hub-grid">
+        <a href="/services/"><span data-fj-icon="grid"></span><strong>Services</strong><small>Business, money, time, data and design tools</small></a>
+        <a href="/studio/"><span data-fj-icon="site"></span><strong>Studio</strong><small>Create a website from a brief or template</small></a>
+        <a href="/toolbox/"><span data-fj-icon="file"></span><strong>Toolbox</strong><small>Convert images, PDFs, icons and QR codes</small></a>
+        <a href="/equb-08/"><span data-fj-icon="circle"></span><strong>Equb</strong><small>Meet your group and follow the rotation</small></a>
+        <a href="/museum/"><span data-fj-icon="art"></span><strong>Museum MEME</strong><small>Explore internet culture and remix a poster</small></a>
+        <a href="/guide/"><span data-fj-icon="bot"></span><strong>FJ Bot</strong><small>Get local help and discover every service</small></a>
+      </div>
+      <div class="fj-flow">
+        <div><p class="fj-kicker">GUIDED SETUP</p><h2>Get ready to launch</h2><p>Turn your idea into a checklist of practical steps.</p></div>
+        <label>Choose your project<select id="fj-project"><option value="store">Shop or restaurant</option><option value="solo">Local service or freelancer</option><option value="event">Group or event</option></select></label>
+        <div id="fj-steps"></div>
+        <div class="fj-progress"><output id="fj-progress"></output><button id="fj-copy-plan">Save checklist</button></div>
+      </div>
+    </section>
     <div id="account-access"></div>
     <section class="human-gate" id="human-gate" aria-labelledby="human-title">
       <div class="gate-orbit" aria-hidden="true"><i></i><i></i><i></i></div>
-      <p class="eyebrow">FJ / PRIVATE FREQUENCY</p>
-      <h1 id="human-title">Before we begin<span>—</span></h1>
-      <p class="gate-copy">A quick human check keeps this little space quiet.</p>
+      <p class="eyebrow">FJ / MEMBER ACCESS</p>
+      <h1 id="human-title">Member sign-in</h1>
+      <p class="gate-copy">Complete this check to sign in or request access.</p>
       <form id="human-form" class="human-form">
         <label id="human-question" for="human-answer">Loading check…</label>
-        <div class="human-controls"><input id="human-answer" inputmode="numeric" autocomplete="off" required aria-describedby="human-status"><button type="submit">Verify & continue <span>↗</span></button></div>
+        <div class="human-controls"><input id="human-answer" inputmode="numeric" autocomplete="off" required aria-describedby="human-status"><button type="submit">Verify & continue</button></div>
         <p id="human-status" class="inline-status" role="status" aria-live="polite"></p>
       </form>
-      <p class="micro-note">A tiny, local check. No trackers. No external CAPTCHA.</p><a class="open-frequency-shortcut" href="#hub-title">Explore the open tools without signing in ↗</a>
+      <p class="micro-note">A tiny, local check. No trackers. No external CAPTCHA.</p><a class="open-frequency-shortcut" href="#hub-title">Back to tools</a>
     </section>
     <p id="public-user-count" class="public-user-count" aria-live="polite" hidden></p>
 
     <section id="auth-shell" class="auth-shell" aria-label="Sign in or request access" hidden>
-      <div class="auth-heading"><p class="eyebrow">FJ / PRIVATE FREQUENCY</p><h1>Step inside<span>—</span></h1><p>a frequency-dampened zone</p></div>
+      <div class="auth-heading"><p class="eyebrow">FJ / MEMBER ACCESS</p><h1>Step inside<span>—</span></h1><p>Sign in to access your personal FJ workspace.</p></div>
       <div class="auth-grid">
         <form id="sign-in-form" class="auth-card sign-in-card">
           <p class="card-index">01 / RETURNING</p><h2>Sign in</h2><p class="card-copy">Pick up where you left off.</p>
           <label for="sign-in-email">Email</label><input id="sign-in-email" type="email" autocomplete="username" required>
           <label for="sign-in-password">Password</label><input id="sign-in-password" type="password" autocomplete="current-password" required>
           <p class="forgot-password-link"><a href="#" id="forgot-password-link" aria-label="Request a password reset link">Forgot password?</a></p>
-          <button class="primary-button" type="submit">Sign in <span>↗</span></button>
+          <button class="primary-button" type="submit">Sign in</button>
         </form>
 <aside class="auth-card request-card">
           <p class="card-index">02 / FIRST VISIT</p><h2>Request access</h2><p class="card-copy">Create your account. I'll review your request. Once approved, you can sign in.</p>
-          <form id="request-form" class="compact-form"><label for="request-email">Email</label><input id="request-email" type="email" autocomplete="email" required><label for="request-password">Password</label><input id="request-password" type="password" autocomplete="new-password" required minlength="8"><button class="text-button" type="submit">Request access <span>↗</span></button></form>
-          <form id="reset-form" class="compact-form reset-form"><label for="reset-email">Password help</label><input id="reset-email" type="email" autocomplete="email" placeholder="Email for a reset link" required><button class="text-button" type="submit">Send password link <span>↗</span></button></form>
+          <form id="request-form" class="compact-form"><label for="request-email">Email</label><input id="request-email" type="email" autocomplete="email" required><label for="request-password">Password</label><input id="request-password" type="password" autocomplete="new-password" required minlength="8"><button class="text-button" type="submit">Request access</button></form>
+          <form id="reset-form" class="compact-form reset-form"><label for="reset-email">Password help</label><input id="reset-email" type="email" autocomplete="email" placeholder="Email for a reset link" required><button class="text-button" type="submit">Send password link</button></form>
         </aside>
       </div>
       <p id="status" class="status" role="status" aria-live="polite" aria-atomic="true" hidden></p>
@@ -70,7 +111,7 @@
 
     <section id="private-home" class="private-home" aria-labelledby="hero-title" hidden>
       <div class="hero-copy">
-        <p class="eyebrow">FJ / PRIVATE FREQUENCY <span class="live-dot"></span> ONLINE</p>
+        <p class="eyebrow">FJ / MEMBER ACCESS <span class="live-dot"></span> ONLINE</p>
         <h1 id="hero-title">A small signal<br><span>in a large world.</span></h1>
         <p class="hero-intro">A personal corner for curious things, new directions, and the occasional detour.</p>
         <div class="hero-links"><a href="/meet/">Meet me <span>01</span></a><a href="/gods/">To the gods <span>02</span></a><a href="/notes/">Notes <span>03</span></a><a href="/pip/">PIP + Notes <span>04</span></a><a href="/qr/">QR-tech <span>05</span></a><a href="/jim-yass-06/">JimYass <span>06</span></a><a href="/coin-toss-07/">CoinToss <span>07</span></a><a href="/equb-08/">Equb <span>08</span></a><a href="/vip-09/">VIP <span>09</span></a></div>
@@ -99,7 +140,7 @@
       <form id="admin-account-lookup" class="compact-form">
         <label for="admin-account-email">Look up verified account by email</label>
         <input id="admin-account-email" type="email" autocomplete="email" required>
-        <button class="primary-button compact-btn" type="submit">Find account <span>↗</span></button>
+        <button class="primary-button compact-btn" type="submit">Find account</button>
       </form>
       <div id="admin-account-result" class="request-row" hidden></div>
       <div id="requests-list" aria-live="polite"></div>
