@@ -12,12 +12,23 @@ const projectId = 'demo-fj-website-384fd';
 const authBase = 'http://127.0.0.1:9099';
 const accountsBase = `${authBase}/emulator/v1/projects/${projectId}/accounts`;
 let staticServer;
+async function localSDK(page) {
+  // Optional offline-only mirror of the pinned SDK, shared by every Firebase module import.
+  if (!process.env.FJ_BROWSER_SDK) return;
+  await page.route('https://www.gstatic.com/firebasejs/10.14.1/**',route=>{
+    const url = new URL(route.request().url());
+    const body = url.pathname.endsWith('/firebase-app.js')
+      ? fs.readFileSync(process.env.FJ_BROWSER_SDK,'utf8')
+      : "export * from './firebase-app.js';";
+    return route.fulfill({contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'},body});
+  });
+}
 let origin;
 
 test.beforeAll(async () => {
   staticServer = http.createServer((request, response) => {
     const pathname = new URL(request.url, 'http://127.0.0.1').pathname;
-    const localPath = pathname === '/coin-toss-07/coin-toss.js'
+    const localPath = pathname === '/' ? 'index.html' : pathname === '/coin-toss-07/coin-toss.js'
       ? 'coin-toss.js'
       : pathname === '/pip/' || pathname === '/pip'
       ? 'pip.html'
@@ -36,6 +47,17 @@ test.beforeAll(async () => {
       'Content-Type': types[path.extname(file)] || 'application/octet-stream',
       'Cache-Control': 'no-store'
     });
+    // The local harness must never send credentials to production.
+    if (localPath === 'firebase-config.js') {
+      return response.end("export const ownerUid='test-owner',firebaseConfig={projectId:'demo-fj-website-384fd',apiKey:'fake-api-key',authDomain:'localhost'};");
+    }
+    if (localPath === 'app.js') {
+      const source = fs.readFileSync(file, 'utf8');
+      if (!source.includes('db = getFirestore(app);')) return response.end("throw Error('Missing local emulator wiring')");
+      return response.end(source.replace('import { getAuth,','import { connectAuthEmulator, getAuth,')
+        .replace('import { getFirestore,','import { connectFirestoreEmulator, getFirestore,')
+        .replace('db = getFirestore(app);', 'db = getFirestore(app); connectAuthEmulator(auth, "http://127.0.0.1:9099", {disableWarnings:true}); connectFirestoreEmulator(db, "127.0.0.1", 8080);'));
+    }
     fs.createReadStream(file).pipe(response);
   });
   await new Promise(resolve => staticServer.listen(0, '127.0.0.1', resolve));
@@ -92,36 +114,31 @@ test('QR-tech renders and independently decodes its exact destination at desktop
   await context.close();
 });
 
-test('Notes reports missing owner sign-in instead of labeling it a bad password', async ({ browser }) => {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
-  const page = await context.newPage();
-  await page.goto(`${origin}/notes/`);
-  const password = page.locator('#notes-gate-password');
-  await expect(password).toBeVisible();
-  await password.fill('not-a-notes-password');
-  await password.press('Enter');
-  const feedback = page.locator('#gate-feedback');
-  await expect(feedback).toContainText('Sign in to the owner account');
-  await expect(feedback.locator('a')).toHaveAttribute('href', '/');
-  await expect(page.locator('#notes-app')).toBeHidden();
-  await context.close();
+test('Notes and PIP send signed-out users to the shared login', async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await localSDK(page);
+  await page.route('https://fj-api.jimyass.workers.dev/**', route=>route.abort());
+  for (const route of ['/notes/', '/pip/']) {
+    await page.goto(origin+route);
+    await expect(page).toHaveURL(origin+'/');
+    await expect(page.locator('#human-gate')).toBeVisible();
+    await expect(page.locator('#private-home')).toBeHidden();
+  }
+  await page.close();
 });
 
-function latestActionLink(email, mode) {
-  for (const name of ['firebase-debug.log', 'firestore-debug.log']) {
-    const file = path.join(root, name);
-    if (!fs.existsSync(file)) continue;
-    const text = fs.readFileSync(file, 'utf8');
-    const links = [...text.matchAll(/http:\/\/127\.0\.0\.1:9099\/emulator\/action\?[^\s"'<>]+/g)];
-    for (const match of links.reverse()) {
-      if (new URL(match[0]).searchParams.get('mode') !== mode) continue;
-      if (text.slice(Math.max(0, match.index - 1000), match.index + 300).includes(email)) return match[0];
-    }
-  }
-  return null;
+async function actionCode(email,type) {
+  const response = await fetch(authBase+'/emulator/v1/projects/'+projectId+'/oobCodes');
+  expect(response.ok).toBeTruthy();
+  const data = await response.json();
+  return data.oobCodes?.find(item=>item.email===email && item.requestType===type)?.oobCode;
 }
-
-test('three independent browser accounts verify email, persist sessions, and use PIP password-only return login', async ({ browser }) => {
+async function signIn(page,email,password) {
+  await page.locator('#sign-in-email').fill(email);
+  await page.locator('#sign-in-password').fill(password);
+  await page.locator('#sign-in-form button').click();
+}
+test('three independent shared accounts verify, require approval, persist, use PIP and reset passwords', async ({ browser }) => {
   const suffix = Date.now();
   const accounts = Array.from({ length: 3 }, (_, index) => ({
     email: `browser-${suffix}-${index + 1}fj@example.test`,
@@ -136,6 +153,7 @@ test('three independent browser accounts verify email, persist sessions, and use
     for (const [accountIndex, account] of accounts.entries()) {
       const context = await browser.newContext({ viewport: { width: 390, height: 844 } });
       const page = await context.newPage();
+      await localSDK(page);
       let storedPhoto = null;
       page.on('pageerror', error => pageErrors.push(error.message));
       page.on('console', message => { if (message.type() === 'error') browserErrors.push(message.text()); });
@@ -171,58 +189,41 @@ test('three independent browser accounts verify email, persist sessions, and use
         return route.fulfill({ status: 200, headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
       });
 
-      await page.goto(`${origin}/pip/`);
-      await expect(page.locator('#pip-register-form')).toBeVisible();
-      await page.locator('#pip-register-name').fill(account.name);
-      await page.locator('#pip-register-email').fill(account.email);
-      await page.locator('#pip-register-password').fill(account.password);
-      await page.locator('#pip-register-form button[type=submit]').click();
-      await page.waitForTimeout(1_000);
-      if (!(await page.locator('#pip-verify').isVisible())) {
-        throw new Error(`Registration did not reach email verification: ${await page.locator('#pip-status').textContent()} ${browserErrors.join(' | ')} ${pageErrors.join(' | ')}`);
-      }
-      await expect(page.locator('#pip-register-form button[type=submit]')).toBeEnabled();
-
-      await expect.poll(() => latestActionLink(account.email, 'verifyEmail'), { timeout: 15_000 }).not.toBeNull();
-      const actionLink = latestActionLink(account.email, 'verifyEmail');
-      const actionUrl = new URL(actionLink);
-      const verificationCode = actionUrl.searchParams.get('oobCode');
-      expect(verificationCode).toBeTruthy();
-      expect(actionUrl.searchParams.get('continueUrl')).toBe(`${origin}/pip/`);
-      if (accountIndex === 0) {
-        await page.locator('#pip-verify-sign-out').click();
-        await expect(page.locator('#pip-returning')).toBeVisible();
-        await page.locator('#pip-returning-password').fill(account.password);
-        await page.locator('#pip-returning-password').press('Enter');
-        await expect(page.locator('#pip-verify')).toBeVisible();
-        await page.locator('#pip-verify-sign-out').click();
-        await page.locator('#pip-switch-account').click();
-
-        await page.locator('#pip-register-name').fill(account.name);
-        await page.locator('#pip-register-email').fill(account.email);
-        await page.locator('#pip-register-password').fill('DifferentPass123!');
-        await page.locator('#pip-register-form button[type=submit]').click();
-        await expect(page.locator('#pip-status')).toContainText('This account already exists. Sign in with its current password');
-
-        await page.evaluate(async code => {
-          const { getApps } = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js');
-          const { applyActionCode, getAuth } = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js');
-          await applyActionCode(getAuth(getApps()[0]), code);
-        }, verificationCode);
-        await page.locator('#pip-login-email').fill(account.email);
-        await page.locator('#pip-login-password').fill('WrongPassword!');
-        await page.locator('#pip-login-form button[type=submit]').click();
-        await expect(page.locator('#pip-status')).toContainText('Email or password did not match');
-        await page.locator('#pip-login-password').fill(account.password);
-        await page.locator('#pip-login-form button[type=submit]').click();
-      } else {
-        await page.evaluate(async code => {
-          const { getApps } = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js');
-          const { applyActionCode, getAuth } = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js');
-          await applyActionCode(getAuth(getApps()[0]), code);
-        }, verificationCode);
-        await page.locator('#pip-check-verified').click();
-      }
+      await page.goto(origin+'/');
+      await expect(page.locator('#human-answer')).toBeVisible();
+      const digits = (await page.locator('#human-question').innerText()).match(/\d+/g).map(Number);
+      await page.locator('#human-answer').fill(String(digits[0]+digits[1]));
+      await page.locator('#human-answer').press('Enter');
+      await page.locator('#request-email').fill(account.email);
+      await page.locator('#request-password').fill(account.password);
+      await page.locator('#request-form button').click();
+      await expect(page.locator('#status')).toContainText('Request submitted', {timeout:15000});
+      await signIn(page, account.email,account.password);
+      await expect(page.locator('#status')).toContainText('Please verify your email');
+      const code=await actionCode(account.email,'VERIFY_EMAIL');
+      expect(code).toBeTruthy();
+      await page.evaluate(async code=>{
+        const {applyActionCode,getAuth}=await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js');
+        await applyActionCode(getAuth(),code);
+      },code);
+      await signIn(page, account.email,account.password);
+      await expect(page.locator('#status')).toContainText('waiting for approval');
+      await expect(page.locator('#private-home')).toBeHidden();
+      const emulator = await fetch(authBase+'/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=fake-api-key',{
+        method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:account.email,password:account.password,returnSecureToken:true})
+      });
+      const {localId}=await emulator.json();
+      expect(localId).toBeTruthy();
+      // Approve only this synthetic profile on the loopback Firestore emulator.
+      const approved = await fetch('http://127.0.0.1:8080/v1/projects/'+projectId+'/databases/(default)/documents/users/'+localId+'?updateMask.fieldPaths=approved',{
+        method:'PATCH',headers:{Authorization:'Bearer owner','Content-Type':'application/json'},body:JSON.stringify({fields:{approved:{booleanValue:true}}})
+      });
+      expect(approved.ok).toBeTruthy();
+      await signIn(page, account.email,'WrongPassword!');
+      await expect(page.locator('#status')).toContainText('Sign-in failed');
+      await signIn(page, account.email,account.password);
+      await expect(page.locator('#private-home')).toBeVisible();
+      await page.goto(origin+'/pip/');
       await expect(page.locator('#pip-notes')).toBeVisible();
 
       const persistedUid = await page.evaluate(async () => {
@@ -230,6 +231,7 @@ test('three independent browser accounts verify email, persist sessions, and use
         const { getAuth } = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js');
         return getAuth(getApps()[0]).currentUser.uid;
       });
+      expect(persistedUid).toEqual(localId);
       expect(uids.has(persistedUid)).toBeFalsy();
       uids.add(persistedUid);
 
@@ -260,31 +262,15 @@ test('three independent browser accounts verify email, persist sessions, and use
       await page.reload();
       await expect(page.locator('#pip-notes')).toBeVisible();
       await page.locator('#pip-sign-out').click();
-      await expect(page.locator('#pip-returning')).toBeVisible();
-      await expect(page.locator('#pip-returning-email')).toHaveText(account.email);
-      await expect(page.locator('#pip-returning-password')).toBeVisible();
-      await expect(page.locator('#pip-login-form')).toBeHidden();
-      await expect(page.locator('#pip-register-form')).toBeHidden();
-
-      await page.locator('#pip-returning-password').fill('WrongPassword!');
-      await page.locator('#pip-returning-password').press('Enter');
-      await expect(page.locator('#pip-returning-password')).toHaveValue('');
-      await expect(page.locator('#pip-returning')).toBeVisible();
-      await page.locator('#pip-returning-password').fill(account.password);
-      await page.locator('#pip-returning-password').press('Enter');
-      await expect(page.locator('#pip-notes')).toBeVisible();
-
-      await page.locator('#pip-sign-out').click();
-      await page.locator('#pip-switch-account').click();
-      await expect(page.locator('#pip-login-form')).toBeVisible();
-      expect(await page.evaluate(() => localStorage.getItem('fj-pip-remembered-email'))).toBeNull();
-      await page.locator('#pip-login-email').fill(account.email);
-      await page.locator('#pip-reset').click();
-      await expect.poll(() => latestActionLink(account.email, 'resetPassword'), { timeout: 15_000 }).not.toBeNull();
-      const resetUrl = new URL(latestActionLink(account.email, 'resetPassword'));
-      const resetCode = resetUrl.searchParams.get('oobCode');
+      await expect(page).toHaveURL(origin+'/');
+      await expect(page.locator('#sign-in-form')).toBeVisible();
+      await expect(page.locator('#private-home')).toBeHidden();
+      await page.locator('#reset-email').fill(account.email);
+      await page.locator('#reset-form button').click();
+      await expect(page.locator('#status')).toContainText('accepted the request');
+      const resetCode = await actionCode(account.email,'PASSWORD_RESET');
       expect(resetCode).toBeTruthy();
-      expect(resetUrl.searchParams.get('continueUrl')).toBe(`${origin}/pip/`);
+      const previousPassword = account.password;
       account.password = `ResetBrowserPass${uids.size}!`;
       const resetEmail = await page.evaluate(async ({ code, password }) => {
         const { getApps } = await import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js');
@@ -295,9 +281,11 @@ test('three independent browser accounts verify email, persist sessions, and use
         return email;
       }, { code: resetCode, password: account.password });
       expect(resetEmail).toBe(account.email);
-      await page.locator('#pip-login-email').fill(account.email.toUpperCase());
-      await page.locator('#pip-login-password').fill(account.password);
-      await page.locator('#pip-login-form button[type=submit]').click();
+      await signIn(page,account.email,previousPassword);
+      await expect(page.locator('#status')).toContainText('Sign-in failed');
+      await signIn(page,account.email.toUpperCase(),account.password);
+      await expect(page.locator('#private-home')).toBeVisible();
+      await page.goto(origin+'/pip/');
       await expect(page.locator('#pip-notes')).toBeVisible();
       await context.close();
     }

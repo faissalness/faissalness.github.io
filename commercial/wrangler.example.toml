@@ -6,6 +6,9 @@ workers_dev = false
 
 [vars]
 CHECKOUT_ENABLED = "false"
+PUBLISH_ENABLED = "false"
+HOSTING_REVIEWED = "false"
+PUBLISH_TERMS_VERSION = ""
 MERCHANT_REVIEWED = "false"
 COMMERCE_ORIGIN = ""
 STRIPE_ACCOUNT_ID = ""

@@ -1,0 +1,27 @@
+*{box-sizing:border-box}
+:root{color:#211f1a;background:#f6f1e7;font:16px/1.5 system-ui,sans-serif;--red:#af3720}
+body{margin:0 auto;width:min(1140px,91vw)}
+a{color:inherit;text-underline-offset:4px}button,input{font:inherit;color:inherit}
+header,footer,.label,.num{font:600 .77rem/1.6 ui-monospace,monospace;letter-spacing:.08em}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:20px 0;border-bottom:1px solid}
+footer{margin-top:54px;border-block:1px solid;border-bottom:0;flex-wrap:wrap}
+.intro{display:grid;grid-template-columns:1.4fr 1fr;gap:5vw;align-items:end;padding-block:clamp(34px,6vw,78px)}
+h1,h2,h3{font-family:Georgia,serif;font-weight:400;margin:0;line-height:1.02;letter-spacing:-.05em}
+h1{font-size:clamp(3.5rem,12.4vw,9.5rem);line-height:.83;letter-spacing:-.08em}
+h1 i,.label{color:var(--red)}
+h2{font-size:clamp(2rem,4vw,3rem)}h3{font-size:1.75rem}
+.intro p:last-child{margin-bottom:0}
+nav,.controls{display:flex;gap:8px;flex-wrap:wrap}
+button,input{background:transparent;border:1px solid #797569;border-radius:28px;padding:10px 16px}
+button{cursor:pointer;font-size:.92rem;font-weight:600}
+button[aria-pressed=true],button:hover,#save{color:#fff;background:#211f1a;border-color:#211f1a}
+:focus-visible{outline:3px solid #125eca;outline-offset:3px}
+#gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,305px),1fr));gap:44px 24px}
+#status{min-height:1.5em;margin-block:14px}
+article{border-top:1px solid;display:flex;flex-direction:column;align-items:start}
+canvas{display:block;width:100%;height:auto}.num{margin:14px 0}article>p{color:#595449}.controls{margin-top:auto}
+dialog{background:#f6f1e7;color:inherit;border:1px solid;width:min(440px,93vw);padding:20px;max-height:94dvh}
+dialog::backdrop{background:#111b}.close{float:right}dialog h2{font-size:1.8rem;line-height:1.6}
+#preview{max-width:290px;margin:12px auto}input{width:100%;border-radius:8px;margin-block:8px 14px}
+@media(max-width:700px){.intro{grid-template-columns:1fr;gap:20px}h1{font-size:21vw}header span{font-size:.6rem}button{padding:10px 12px}}
+@media(max-width:360px){header span{display:none}}

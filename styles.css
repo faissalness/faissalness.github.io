@@ -69,7 +69,7 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:1px solid var(-
 .qr-tech-body{background:#020203}
 .qr-tech-body:before{display:none}
 .qr-tech-page{min-height:calc(100svh - 88px);display:grid;place-items:center;padding:24px}
-.qr-tech-image{display:block;width:min(100%,512px);height:auto;aspect-ratio:1;object-fit:contain}
+.qr-tech-image{box-shadow:0 0 0 2px #fff;display:block;width:min(100%,512px);height:auto;aspect-ratio:1;object-fit:contain}
 @media(max-width:600px){.pip-auth.pip-returning-mode{min-height:calc(100svh - 70px)}.qr-tech-page{min-height:calc(100svh - 70px);padding:16px}}
 .qr-description{color:#999a9e;font-size:12px;margin:20px 0 28px}
 .qr-artifact{width:min(74vw,390px);aspect-ratio:1;padding:14px;background:#fff;border:1px solid #ffffff2b;box-shadow:0 15px 80px #cbff5912}

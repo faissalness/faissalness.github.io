@@ -45,16 +45,53 @@ try:
                 return route.fulfill(content_type='application/javascript',body=stub)
             return route.abort()
         page.route('**/*',local_only)
-        expected = [('/toolbox/', '#tabs'), ('/studio/', '#preview'), ('/equb-08/#equb-planner', '#planner-form'), ('/guide/','#cards a')]
+        expected = [('/toolbox/', '#tabs'), ('/studio/', '#preview'), ('/equb-08/#equb-planner', '#planner-form'), ('/guide/','#cards a'), ('/museum/','#collection article')]
         for width in (320,390,1280):
             page.set_viewport_size({'width':width,'height':844})
             for route,selector in expected:
                 page.goto(base+'/')
-                assert page.locator('.fj-hub-grid a').count()==4
+                assert page.locator('.fj-hub-grid a').count()==5
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), (width,'home')
                 page.locator('.fj-hub-grid a[href="'+route+'"]').click()
                 page.locator(selector).first.wait_for()
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), (width,route)
+        assert page.locator('.exhibit').count()==18
+        assert page.locator('.exhibit .source[href^="https://"]').count()==18
+        page.locator('#query').fill('Moo Deng')
+        assert page.locator('.exhibit:visible').count()==1
+        page.locator('.exhibit:visible .save').click()
+        page.reload()
+        page.locator('#savedOnly').check()
+        assert page.locator('.exhibit:visible').count()==1
+        page.locator('#surprise').click()
+        assert page.locator('#moo-deng details[open]').count()==1
+        page.locator('a[href="posters.html"]').first.click()
+        page.locator('#gallery canvas').first.wait_for()
+        assert page.locator('#gallery article').count()==6
+        page.locator('[data-filter="work"]').click()
+        assert page.locator('#gallery article').count()==3
+        page.locator('[aria-label="Favorite The silent keynote"]').click()
+        page.reload()
+        page.locator('[data-filter="saved"]').click()
+        assert page.locator('#gallery article').count()==1
+        page.get_by_text('Add caption',exact=True).click()
+        page.locator('#caption').fill('Offline since yesterday.')
+        with page.expect_download() as image:
+            page.locator('#save').click()
+        assert image.value.path().read_bytes().startswith(bytes.fromhex('89504e470d0a1a0a'))
+        page.goto(base+'/studio/')
+        page.locator('#industry').select_option('food')
+        page.once('dialog',lambda dialog:dialog.accept())
+        page.locator('#generate').click()
+        assert page.locator('#block-0-title').input_value()=='Signature dish'
+        page.locator('#phone').fill('+251 911 000 000')
+        page.locator('#contact').fill('test@example.org')
+        page.locator('#action').select_option('Request a booking')
+        page.locator('#hours').fill('Mon-Sat 09:00 EAT')
+        with page.expect_download() as site:
+            page.locator('#export').click()
+        html=site.value.path().read_text()
+        assert 'tel:+251911000000' in html and 'Request%20a%20booking' in html and '09:00 EAT' in html
         page.goto(base+'/guide/?topic=studio')
         assert page.locator('#answer a').first.get_attribute('href')=='/studio/'
         page.locator('#query').fill('convert image pdf')
@@ -80,7 +117,7 @@ try:
         page.reload()
         assert page.locator('#planner-output').is_hidden()
         assert not errors,errors
-        print('PASS: artifact boundary, 4 home links at 320/390/1280, Guide context/search, signed-out Equb, leap day, persistence, CSV and clear')
+        print('PASS: artifact boundary, 5 home links at 320/390/1280, Guide context/search, signed-out Equb, leap day, persistence, CSV and clear')
         browser.close()
 finally:
     server.shutdown()

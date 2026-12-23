@@ -19,3 +19,11 @@ Run the existing regression suite: `node tests/run_all_tests.js` (Node 24 recomm
 - No real pooled funds, bank/wallet balances or payout automation on Equb. This is a coordination utility; participants manage money outside FJ. No revenue projections or guarantees.
 - The Pages VIP view preserves signed-in membership access and cancellation. It no longer offers subscriptions, loads Stripe checkout or follows checkout redirects. Existing subscriptions and the external VIP Worker are unchanged. No credentials in this release. A separate merchant service needs verified payment provider and settlement readiness; disabled checkout must remain explicit rather than simulated.
 - No general-purpose AI API or platform-wide personal data access. The FJ Guide is local search, not a generative assistant.
+
+## International Studio and Museum MEME
+
+Studio lets visitors select one of 11 starters or use a short brief. Choose Start with template, edit example text, enter public hours and contact methods, and check the mobile preview. Optional country-code phone numbers generate call and SMS links. WhatsApp opens the external messaging service only after a click. Email inquiry subjects can request a booking or quote. No message is sent automatically and no appointment or transaction is confirmed. Language selection changes labels and reading direction, while visitors write their own content. Currency is a display label. Exported HTML has no runtime dependencies. The JSON backup includes planning notes, so share only the reviewed HTML.
+
+The proposed USD 10 publishing fee is unavailable. Publishing requests download locally. The separate merchant starter requires verified hosting, terms, provider onboarding and private capacity reservations. Its 30% net-revenue reserve is a planning hypothesis for a finite term. Review commercial/README.md for cost limits and renewal risks. The free export and 750 SEK per additional bespoke page estimate remain available independently.
+
+Museum MEME presents 18 sourced exhibits with original cover art. Visitors can filter and save exhibits on their device. The poster editor at /museum/posters.html includes six separate original designs for local captioning and PNG export. No admission charge or external media embeds are enabled.

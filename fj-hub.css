@@ -13,3 +13,5 @@
 .fj-hub .open-frequency-shortcut{margin-top:20px;padding:12px 0;font-size:15px}
 @media(prefers-reduced-motion:no-preference){.fj-hub-grid a:hover{transform:translateY(-3px)}}
 @media(max-width:570px){.fj-hub .fj-hub-grid a{min-height:0;padding:16px 38px 16px 16px;gap:6px}.fj-hub-grid b{top:15px}}
+@media(min-width:1060px){.fj-hub .fj-hub-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+.fj-hub .fj-hub-grid a:nth-child(5){background:linear-gradient(145deg,#39201b,#120d0b)}

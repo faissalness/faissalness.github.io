@@ -1,9 +1,13 @@
 import {verifyFirebaseIdToken} from './auth.mjs';
-const catalog = Object.freeze({website: {sku:'website', name:'FJ additional web pages', currency:'sek', unitAmount:75000, firstPageFree:true, maxPages:100}});
+const catalog = Object.freeze({website: {sku:'website', name:'FJ additional web pages', currency:'sek', unitAmount:75000, firstPageFree:true, maxPages:100}, publish:{sku:'publish',name:'FJ self-service publication',currency:'usd',unitAmount:1000,oneTime:true,hostingTermsRequired:true}});
 const enc = new TextEncoder();
 const error = (status,message) => Object.assign(new Error(message), {status});
 const validOrigin = s => {try {const u=new URL(s);return u.protocol==='https:' && u.origin===s && !/(^|\.)github\.io\.?$/i.test(u.hostname);} catch{return false;}};
 export function quote(body) {
+  if(body?.sku==='publish'){
+    if(body.pages!==undefined && body.pages!==1)throw error(400,'One site per self-service purchase');
+    return {sku:'publish',pages:1,billablePages:1,subtotal:1000,currency:'usd',oneTime:true,scope:'one self-service site; hosting subject to agreed terms'};
+  }
   if(!body || body.sku!=='website' || !Number.isSafeInteger(body.pages) || body.pages<1 || body.pages>catalog.website.maxPages) throw error(400,'Unknown service or invalid page count');
   return {sku:'website',pages:body.pages,billablePages:body.pages-1,subtotal:(body.pages-1)*75000,currency:'sek'};
 }
@@ -11,6 +15,11 @@ export function ready(env) {
   return env.CHECKOUT_ENABLED==='true' && env.MERCHANT_REVIEWED==='true' && env.COMMERCE_DB &&
     validOrigin(env.COMMERCE_ORIGIN) && /^acct_[A-Za-z0-9]+$/.test(env.STRIPE_ACCOUNT_ID||'') &&
     /^(sk|rk)_live_[A-Za-z0-9]+$/.test(env.STRIPE_SECRET_KEY||'') && /^whsec_[A-Za-z0-9]+$/.test(env.STRIPE_WEBHOOK_SECRET||'');
+}
+export function publishReady(env){
+  return !!ready(env) && env.PUBLISH_ENABLED==='true' && env.HOSTING_REVIEWED==='true' &&
+    /^[a-zA-Z0-9._-]{1,64}$/.test(env.PUBLISH_TERMS_VERSION||'') &&
+    typeof env.PUBLISH_CAPACITY?.fetch==='function';
 }
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 async function readBody(req,limit=32768) {
@@ -43,34 +52,61 @@ async function getAccount(env,fetcher){
 }
 const byKey=(db,uid,key)=>db.prepare('SELECT * FROM merchant_orders WHERE uid=? AND request_key=?').bind(uid,key).first();
 const byId=(db,id)=>db.prepare('SELECT * FROM merchant_orders WHERE id=?').bind(id).first();
-const publicOrder=o=>({id:o.id,sku:o.sku,pages:o.pages,subtotal:o.subtotal,currency:o.currency,status:o.status});
+const publicOrder=o=>({id:o.id,sku:o.sku,pages:o.pages,subtotal:o.subtotal,currency:o.currency,status:o.status,
+  ...(o.sku==='publish'?{siteId:o.site_ref,termsVersion:o.terms_version,
+    publicationEntitlement:o.status==='paid'&&o.capacity_ref?'publication_pending':'not_paid',
+    hostingActive:false}: {})});
+async function reserveCapacity(env,o){
+  // Private service binding must verify site ownership, terms and capacity, and retain
+  // its idempotent reservation until provider reconciliation. No public/user-supplied URL.
+  const response=await env.PUBLISH_CAPACITY.fetch(new Request('https://capacity.internal/reserve',{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({orderId:o.id,uid:o.uid,siteId:o.site_ref,termsVersion:o.terms_version,checkoutExpiresAt:o.created_at+3600})
+  }));
+  if(!response.ok)throw error(503,'Publishing capacity not available');
+  const r=await response.json();
+  if(r.orderId!==o.id || r.uid!==o.uid || r.siteId!==o.site_ref || r.termsVersion!==o.terms_version ||
+     r.reserved!==true || !/^[a-zA-Z0-9_-]{16,128}$/.test(r.reservationId||'') ||
+     !Number.isSafeInteger(r.reservedUntil)||r.reservedUntil<o.created_at+3600+86400)
+    throw error(503,'Publishing reservation not verified');
+  await env.COMMERCE_DB.prepare('UPDATE merchant_orders SET capacity_ref=? WHERE id=? AND (capacity_ref IS NULL OR capacity_ref=?)')
+    .bind(r.reservationId,o.id,r.reservationId).run();
+  const updated=await byId(env.COMMERCE_DB,o.id);
+  if(updated?.capacity_ref!==r.reservationId)throw error(409,'Reservation mismatch');
+  return updated;
+}
 async function checkout(req,env,identity,fetcher){
   if(!ready(env))throw error(503,'Checkout not enabled');
   const data=await bodyJSON(req);const q=quote(data);
+  const publishing=q.sku==='publish';
+  if(publishing&&!publishReady(env))throw error(503,'Self-service publishing is not yet enabled');
+  if(publishing && (!/^[a-zA-Z0-9_-]{16,128}$/.test(data.siteId||'') || data.acceptedTermsVersion!==env.PUBLISH_TERMS_VERSION))
+    throw error(400,'Verified site ID and current publishing terms are required');
   if(q.subtotal===0)return json({status:'free',...q});
   const key=req.headers.get('Idempotency-Key');
   if(!key||!/^[-_a-zA-Z0-9]{16,80}$/.test(key))throw error(400,'A unique request key is required');
   const db=env.COMMERCE_DB;
   const now=Math.floor(Date.now()/1000);
   let o=await byKey(db,identity.sub,key);
-  if(o && (o.sku!==q.sku||o.pages!==q.pages))throw error(409,'Request key belongs to a different order');
+  if(o && (o.sku!==q.sku||o.pages!==q.pages||(publishing&&(o.site_ref!==data.siteId||o.terms_version!==data.acceptedTermsVersion))))throw error(409,'Request key belongs to a different order');
   if(o?.status==='paid')return json(publicOrder(o));
   // Retries only within one hour; never recreate a session after provider idempotency expiry.
   if(o && now-o.created_at>=3600)throw error(409,'Order expired; contact FJ before retrying');
   await getAccount(env,fetcher);
   if(!o){
-    await db.prepare('INSERT OR IGNORE INTO merchant_orders(id,uid,request_key,sku,pages,subtotal,currency,created_at) VALUES(?,?,?,?,?,?,?,?)')
-      .bind(crypto.randomUUID(),identity.sub,key,q.sku,q.pages,q.subtotal,q.currency,now).run();
+    await db.prepare('INSERT OR IGNORE INTO merchant_orders(id,uid,request_key,sku,pages,subtotal,currency,created_at,site_ref,terms_version) VALUES(?,?,?,?,?,?,?,?,?,?)')
+      .bind(crypto.randomUUID(),identity.sub,key,q.sku,q.pages,q.subtotal,q.currency,now,publishing?data.siteId:null,publishing?data.acceptedTermsVersion:null).run();
     o=await byKey(db,identity.sub,key);
   }
-  if(!o||o.sku!==q.sku||o.pages!==q.pages)throw error(409,'Order conflict');
+  if(!o||o.sku!==q.sku||o.pages!==q.pages||(publishing&&(o.site_ref!==data.siteId||o.terms_version!==data.acceptedTermsVersion)))throw error(409,'Order conflict');
   if(o.status==='paid')return json(publicOrder(o));
+  if(publishing&&!o.capacity_ref)o=await reserveCapacity(env,o);
   if(o.stripe_url)return json({...publicOrder(o),checkoutUrl:o.stripe_url});
   const form=new URLSearchParams({
     mode:'payment','payment_method_types[0]':'card',
     'line_items[0][price_data][currency]':q.currency,
-    'line_items[0][price_data][product_data][name]':catalog.website.name,
-    'line_items[0][price_data][unit_amount]':String(catalog.website.unitAmount),
+    'line_items[0][price_data][product_data][name]':catalog[q.sku].name,
+    'line_items[0][price_data][unit_amount]':String(catalog[q.sku].unitAmount),
     'line_items[0][quantity]':String(q.billablePages),
     'metadata[fj_order_id]':o.id,client_reference_id:o.id,
     success_url:env.COMMERCE_ORIGIN+'/order?session_id={CHECKOUT_SESSION_ID}&id='+o.id,
@@ -100,6 +136,7 @@ async function webhook(req,env){
   if(s.payment_status!=='paid'||s.mode!=='payment'||s.livemode!==true||
      !/^cs_live_/.test(s.id)||s.client_reference_id!==o.id||
      s.amount_total!==o.subtotal||s.currency!==o.currency||
+     (o.sku==='publish'&&!o.capacity_ref)||
      (o.stripe_session && o.stripe_session!==s.id)||!/^evt_/.test(ev.id))throw error(409,'Payment does not match order');
   // Atomic monotonic update. Duplicate signed delivery never creates fulfillment twice.
   await env.COMMERCE_DB.prepare("UPDATE merchant_orders SET status='paid', stripe_session=?, paid_at=?, paid_event=? WHERE id=? AND status='pending' AND (stripe_session IS NULL OR stripe_session=?)")
@@ -115,7 +152,7 @@ export function makeWorker({authenticate=verifyFirebaseIdToken,fetcher=fetch}={}
     // Browser app and API must be same-origin. No cross-origin credentials.
     const origin=req.headers.get('Origin');
     if(origin && origin!==env.COMMERCE_ORIGIN)throw error(403,'Origin not allowed');
-    if(path==='/catalog' && req.method==='GET')return json({services:Object.values(catalog),checkoutConfigured:!!ready(env),equbPayments:false});
+    if(path==='/catalog' && req.method==='GET')return json({services:Object.values(catalog),checkoutConfigured:!!ready(env),publishingConfigured:publishReady(env),equbPayments:false});
     if(path==='/quote' && req.method==='POST')return json(quote(await bodyJSON(req)));
     if(path==='/checkout'&&req.method==='POST'){
       if(!ready(env))throw error(503,'Checkout not enabled');

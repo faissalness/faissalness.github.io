@@ -6,3 +6,28 @@ test('quote is bounded and deterministic',()=>{assert.equal(quote(0),0);assert.e
 test('export escapes HTML and disallows active content',()=>{const html=createPage({theme:'<script>',name:'<script>alert(1)</script>',tagline:'<img src=x onerror=alert(1)>',contact:'a@example.org?body=<script>',description:'" onclick="alert(1)',notes:'PRIVATE_SENTINEL',blocks:[{title:'<iframe>',body:'hello & world'}]});assert.ok(!html.includes('<script>'));assert.ok(!html.includes('<img src=x'));assert.ok(!html.includes('<iframe>'));assert.ok(!html.includes('mailto:'));assert.ok(!html.includes('PRIVATE_SENTINEL'));assert.ok(html.includes('&lt;script&gt;'));assert.ok(html.includes('hello &amp; world'));assert.ok(html.includes('&quot; onclick=&quot;'))});
 test('valid public contact links, export is standalone',()=>{const html=createPage({contact:'hello@example.org',name:'A brand',tagline:'A headline'});assert.ok(html.includes('mailto:hello@example.org'));assert.ok(!html.includes('<script'));assert.ok(html.includes('<style>'));assert.ok(html.includes('A headline'));});
 test('import validation bounds text and rejects theme pollution',()=>{const data=clean({theme:'__proto__',blocks:Array.from({length:50},()=>({title:'x'.repeat(1000),body:null})),name:'a'.repeat(900)});assert.equal(data.theme,'orbit');assert.equal(data.blocks.length,40);assert.equal(data.name.length,80);assert.equal(data.blocks[0].title.length,100);assert.equal(data.blocks[0].body,'')});
+test('industry choice overrides brief matching and covers eleven categories',()=>{
+  const ids=['food','retail','services','artisan','professional','nonprofit','event','logistics','nature','personal','general'];
+  for(const id of ids){const data=generate('coffee',id);assert.equal(data.industry,id);assert.ok(data.blocks.length>=2)}
+  assert.equal(generate('hair salon').industry,'services');
+  assert.equal(generate('courier cargo').industry,'logistics');
+  assert.equal(generate('ምግብ').industry,'food');
+});
+test('international contact links safe, display currency optional and localized labels',()=>{
+ const html=createPage({language:'ar',contact:'hello@example.org',phone:'+251 91 234 5678',whatsapp:'+254 700 123 456',currency:'ETB',location:'Addis Ababa',hours:'9–17',blocks:[{title:'Coffee',body:'Fresh',price:'80'}]});
+ assert.ok(html.includes('lang="ar" dir="rtl"'));
+ assert.ok(html.includes('href="tel:+251912345678"'));
+ assert.ok(html.includes('href="https://wa.me/254700123456"'));
+ assert.ok(html.includes('80 ETB'));
+ assert.ok(html.includes('Addis Ababa'));
+ assert.ok(html.includes('اتصل'));
+ assert.ok(!html.includes('<script'));
+});
+test('reject malformed messaging destinations and escape unsafe price fields',()=>{
+ const html=createPage({language:'__proto__',phone:'javascript:alert(1)',whatsapp:'+251<script>456789',currency:'<img src=x>',blocks:[{title:'x',body:'y',price:'<script>'}]});
+ assert.ok(!html.includes('href="tel:'));
+ assert.ok(!html.includes('wa.me'));
+ assert.ok(!html.includes('<script>'));
+ assert.ok(!html.includes('<img src=x>'));
+ assert.ok(html.includes('&lt;script&gt; &lt;img src=x&gt;'));
+});
