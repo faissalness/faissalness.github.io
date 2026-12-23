@@ -110,7 +110,7 @@ export async function museumRoute(req,e,user){
  const pub=path.match(/^\/museum\/image\/([0-9a-f-]{36})$/);
  if(pub&&req.method==='GET'){const r=await byId(db,pub[1]);if(!r||r.status!=='displaying'||r.ends_at<=now())throw err(404,'Image unavailable');return media(r)}
  if(path==='/museum/exhibits'&&req.method==='GET'){
-  const q=await db.prepare('SELECT id,caption,created_at,credit,source_url,license_url FROM museum_exhibits ORDER BY created_at DESC LIMIT 20').all();
+  const q=await db.prepare('SELECT id,caption,created_at,credit,source_url,license_url FROM museum_exhibits ORDER BY created_at DESC LIMIT 40').all();
   const stored=(q.results||[]).map(r=>({id:r.id,caption:r.caption,createdAt:r.created_at,credit:r.credit||null,sourceUrl:r.source_url||null,licenseUrl:r.license_url||null,imageUrl:'/museum/exhibit-image/'+r.id,seed:gallerySeed.some(s=>s.id===r.id),overridden:true}));
   const ids=new Set(stored.map(x=>x.id));return json({exhibits:[...gallerySeed.filter(s=>!ids.has(s.id)).map(({sha256,...s})=>s),...stored]});
  }
@@ -143,12 +143,12 @@ export async function museumRoute(req,e,user){
   if(path==='/museum/owner/exhibit-replace'){
     if(!uuid(d.exhibitId))throw err(400,'Valid exhibit required');
     const original=gallerySeed.find(s=>s.id===d.exhibitId);
-    const result=original?await db.prepare("INSERT INTO museum_exhibits(id,caption,mime_type,image_base64,created_at,credit) SELECT ?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM museum_exhibits)<20 OR EXISTS(SELECT 1 FROM museum_exhibits WHERE id=?) ON CONFLICT(id) DO UPDATE SET caption=excluded.caption,mime_type=excluded.mime_type,image_base64=excluded.image_base64,credit=excluded.credit,source_url=NULL,license_url=NULL").bind(d.exhibitId,d.caption.trim(),d.mimeType,d.imageBase64,original.createdAt,credit,d.exhibitId).run():await db.prepare('UPDATE museum_exhibits SET caption=?,mime_type=?,image_base64=?,credit=?,source_url=NULL,license_url=NULL WHERE id=?').bind(d.caption.trim(),d.mimeType,d.imageBase64,credit,d.exhibitId).run();
+    const result=original?await db.prepare("INSERT INTO museum_exhibits(id,caption,mime_type,image_base64,created_at,credit) SELECT ?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM museum_exhibits)<40 OR EXISTS(SELECT 1 FROM museum_exhibits WHERE id=?) ON CONFLICT(id) DO UPDATE SET caption=excluded.caption,mime_type=excluded.mime_type,image_base64=excluded.image_base64,credit=excluded.credit,source_url=NULL,license_url=NULL").bind(d.exhibitId,d.caption.trim(),d.mimeType,d.imageBase64,original.createdAt,credit,d.exhibitId).run():await db.prepare('UPDATE museum_exhibits SET caption=?,mime_type=?,image_base64=?,credit=?,source_url=NULL,license_url=NULL WHERE id=?').bind(d.caption.trim(),d.mimeType,d.imageBase64,credit,d.exhibitId).run();
     if(!result.meta.changes)throw err(original?409:404,original?'Main exhibit limit reached':'Exhibit not found');
     return json({id:d.exhibitId,caption:d.caption.trim(),credit,imageUrl:'/museum/exhibit-image/'+d.exhibitId});
   }
 
-  const id=crypto.randomUUID(),r=await db.prepare('INSERT INTO museum_exhibits(id,caption,mime_type,image_base64,created_at,credit) SELECT ?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM museum_exhibits)<20').bind(id,d.caption.trim(),d.mimeType,d.imageBase64,t,credit).run();
+  const id=crypto.randomUUID(),r=await db.prepare('INSERT INTO museum_exhibits(id,caption,mime_type,image_base64,created_at,credit) SELECT ?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM museum_exhibits)<40').bind(id,d.caption.trim(),d.mimeType,d.imageBase64,t,credit).run();
   if(!r.meta.changes)throw err(409,'Main exhibit limit reached; remove an exhibit first');
   return json({id,caption:d.caption.trim(),imageUrl:'/museum/exhibit-image/'+id},201);
  }
