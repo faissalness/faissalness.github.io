@@ -1,0 +1,27 @@
+/* FJ private planning: no funds, network requests or transfer initiation. */
+const CURRENCIES = ['ETB','ERN','SEK','USD','EUR'];
+export function buildPlan({members,amount,currency,start,frequency}) {
+  const people=String(members).split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  if(people.length<2||people.length>30||people.some(x=>x.length>40)||new Set(people.map(x=>x.toLowerCase())).size!==people.length) throw Error('Enter 2–30 unique pseudonyms of up to 40 characters.');
+  const contribution=Number(amount); if(!Number.isSafeInteger(contribution)||contribution<1||contribution>1000000) throw Error('Contribution must be a whole amount from 1 to 1,000,000.');
+  if(!CURRENCIES.includes(currency)||!['daily','weekly','monthly'].includes(frequency)) throw Error('Select a supported currency and frequency.');
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(start)) throw Error('Choose a valid date.');
+  const first=new Date(start+'T12:00:00Z'); if(!Number.isFinite(first.getTime())||first.toISOString().slice(0,10)!==start) throw Error('Choose a valid date.');
+  const dates=people.map((recipient,i)=>{const d=new Date(first);if(frequency==='monthly'){const day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+i);const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(day,last));}else d.setUTCDate(d.getUTCDate()+i*(frequency==='daily'?1:7));if(d.getUTCFullYear()>9999)throw Error('Choose an earlier start date.');return{round:i+1,date:d.toISOString().slice(0,10),recipient,pool:people.length*contribution,payers:people.filter(x=>x!==recipient)};});
+  return {people,amount:contribution,currency,start,frequency,rounds:dates};
+}
+const key='fj-local-equb-plan-v1';
+const csvCell=v=>'"'+(/^[=+\-@\t\r]/.test(String(v))?"'":"")+String(v).replaceAll('"','""')+'"';
+export function makeCsv(plan,checks={}){return [['round','date','recipient','currency','pool','payer','locally confirmed'],...plan.rounds.flatMap(r=>r.payers.map(p=>[r.round,r.date,r.recipient,plan.currency,r.pool,p,checks[r.round]?.includes(p)?'yes':'no']))].map(row=>row.map(csvCell).join(',')).join('\r\n');}
+if(typeof document!=='undefined'){
+  const $=s=>document.querySelector(s),form=$('#planner-form'),status=$('#planner-status');
+  let plan=null, checks={};
+  const e=(tag,txt)=>{const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;return n;};
+  function save(){try{localStorage.setItem(key,JSON.stringify({plan,checks}));}catch{status.textContent='Plan is available in this tab only; browser storage is unavailable.';}}
+  function render(){ $('#planner-output').hidden=false; const metrics=$('#planner-metrics');metrics.replaceChildren(...[plan.people.length+' rounds',plan.amount.toLocaleString()+' '+plan.currency+' per member',plan.rounds[0].pool.toLocaleString()+' '+plan.currency+' per round'].map(x=>e('span',x)));const list=$('#planner-list');list.replaceChildren();for(const r of plan.rounds){const tr=e('tr');for(const v of [r.round,r.date,r.recipient,r.pool.toLocaleString()+' '+plan.currency])tr.append(e('td',v));const td=e('td'),details=e('details'),summary=e('summary'); const update=()=>summary.textContent=(checks[r.round]?.length||0)+' / '+r.payers.length+' noted';update();details.append(summary);for(const p of r.payers){const label=e('label'),check=e('input');check.type='checkbox';check.checked=checks[r.round]?.includes(p)||false;check.addEventListener('change',()=>{checks[r.round]=[...new Set((checks[r.round]||[]).filter(x=>x!==p).concat(check.checked?[p]:[]))];update();save();});label.append(check,e('span',p));details.append(label);}td.append(details);tr.append(td);list.append(tr);}}
+  form.addEventListener('submit',ev=>{ev.preventDefault();try{const next=buildPlan(Object.fromEntries(new FormData(form)));if(plan&&JSON.stringify(plan)!==JSON.stringify(next)&&Object.values(checks).some(v=>v.length)&&!confirm('Replace your current local plan and recorded notes?'))return;if(JSON.stringify(plan)!==JSON.stringify(next))checks={};plan=next;render();status.textContent='Rotation calculated. Confirmations remain private to this browser.';save();}catch(err){status.textContent=err.message;}});
+  $('#planner-export').addEventListener('click',()=>{if(!plan)return;const u=URL.createObjectURL(new Blob([makeCsv(plan,checks)],{type:'text/csv;charset=utf-8'}));const a=e('a');a.href=u;a.download='fj-equb-plan.csv';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);});
+  $('#planner-clear').addEventListener('click',()=>{if(!confirm('Clear this local plan?'))return;plan=null;checks={};let cleared=true;try{localStorage.removeItem(key);}catch{cleared=false;}$('#planner-list').replaceChildren();$('#planner-metrics').replaceChildren();$('#planner-output').hidden=true;form.reset();form.start.value=new Date().toISOString().slice(0,10);status.textContent=cleared?'Local plan cleared.':'Browser storage could not be cleared. Remove this site’s data in browser settings.';});
+  form.start.value=new Date().toISOString().slice(0,10);
+  try{const saved=JSON.parse(localStorage.getItem(key));if(saved?.plan){const p=saved.plan;plan=buildPlan({...p,members:p.people.join('\n')});checks=Object.fromEntries(plan.rounds.map(r=>[r.round,r.payers.filter(x=>Array.isArray(saved.checks?.[r.round])&&saved.checks[r.round].includes(x))]));for(const [k,v] of Object.entries({members:p.people.join('\n'),amount:p.amount,currency:p.currency,start:p.start,frequency:p.frequency}))form.elements.namedItem(k).value=v;render();}}catch{}
+}

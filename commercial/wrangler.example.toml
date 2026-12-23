@@ -1,0 +1,17 @@
+# Copy to wrangler.toml only after a separate commerce-host review.
+name = "fj-commerce"
+main = "worker.mjs"
+compatibility_date = "2024-09-23"
+workers_dev = false
+
+[vars]
+CHECKOUT_ENABLED = "false"
+MERCHANT_REVIEWED = "false"
+COMMERCE_ORIGIN = ""
+STRIPE_ACCOUNT_ID = ""
+
+[[d1_databases]]
+binding = "COMMERCE_DB"
+database_name = "fj-merchant-orders"
+database_id = "REPLACE_WITH_SEPARATE_D1_ID"
+migrations_dir = "migrations"

@@ -28,3 +28,10 @@
   .equb-groups,.equb-form{grid-template-columns:1fr}
   .equb-toolbar{align-items:flex-start}
 }
+
+#equb-planner{border-radius:16px;margin:24px 0 36px}#equb-planner h2{font-size:clamp(1.7rem,5vw,2.4rem);margin:8px 0}#equb-planner p{color:#bac1c8;line-height:1.5}#equb-planner label{margin-bottom:10px}.planner-table-wrap{overflow-x:auto;margin:18px 0}.planner-table{width:100%;border-collapse:collapse}.planner-table th,.planner-table td{text-align:left;padding:10px;border-bottom:1px solid #34373d;font-size:13px}.planner-table th{color:#cbff59}.planner-table details{min-width:220px}.planner-table details label{display:flex;align-items:center;gap:7px}.planner-table input{accent-color:#cbff59}.planner-table summary{cursor:pointer;color:#d5ff9b}#planner-status{min-height:20px}
+
+.equb-form :is(label,div,input,textarea,select),.equb-card {min-width:0}
+.equb-card,.planner-table td{overflow-wrap:anywhere}
+.equb-body .site-nav{overflow-x:auto;white-space:nowrap;max-width:85vw;padding-block:12px}
+@media(max-width:760px){.equb-groups,.equb-form{grid-template-columns:minmax(0,1fr)}.equb-panel{padding:14px}.equb-toolbar{flex-wrap:wrap}}

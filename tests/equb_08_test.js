@@ -23,3 +23,93 @@ assert.doesNotMatch(migration, /escrow|custody|bank_credentials/i);
 assert.doesNotMatch(backend, /Math\.random/);
 
 console.log("=== EQUB 08 GROUP AND ROTATION SUITE: 12 / 12 PASSED ===");
+
+// Exercise the actual SQL and request handlers, not just source patterns.
+async function integration() {
+  const { DatabaseSync } = require("node:sqlite");
+  const db = new DatabaseSync(":memory:");
+  db.exec(migration);
+  const env = { DB: {
+    prepare(sql) {
+      let args = [];
+      return {
+        bind(...values) { args = values; return this; },
+        async first() { return db.prepare(sql).get(...args); },
+        async all() { return { results: db.prepare(sql).all(...args) }; },
+        async run() { return { meta: db.prepare(sql).run(...args) }; }
+      };
+    },
+    async batch(statements) {
+      db.exec("BEGIN");
+      try { const results = []; for (const statement of statements) results.push(await statement.run()); db.exec("COMMIT"); return results; }
+      catch (error) { db.exec("ROLLBACK"); throw error; }
+    }
+  }};
+  const { handleEqubRequest } = await import("data:text/javascript;base64," + Buffer.from(backend).toString("base64"));
+  let checks = 0;
+  async function req(uid, route, method = "GET", data, expected = 200) {
+    const url = new URL("https://example.test/api/equb" + route);
+    const request = new Request(url, { method, ...(data === undefined ? {} : {body:JSON.stringify(data), headers:{"content-type":"application/json"}}) });
+    const result = await handleEqubRequest(request, env, url, {}, {
+      readIdentity: async () => uid ? {sub:uid,email_verified:true} : null,
+      accountIsActive: async id => id !== "inactive"
+    });
+    const body = await result.json();
+    assert.equal(result.status, expected, JSON.stringify(body));
+    checks++;
+    return body;
+  }
+  await req(null, "/groups", "GET", undefined, 401);
+  await req("inactive", "/groups", "GET", undefined, 403);
+  const a = "alice", b = "bob", c = "carol", d = "david";
+  const created = await req(a, "/groups", "POST", {name:"Circle", contribution:500, schedule:"monthly", maxMembers:2, pseudonym:"A", password:"room", rules:"Private rules"}, 201);
+  const route = "/groups/" + created.group.id;
+  await req(a, "/groups", "POST", null, 400);
+  await req(a, "/groups", "POST", {name:"x".repeat(33000)}, 400);
+  assert.equal((await req(a,"/groups")).groups[0].members[0].uid, a);
+  assert.deepEqual((await req(c,"/groups")).groups[0].members, []);
+  const hidden = (await req(c, route)).group;
+  assert.equal(hidden.adminUid, null); assert.equal(hidden.rules, ""); assert.deepEqual(hidden.members, []);
+  assert.equal(hidden.approvedCount, 1); assert.equal(hidden.realMoneyEnabled,false);
+  await req(b, route+"/join", "POST", {password:"wrong"},403);
+  const pending = (await req(b,route+"/join","POST",{password:"room",pseudonym:"B"})).group;
+  assert.deepEqual(pending.members.map(m=>m.uid),[b]); assert.deepEqual(pending.payoutOrder,[]);
+  await req(c,route+"/join","POST",{password:"room",pseudonym:"C"});
+  await req(c,route+"/members/"+b+"/approve","POST",undefined,403);
+  await req(a,route+"/members/"+c+"/transfer","POST",undefined,409);
+  await req(a,route+"/members/missing/transfer","POST",undefined,404);
+  await req(a,route+"/members/"+a+"/remove","POST",undefined,409);
+  await req(a,route+"/members/"+b+"/approve","POST");
+  await req(a,route+"/members/"+c+"/approve","POST",undefined,409);
+  await req(d,route+"/join","POST",{password:"room"},409);
+  await req(b,route+"/ledger","POST",{cycle:1,round:1,evidence:"external"},409);
+  await req(a,route+"/members/"+b+"/transfer","POST");
+  await req(a,route+"/lock","POST",undefined,403);
+  const locked = (await req(b,route+"/lock","POST")).group;
+  assert.equal(locked.payoutOrder.length,2);
+  await req(b,route+"/lock","POST",undefined,409);
+  assert.deepEqual((await req(b,route)).group.payoutOrder,locked.payoutOrder);
+  assert.deepEqual((await req(c,route)).group.payoutOrder,[]);
+  await req(c,route+"/ledger","GET",undefined,403);
+  await req(c,route+"/posts","GET",undefined,403);
+  await req(b,route+"/members/"+c+"/approve","POST",undefined,409);
+  const recipient = locked.payoutOrder[0]; const payer = locked.payoutOrder[1];
+  await req(payer,route+"/ledger","POST",{cycle:2,round:1,evidence:"external"},400);
+  await req(payer,route+"/ledger","POST",{cycle:1,round:9,evidence:"external"},400);
+  await req(recipient,route+"/ledger","POST",{cycle:1,round:1,evidence:"external"},400);
+  await req(payer,route+"/ledger","POST",{cycle:1,round:1,evidence:"external",recipientUid:c},400);
+  await req(payer,route+"/ledger","POST",{cycle:1,round:1,evidence:"external reference",recipientPseudonym:"forged"},201);
+  await req(payer,route+"/ledger","POST",{cycle:1,round:1,evidence:"replacement"},409);
+  const entries = (await req(recipient,route+"/ledger")).ledger;
+  assert.equal(entries.length,1); assert.equal(entries[0].recipient_uid,recipient); assert.equal(entries[0].recipient_pseudonym,recipient===a?"A":"B");
+  assert.equal(entries[0].amount,500); assert.equal(entries[0].evidence,"external reference");
+  const ack = route+"/ledger/"+entries[0].id+"/acknowledge";
+  await req(payer,ack,"POST",undefined,403); await req(c,ack,"POST",undefined,403);
+  await req(recipient,ack,"POST"); await req(recipient,ack,"POST",undefined,409);
+  assert.equal((await req(payer,route+"/ledger")).ledger[0].status,"confirmed");
+  await req(payer,route+"/posts","POST",{body:"Hello"},201);
+  assert.equal((await req(recipient,route+"/posts")).posts[0].body,"Hello");
+  db.close();
+  console.log("=== EQUB 08 SQL REQUEST REGRESSIONS: " + checks + " PASSED ===");
+}
+integration().catch(error => { console.error(error); process.exitCode = 1; });

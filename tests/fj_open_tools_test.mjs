@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {buildPlan,makeCsv} from '../equb-planner.mjs';
+import {findGuide} from '../guide/guide.mjs';
+const plan=buildPlan({members:'A\nB\nC',amount:1000,currency:'ETB',start:'2027-01-31',frequency:'monthly'});
+assert.deepEqual(plan.rounds.map(r=>r.date),['2027-01-31','2027-02-28','2027-03-31']);
+assert.equal(plan.rounds[0].pool,3000);
+assert.deepEqual(plan.rounds[0].payers,['B','C']);
+assert.throws(()=>buildPlan({members:'A\na',amount:2,currency:'ETB',start:'2027-01-31',frequency:'weekly'}));
+assert.throws(()=>buildPlan({members:'A\nB',amount:2,currency:'ETB',start:'2027-02-31',frequency:'weekly'}));
+assert.throws(()=>buildPlan({members:'A\nB',amount:-1,currency:'ETB',start:'2027-01-31',frequency:'weekly'}));
+assert.match(makeCsv(plan,{1:['B']}),/"B","yes"/);
+const formula=buildPlan({members:'=A\nB',amount:1,currency:'ETB',start:'2027-01-31',frequency:'daily'});
+assert.match(makeCsv(formula),/"'=A"/);
+assert.equal(findGuide('convert image pdf')[0].item[1],'Toolbox');
+assert.equal(findGuide('create website')[0].item[1],'Studio');
+assert.equal(findGuide('equb contribution')[0].item[1],'Equb');
+assert.equal(findGuide('unrelated nonsense').length,0);
+console.log('FJ open tools tests: 12 passed');

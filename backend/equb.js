@@ -19,7 +19,7 @@ async function passwordDigest(password) {
 }
 
 function json(body, status, headers) {
-  return new Response(JSON.stringify(body), { status, headers: { ...headers, "Content-Type": "application/json" } });
+  return new Response(JSON.stringify(body), { status, headers: { ...headers, "Content-Type": "application/json", "Cache-Control":"private, no-store" } });
 }
 
 async function secureAccess(request, env, helpers) {
@@ -30,27 +30,52 @@ async function secureAccess(request, env, helpers) {
   return { identity };
 }
 
-async function serialGroup(env, row) {
-  const members = await env.DB.prepare(
+async function readObject(request) {
+  const reader = request.body?.getReader();
+  if (!reader) throw Error("Missing JSON");
+  const decoder = new TextDecoder("utf-8", {fatal:true});
+  let text = "", bytes = 0;
+  while (true) {
+    const {value, done} = await reader.read();
+    if (done) break;
+    bytes += value.byteLength;
+    if (bytes > 32768) { await reader.cancel(); throw Error("Request too large"); }
+    text += decoder.decode(value, {stream:true});
+  }
+  const body = JSON.parse(text + decoder.decode());
+  if (!body || typeof body !== "object" || Array.isArray(body)) throw Error("Expected an object");
+  return body;
+}
+
+async function serialGroup(env, row, viewerUid, roster) {
+  const members = roster || await env.DB.prepare(
     "SELECT uid, pseudonym, role, status, joined_at AS joinedAt FROM equb_members WHERE group_id = ? ORDER BY joined_at ASC"
   ).bind(row.id).all();
+  const allMembers = members.results || [];
+  const viewer = allMembers.find(m => m.uid === viewerUid);
+  const approved = viewer?.status === "approved";
+  const visibleMembers = approved
+    ? allMembers.filter(m => m.status === "approved" || viewerUid === row.admin_uid)
+    : allMembers.filter(m => m.uid === viewerUid);
   return {
     id: row.id,
     name: row.name,
-    creatorUid: row.creator_uid,
-    adminUid: row.admin_uid,
+    creatorUid: approved ? row.creator_uid : null,
+    adminUid: approved ? row.admin_uid : null,
     contribution: Number(row.contribution),
     schedule: row.schedule,
     maxMembers: Number(row.max_members),
-    rules: row.rules,
+    rules: approved ? row.rules : '',
     status: row.status,
     cycle: Number(row.cycle),
-    payoutOrder: JSON.parse(row.payout_order || "[]"),
+    payoutOrder: approved ? JSON.parse(row.payout_order || "[]") : [],
     payoutLocked: Boolean(row.payout_locked),
     passwordProtected: Boolean(row.password_hash),
     createdAt: Number(row.created_at),
     updatedAt: Number(row.updated_at),
-    members: (members.results || []).map(m => ({
+    approvedCount: allMembers.filter(m => m.status === 'approved').length,
+    realMoneyEnabled: false,
+    members: visibleMembers.map(m => ({
       uid: m.uid,
       pseudonym: m.pseudonym,
       role: m.role,
@@ -72,13 +97,21 @@ export async function handleEqubRequest(request, env, url, corsHeaders, helpers)
       "SELECT * FROM equb_groups WHERE status != 'cancelled' ORDER BY created_at DESC LIMIT 100"
     ).all();
     const groups = [];
-    for (const row of rows.results || []) groups.push(await serialGroup(env, row));
+    const ids = (rows.results || []).map(row => row.id);
+    const byGroup = new Map(ids.map(id => [id, {results:[]}]));
+    if (ids.length) {
+      const members = await env.DB.prepare(
+        "SELECT group_id, uid, pseudonym, role, status, joined_at AS joinedAt FROM equb_members WHERE group_id IN (SELECT value FROM json_each(?)) ORDER BY joined_at ASC"
+      ).bind(JSON.stringify(ids)).all();
+      for (const member of members.results || []) byGroup.get(member.group_id).results.push(member);
+    }
+    for (const row of rows.results || []) groups.push(await serialGroup(env, row, identity.sub, byGroup.get(row.id)));
     return json({ groups }, 200, corsHeaders);
   }
 
   if (path === "/api/equb/groups" && method === "POST") {
     let body;
-    try { body = await request.json(); } catch (_) { return json({ error: "Invalid JSON" }, 400, corsHeaders); }
+    try { body = await readObject(request); } catch (_) { return json({ error: "Invalid JSON" }, 400, corsHeaders); }
     const name = cleanText(body.name, 80);
     const contribution = Number(body.contribution);
     const schedule = cleanText(body.schedule, 10).toLowerCase();
@@ -94,15 +127,17 @@ export async function handleEqubRequest(request, env, url, corsHeaders, helpers)
     const now = Date.now();
     const id = randomId();
     const passwordHash = password ? await passwordDigest(password) : null;
-    await env.DB.prepare(`INSERT INTO equb_groups
+    await env.DB.batch([
+      env.DB.prepare(`INSERT INTO equb_groups
       (id,name,creator_uid,admin_uid,contribution,schedule,max_members,password_hash,rules,status,cycle,payout_order,payout_locked,created_at,updated_at)
       VALUES (?,?,?,?,?,?,?,?,?,'open',1,'[]',0,?,?)`)
-      .bind(id, name, identity.sub, identity.sub, contribution, schedule, maxMembers, passwordHash, rules, now, now).run();
-    await env.DB.prepare(`INSERT INTO equb_members
+      .bind(id, name, identity.sub, identity.sub, contribution, schedule, maxMembers, passwordHash, rules, now, now),
+      env.DB.prepare(`INSERT INTO equb_members
       (group_id,uid,pseudonym,role,status,joined_at) VALUES (?,?,?,?,?,?)`)
-      .bind(id, identity.sub, pseudonym, "admin", "approved", now).run();
+      .bind(id, identity.sub, pseudonym, "admin", "approved", now)
+    ]);
     const row = await env.DB.prepare("SELECT * FROM equb_groups WHERE id = ?").bind(id).first();
-    return json({ group: await serialGroup(env, row) }, 201, corsHeaders);
+    return json({ group: await serialGroup(env, row, identity.sub) }, 201, corsHeaders);
   }
 
   const groupMatch = /^\/api\/equb\/groups\/([0-9a-f]{32})$/.exec(path);
@@ -110,7 +145,7 @@ export async function handleEqubRequest(request, env, url, corsHeaders, helpers)
     const id = groupMatch[1];
     const row = await env.DB.prepare("SELECT * FROM equb_groups WHERE id = ?").bind(id).first();
     if (!row) return json({ error: "Group not found" }, 404, corsHeaders);
-    if (method === "GET") return json({ group: await serialGroup(env, row) }, 200, corsHeaders);
+    if (method === "GET") return json({ group: await serialGroup(env, row, identity.sub) }, 200, corsHeaders);
   }
 
   const joinMatch = /^\/api\/equb\/groups\/([0-9a-f]{32})\/join$/.exec(path);
@@ -120,7 +155,7 @@ export async function handleEqubRequest(request, env, url, corsHeaders, helpers)
     if (!row) return json({ error: "Group not found" }, 404, corsHeaders);
     if (row.status !== "open") return json({ error: "Group is locked" }, 409, corsHeaders);
     let body;
-    try { body = await request.json(); } catch (_) { return json({ error: "Invalid JSON" }, 400, corsHeaders); }
+    try { body = await readObject(request); } catch (_) { return json({ error: "Invalid JSON" }, 400, corsHeaders); }
     if (row.password_hash) {
       if (await passwordDigest(cleanText(body.password, 128)) !== row.password_hash) return json({ error: "Incorrect room password" }, 403, corsHeaders);
     }
@@ -129,10 +164,13 @@ export async function handleEqubRequest(request, env, url, corsHeaders, helpers)
     if (existing) return json({ error: "Already a participant" }, 409, corsHeaders);
     const count = await env.DB.prepare("SELECT COUNT(*) AS count FROM equb_members WHERE group_id = ? AND status = 'approved'").bind(id).first();
     if (Number(count.count) >= Number(row.max_members)) return json({ error: "Group is full" }, 409, corsHeaders);
-    await env.DB.prepare("INSERT INTO equb_members (group_id,uid,pseudonym,role,status,joined_at) VALUES (?,?,?,?,?,?)")
-      .bind(id, identity.sub, pseudonym, "member", "pending", Date.now()).run();
+    const joined = await env.DB.prepare(`INSERT OR IGNORE INTO equb_members (group_id,uid,pseudonym,role,status,joined_at)
+      SELECT ?,?,?,?, ?,? FROM equb_groups WHERE id = ? AND status = 'open' AND payout_locked = 0
+      AND (SELECT COUNT(*) FROM equb_members WHERE group_id = ? AND status = 'approved') < max_members`)
+      .bind(id, identity.sub, pseudonym, "member", "pending", Date.now(), id, id).run();
+    if (!joined.meta.changes) return json({ error: "Group is locked, full, or already joined" }, 409, corsHeaders);
     const updated = await env.DB.prepare("SELECT * FROM equb_groups WHERE id = ?").bind(id).first();
-    return json({ group: await serialGroup(env, updated) }, 200, corsHeaders);
+    return json({ group: await serialGroup(env, updated, identity.sub) }, 200, corsHeaders);
   }
 
   const memberAction = /^\/api\/equb\/groups\/([0-9a-f]{32})\/members\/([A-Za-z0-9_-]+)\/(approve|remove|transfer)$/.exec(path);
@@ -142,17 +180,33 @@ export async function handleEqubRequest(request, env, url, corsHeaders, helpers)
     if (!row) return json({ error: "Group not found" }, 404, corsHeaders);
     if (row.admin_uid !== identity.sub) return json({ error: "Administrator access denied" }, 403, corsHeaders);
     if (row.payout_locked) return json({ error: "Member changes are locked for this cycle" }, 409, corsHeaders);
+    const target = await env.DB.prepare("SELECT uid, status FROM equb_members WHERE group_id = ? AND uid = ?").bind(id, uid).first();
+    if (!target) return json({ error: "Member not found" }, 404, corsHeaders);
     if (action === "approve") {
-      await env.DB.prepare("UPDATE equb_members SET status = 'approved' WHERE group_id = ? AND uid = ?").bind(id, uid).run();
+      const result = await env.DB.prepare(`UPDATE equb_members SET status = 'approved' WHERE group_id = ? AND uid = ? AND status = 'pending'
+        AND EXISTS (SELECT 1 FROM equb_groups g WHERE g.id = ? AND g.admin_uid = ? AND g.payout_locked = 0 AND g.status = 'open'
+          AND (SELECT COUNT(*) FROM equb_members WHERE group_id = g.id AND status = 'approved') < g.max_members)`)
+        .bind(id, uid, id, identity.sub).run();
+      if (!result.meta.changes) return json({ error: "Membership already approved, group full, or group locked" }, 409, corsHeaders);
     } else if (action === "remove") {
-      await env.DB.prepare("DELETE FROM equb_members WHERE group_id = ? AND uid = ?").bind(id, uid).run();
+      if (uid === identity.sub) return json({ error: "Transfer administration before leaving" }, 409, corsHeaders);
+      const result = await env.DB.prepare(`DELETE FROM equb_members WHERE group_id = ? AND uid = ?
+        AND EXISTS (SELECT 1 FROM equb_groups WHERE id = ? AND admin_uid = ? AND payout_locked = 0 AND status = 'open')`)
+        .bind(id, uid, id, identity.sub).run();
+      if (!result.meta.changes) return json({ error: "Membership changed or group locked" }, 409, corsHeaders);
     } else {
-      await env.DB.prepare("UPDATE equb_members SET role = 'member' WHERE group_id = ?").bind(id).run();
-      await env.DB.prepare("UPDATE equb_members SET role = 'admin' WHERE group_id = ? AND uid = ?").bind(id, uid).run();
-      await env.DB.prepare("UPDATE equb_groups SET admin_uid = ?, updated_at = ? WHERE id = ?").bind(uid, Date.now(), id).run();
+      if (target.status !== 'approved') return json({ error: "Administrator must be an approved member" }, 409, corsHeaders);
+      if (uid === identity.sub) return json({ error: "Already administrator" }, 409, corsHeaders);
+      const results = await env.DB.batch([
+        env.DB.prepare(`UPDATE equb_groups SET admin_uid = ?, updated_at = ? WHERE id = ? AND admin_uid = ? AND payout_locked = 0 AND status = 'open'
+          AND EXISTS (SELECT 1 FROM equb_members WHERE group_id = ? AND uid = ? AND status = 'approved')`).bind(uid, Date.now(), id, identity.sub, id, uid),
+        env.DB.prepare(`UPDATE equb_members SET role = CASE WHEN uid = ? THEN 'admin' ELSE 'member' END WHERE group_id = ?
+          AND EXISTS (SELECT 1 FROM equb_groups WHERE id = ? AND admin_uid = ?)`).bind(uid, id, id, uid)
+      ]);
+      if (!results[0].meta.changes) return json({ error: "Administration changed or group locked" }, 409, corsHeaders);
     }
     const updated = await env.DB.prepare("SELECT * FROM equb_groups WHERE id = ?").bind(id).first();
-    return json({ group: await serialGroup(env, updated) }, 200, corsHeaders);
+    return json({ group: await serialGroup(env, updated, identity.sub) }, 200, corsHeaders);
   }
 
   const lockMatch = /^\/api\/equb\/groups\/([0-9a-f]{32})\/lock$/.exec(path);
@@ -161,6 +215,7 @@ export async function handleEqubRequest(request, env, url, corsHeaders, helpers)
     const row = await env.DB.prepare("SELECT * FROM equb_groups WHERE id = ?").bind(id).first();
     if (!row) return json({ error: "Group not found" }, 404, corsHeaders);
     if (row.admin_uid !== identity.sub) return json({ error: "Administrator access denied" }, 403, corsHeaders);
+    if (row.payout_locked || row.status !== "open") return json({ error: "Rotation is already locked or group is closed" }, 409, corsHeaders);
     const members = await env.DB.prepare("SELECT uid, pseudonym FROM equb_members WHERE group_id = ? AND status = 'approved'").bind(id).all();
     const order = (members.results || []).map(m => m.uid);
     if (order.length < 2) return json({ error: "At least two approved members are required" }, 400, corsHeaders);
@@ -174,10 +229,14 @@ export async function handleEqubRequest(request, env, url, corsHeaders, helpers)
       } while (j === undefined);
       [order[i], order[j]] = [order[j], order[i]];
     }
-    await env.DB.prepare("UPDATE equb_groups SET payout_order = ?, payout_locked = 1, status = 'locked', updated_at = ? WHERE id = ?")
-      .bind(JSON.stringify(order), Date.now(), id).run();
+    const locked = await env.DB.prepare(`UPDATE equb_groups SET payout_order = ?, payout_locked = 1, status = 'locked', updated_at = ?
+      WHERE id = ? AND admin_uid = ? AND status = 'open' AND payout_locked = 0
+      AND (SELECT COUNT(*) FROM equb_members WHERE group_id = ? AND status = 'approved') = ?
+      AND NOT EXISTS (SELECT 1 FROM equb_members WHERE group_id = ? AND status = 'approved' AND uid NOT IN (SELECT value FROM json_each(?)))`)
+      .bind(JSON.stringify(order), Date.now(), id, identity.sub, id, order.length, id, JSON.stringify(order)).run();
+    if (!locked.meta.changes) return json({ error: "Group membership or rotation changed; reload before continuing" }, 409, corsHeaders);
     const updated = await env.DB.prepare("SELECT * FROM equb_groups WHERE id = ?").bind(id).first();
-    return json({ group: await serialGroup(env, updated), verification: "Cryptographically shuffled in the server runtime; no claim of administrator immunity." }, 200, corsHeaders);
+    return json({ group: await serialGroup(env, updated, identity.sub), verification: "Cryptographically shuffled in the server runtime; no claim of administrator immunity." }, 200, corsHeaders);
   }
 
   const ledgerMatch = /^\/api\/equb\/groups\/([0-9a-f]{32})\/ledger$/.exec(path);
@@ -194,17 +253,26 @@ export async function handleEqubRequest(request, env, url, corsHeaders, helpers)
     }
     if (method === "POST") {
       let body;
-      try { body = await request.json(); } catch (_) { return json({ error: "Invalid JSON" }, 400, corsHeaders); }
+      try { body = await readObject(request); } catch (_) { return json({ error: "Invalid JSON" }, 400, corsHeaders); }
       const cycle = Number(body.cycle);
       const round = Number(body.round);
       const evidence = cleanText(body.evidence, 2000, true);
-      if (!Number.isInteger(cycle) || cycle < 1 || !Number.isInteger(round) || round < 1) return json({ error: "Invalid cycle or round" }, 400, corsHeaders);
-      if (!evidence) return json({ error: "Payment evidence is required" }, 400, corsHeaders);
-      await env.DB.prepare(`INSERT OR REPLACE INTO equb_ledger
+      if (!row.payout_locked || row.status !== 'locked') return json({ error: "Lock the rotation first" }, 409, corsHeaders);
+      const order = JSON.parse(row.payout_order || "[]");
+      if (!Number.isInteger(cycle) || cycle !== Number(row.cycle) || !Number.isInteger(round) || round < 1 || round > order.length) return json({ error: "Invalid cycle or round" }, 400, corsHeaders);
+      const recipientUid = order[round - 1];
+      if (!order.includes(identity.sub) || recipientUid === identity.sub) return json({ error: "No self contribution records" }, 400, corsHeaders);
+      if (body.recipientUid !== undefined && body.recipientUid !== recipientUid) return json({ error: "Recipient does not match the locked rotation" }, 400, corsHeaders);
+      const recipient = await env.DB.prepare("SELECT pseudonym FROM equb_members WHERE group_id = ? AND uid = ? AND status = 'approved'").bind(id, recipientUid).first();
+      if (!recipient) return json({ error: "Recipient not found" }, 409, corsHeaders);
+      if (!evidence) return json({ error: "External contribution note is required" }, 400, corsHeaders);
+      // Records a participant's own report only; no payment is initiated or verified.
+      const inserted = await env.DB.prepare(`INSERT OR IGNORE INTO equb_ledger
         (id,group_id,cycle,round,payer_uid,payer_pseudonym,recipient_uid,recipient_pseudonym,amount,evidence,status,acknowledged_by,confirmed_at,created_at)
         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`)
-        .bind(randomId(), id, cycle, round, identity.sub, member.pseudonym, String(body.recipientUid || ""), String(body.recipientPseudonym || ""), Number(row.contribution), evidence, "submitted", null, null, Date.now()).run();
-      return json({ success: true }, 201, corsHeaders);
+        .bind(randomId(), id, cycle, round, identity.sub, member.pseudonym, recipientUid, recipient.pseudonym, Number(row.contribution), evidence, "submitted", null, null, Date.now()).run();
+      if (!inserted.meta.changes) return json({ error: "Contribution already recorded" }, 409, corsHeaders);
+      return json({ success: true, realMoneyEnabled: false }, 201, corsHeaders);
     }
   }
 
@@ -215,10 +283,14 @@ export async function handleEqubRequest(request, env, url, corsHeaders, helpers)
     if (!row) return json({ error: "Group not found" }, 404, corsHeaders);
     const entry = await env.DB.prepare("SELECT * FROM equb_ledger WHERE id = ? AND group_id = ?").bind(ledgerId, id).first();
     if (!entry) return json({ error: "Ledger entry not found" }, 404, corsHeaders);
-    if (entry.recipient_uid !== identity.sub && row.admin_uid !== identity.sub) return json({ error: "Recipient or administrator acknowledgement required" }, 403, corsHeaders);
-    await env.DB.prepare("UPDATE equb_ledger SET status = 'confirmed', acknowledged_by = ?, confirmed_at = ? WHERE id = ?")
-      .bind(identity.sub, Date.now(), ledgerId).run();
-    return json({ success: true }, 200, corsHeaders);
+    const member = await env.DB.prepare("SELECT pseudonym FROM equb_members WHERE group_id = ? AND uid = ? AND status = 'approved'").bind(id, identity.sub).first();
+    if (!member || entry.recipient_uid !== identity.sub || entry.payer_uid === identity.sub) return json({ error: "Approved recipient acknowledgement required" }, 403, corsHeaders);
+    const order = JSON.parse(row.payout_order || "[]");
+    if (!row.payout_locked || row.status !== 'locked' || Number(entry.cycle) !== Number(row.cycle) || order[Number(entry.round) - 1] !== identity.sub) return json({ error: "Entry does not match the locked rotation" }, 409, corsHeaders);
+    const result = await env.DB.prepare("UPDATE equb_ledger SET status = 'confirmed', acknowledged_by = ?, confirmed_at = ? WHERE id = ? AND group_id = ? AND status = 'submitted'")
+      .bind(identity.sub, Date.now(), ledgerId, id).run();
+    if (!result.meta.changes) return json({ error: "Entry already acknowledged or unavailable" }, 409, corsHeaders);
+    return json({ success: true, realMoneyEnabled: false }, 200, corsHeaders);
   }
 
   const postsMatch = /^\/api\/equb\/groups\/([0-9a-f]{32})\/posts$/.exec(path);
@@ -235,7 +307,7 @@ export async function handleEqubRequest(request, env, url, corsHeaders, helpers)
     }
     if (method === "POST") {
       let body;
-      try { body = await request.json(); } catch (_) { return json({ error: "Invalid JSON" }, 400, corsHeaders); }
+      try { body = await readObject(request); } catch (_) { return json({ error: "Invalid JSON" }, 400, corsHeaders); }
       const text = cleanText(body.body, 2000, true);
       if (!text) return json({ error: "Post text is required" }, 400, corsHeaders);
       const idPost = randomId();

@@ -36,7 +36,7 @@ jobs:
             index.html meet.html gods.html notes.html random.html qr.html pip.html coin-toss.html ground-zero.html \
             app.js private-page.js notes.js pip.js ground-zero.js coin-toss.js equb-08.js equb-08.css note-crypto.mjs random.js qr-client.js qr-tech.js qr-url.js destinations.js \
             jim-yass-06.js jim-yass-06.css jim-yass-06-audio.js jim-yass-06-entry.js jim-yass-06-entry.css \
-            firebase-config.js styles.css favicon.svg qr.png random-qr.png; do
+            firebase-config.js styles.css fj-hub.css equb-planner.mjs favicon.svg qr.png random-qr.png; do
             test -f "$file"
             cp -- "$file" dist/
           done
@@ -66,6 +66,13 @@ jobs:
           mkdir -p dist/equb-08
           cp -- equb-08/index.html dist/equb-08/index.html
           sed -i '/<head>/a\  <base href="/">' dist/equb-08/index.html
+          mkdir -p dist/guide
+          cp -- guide/index.html guide/guide.css guide/guide.mjs dist/guide/
+          mkdir -p dist/toolbox/vendor dist/studio
+          cp -- toolbox/index.html toolbox/toolbox.css toolbox/toolbox.js dist/toolbox/
+          cp -- toolbox/vendor/PDFJS-LICENSE.txt toolbox/vendor/pdf.min.mjs toolbox/vendor/pdf-render.min.mjs dist/toolbox/vendor/
+          python3 toolbox/unpack_pdf.py dist/toolbox/vendor
+          cp -- studio/index.html studio/studio.css studio/studio.js dist/studio/
           if find dist -type f \( -iname '*.map' -o -iname '*worker*' -o -iname '*serviceaccount*' \) | grep -q .; then
             echo "Unexpected backend or source-map file in public artifact" >&2
             exit 1

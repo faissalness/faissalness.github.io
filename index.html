@@ -7,11 +7,12 @@
   <meta name="theme-color" content="#020203">
 
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta name="description" content="FJ — a private corner of the internet.">
-  <title>FJ — private frequency</title>
+  <meta name="description" content="Free browser tools for building a website, converting images and PDFs, and planning an Equb circle.">
+  <title>FJ — open tools and private frequencies</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css?v=1797775296589">
   <link rel="stylesheet" href="jim-yass-06-entry.css?v=20261213-1">
+  <link rel="stylesheet" href="fj-hub.css">
 </head>
 <body class="site-body auth-pending">
   <header class="topbar">
@@ -32,6 +33,8 @@
   </header>
 
   <main>
+    <section class="fj-hub" aria-labelledby="hub-title"><p class="eyebrow">FJ / OPEN FREQUENCIES</p><h2 id="hub-title">What will you make today?</h2><p class="fj-hub-intro">Build a website, convert files or plan a savings circle. Your work stays in your browser. No sign-in needed.</p><div class="fj-hub-grid"><a href="/toolbox/"><span>10 / TOOLBOX</span><strong>Convert & create</strong><small>Work with files and images in your browser.</small><b aria-hidden="true">↗</b></a><a href="/studio/"><span>11 / STUDIO</span><strong>Build your own page</strong><small>Create and export a page to host yourself.</small><b aria-hidden="true">↗</b></a><a href="/equb-08/#equb-planner"><span>08 / EQUB</span><strong>Plan your savings circle</strong><small>Calculate a private rotation and track contributions.</small><b aria-hidden="true">↗</b></a><a href="/guide/"><span>12 / FJ GUIDE</span><strong>Find your frequency</strong><small>Find the right tool, learn or troubleshoot.</small><b aria-hidden="true">↗</b></a></div><a class="open-frequency-shortcut" href="#account-access">Access your FJ account ↓</a></section>
+    <div id="account-access"></div>
     <section class="human-gate" id="human-gate" aria-labelledby="human-title">
       <div class="gate-orbit" aria-hidden="true"><i></i><i></i><i></i></div>
       <p class="eyebrow">FJ / PRIVATE FREQUENCY</p>
@@ -42,7 +45,7 @@
         <div class="human-controls"><input id="human-answer" inputmode="numeric" autocomplete="off" required aria-describedby="human-status"><button type="submit">Verify & continue <span>↗</span></button></div>
         <p id="human-status" class="inline-status" role="status" aria-live="polite"></p>
       </form>
-      <p class="micro-note">A tiny, local check. No trackers. No external CAPTCHA.</p>
+      <p class="micro-note">A tiny, local check. No trackers. No external CAPTCHA.</p><a class="open-frequency-shortcut" href="#hub-title">Explore the open tools without signing in ↗</a>
     </section>
     <p id="public-user-count" class="public-user-count" aria-live="polite" hidden></p>
 
@@ -102,6 +105,7 @@
       <div id="requests-list" aria-live="polite"></div>
     </aside>
   <p id="site-feedback" class="site-feedback" role="status" aria-live="polite" hidden></p>
+
   </main>
   <div class="screen-flash" id="screen-flash" aria-hidden="true"></div>
   <script type="module" src="app.js?v=20261119-1"></script>
