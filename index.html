@@ -38,7 +38,7 @@
         <div class="fj-lead">
           <p class="fj-kicker"><i></i> FJ WORKSPACE</p>
           <h1 id="hub-title">What are you<br>working <em>on?</em></h1>
-          <p>Build a site, price a service or organize your circle. Start with a task and FJ Bot will find the right tool.</p>
+          <p>Build, create and organize. Ask FJ Bot for help.</p>
           <form id="fj-start" role="search">
             <span data-fj-icon="bot"></span>
             <input maxlength="240" aria-label="Ask FJ Bot" name="task" placeholder="Ask FJ Bot or find a tool" autocomplete="off">
@@ -61,17 +61,17 @@
       <div id="fj-pins" hidden><h2>Pinned tools</h2><div></div></div>
       <div class="fj-section-title"><h2>Workspaces</h2><button data-fj-open="menu">All products <span data-fj-icon="grid"></span></button></div>
       <div class="fj-hub-grid">
-        <a href="/services/"><span data-fj-icon="grid"></span><strong>Services</strong><small>Business, money, time, data and design tools</small></a>
-        <a href="/studio/"><span data-fj-icon="site"></span><strong>Studio editor</strong><small>Create a website from a brief or template, then download your project</small></a>
-        <a href="https://fj-studio-commerce.jimyass.workers.dev/"><span data-fj-icon="site"></span><strong>Publish a website</strong><small>Open the separate hosted Studio. First page free for a 30-day pilot if eligible.</small></a>
-        <a href="https://fj-studio-commerce.jimyass.workers.dev/custom-sites/"><span data-fj-icon="site"></span><strong>Custom website quote</strong><small>Request a private no-charge quote, indicative 750 SEK/page; domains quoted separately.</small></a>
-        <a href="/toolbox/"><span data-fj-icon="file"></span><strong>Toolbox</strong><small>Convert images, PDFs, icons and QR codes</small></a>
-        <a href="/equb-08/"><span data-fj-icon="circle"></span><strong>Equb</strong><small>Meet your group and follow the rotation</small></a>
-        <a href="/museum/"><span data-fj-icon="art"></span><strong>Museum MEME</strong><small>Explore internet culture and remix a poster</small></a>
-        <a href="/guide/"><span data-fj-icon="bot"></span><strong>FJ Bot</strong><small>Get local help and discover every service</small></a>
+        <a href="/services/"><span data-fj-icon="grid"></span><strong>Services</strong><small>Business, finance and everyday tools</small></a>
+        <a href="/studio/"><span data-fj-icon="site"></span><strong>Studio editor</strong><small>Design and export a website</small></a>
+        <a href="https://fj-studio-commerce.jimyass.workers.dev/"><span data-fj-icon="site"></span><strong>Publish a website</strong><small>Eligible first page free for 30 days</small></a>
+        <a href="https://fj-studio-commerce.jimyass.workers.dev/custom-sites/"><span data-fj-icon="site"></span><strong>Custom website quote</strong><small>Free quote · 750 SEK/page, domains separate</small></a>
+        <a href="/toolbox/"><span data-fj-icon="file"></span><strong>Toolbox</strong><small>Images, PDFs, icons and QR codes</small></a>
+        <a href="/equb-08/"><span data-fj-icon="circle"></span><strong>Equb</strong><small>Save together, track your turns</small></a>
+        <a href="/museum/"><span data-fj-icon="art"></span><strong>Museum MEME</strong><small>Memes, art and posters</small></a>
+        <a href="/guide/"><span data-fj-icon="bot"></span><strong>FJ Bot</strong><small>Find tools and get help</small></a>
       </div>
       <div class="fj-flow">
-        <div><p class="fj-kicker">GUIDED SETUP</p><h2>Get ready to launch</h2><p>Turn your idea into a checklist of practical steps.</p></div>
+        <div><p class="fj-kicker">GUIDED SETUP</p><h2>Get ready to launch</h2><p>Your launch checklist.</p></div>
         <label>Choose your project<select id="fj-project"><option value="store">Shop or restaurant</option><option value="solo">Local service or freelancer</option><option value="event">Group or event</option></select></label>
         <div id="fj-steps"></div>
         <div class="fj-progress"><output id="fj-progress"></output><button id="fj-copy-plan">Save checklist</button></div>
@@ -82,18 +82,18 @@
       <div class="gate-orbit" aria-hidden="true"><i></i><i></i><i></i></div>
       <p class="eyebrow">FJ / MEMBER ACCESS</p>
       <h1 id="human-title">Member sign-in</h1>
-      <p class="gate-copy">Complete this check to sign in or request access.</p>
+      <p class="gate-copy">Verify to continue.</p>
       <form id="human-form" class="human-form">
         <label id="human-question" for="human-answer">Loading check…</label>
         <div class="human-controls"><input id="human-answer" inputmode="numeric" autocomplete="off" required aria-describedby="human-status"><button type="submit">Verify & continue</button></div>
         <p id="human-status" class="inline-status" role="status" aria-live="polite"></p>
       </form>
-      <p class="micro-note">A tiny, local check. No trackers. No external CAPTCHA.</p><a class="open-frequency-shortcut" href="#hub-title">Back to tools</a>
+      <p class="micro-note">Local verification.</p><a class="open-frequency-shortcut" href="#hub-title">Back to tools</a>
     </section>
     <p id="public-user-count" class="public-user-count" aria-live="polite" hidden></p>
 
     <section id="auth-shell" class="auth-shell" aria-label="Sign in or request access" hidden>
-      <div class="auth-heading"><p class="eyebrow">FJ / MEMBER ACCESS</p><h1>Step inside<span>—</span></h1><p>Sign in to access your personal FJ workspace.</p></div>
+      <div class="auth-heading"><p class="eyebrow">FJ / MEMBER ACCESS</p><h1>Step inside<span>—</span></h1><p>Your FJ workspace.</p></div>
       <div class="auth-grid">
         <form id="sign-in-form" class="auth-card sign-in-card">
           <p class="card-index">01 / RETURNING</p><h2>Sign in</h2><p class="card-copy">Pick up where you left off.</p>
@@ -103,7 +103,7 @@
           <button class="primary-button" type="submit">Sign in</button>
         </form>
 <aside class="auth-card request-card">
-          <p class="card-index">02 / FIRST VISIT</p><h2>Request access</h2><p class="card-copy">Create your account. I'll review your request. Once approved, you can sign in.</p>
+          <p class="card-index">02 / FIRST VISIT</p><h2>Request access</h2><p class="card-copy">Request an account. Approval is required.</p>
           <form id="request-form" class="compact-form"><label for="request-email">Email</label><input id="request-email" type="email" autocomplete="email" required><label for="request-password">Password</label><input id="request-password" type="password" autocomplete="new-password" required minlength="8"><button class="text-button" type="submit">Request access</button></form>
           <form id="reset-form" class="compact-form reset-form"><label for="reset-email">Password help</label><input id="reset-email" type="email" autocomplete="email" placeholder="Email for a reset link" required><button class="text-button" type="submit">Send password link</button></form>
         </aside>

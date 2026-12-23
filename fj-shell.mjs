@@ -119,7 +119,7 @@ function openPanel(next,initial=''){
  ticket++;mode=next;group='Products';context=active;q.value='';results.replaceChildren();
  const bot=mode==='bot';
  $('fj-panel-title').textContent=bot?'FJ Bot':'Products & services';
- $('fj-intro').textContent=bot?'Local assistant · Ask about a task or feature. I use the public catalog and cannot see your private data.':'Browse by category or search all tools. Star a favorite to pin it on this device.';
+ $('fj-intro').textContent=bot?'Local assistant · Ask about FJ tools. Private data stays private.':'Find a tool. Star a favorite to pin it.';
  $('fj-go').textContent=bot?'Ask':'Open';$('fj-clear').hidden=!bot;$('fj-enable').hidden=true;
  if(!modal.open)modal.showModal();q.focus();
  if(bot){

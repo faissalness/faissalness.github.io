@@ -1,0 +1,13 @@
+import assert from "node:assert/strict";
+import {privateMerchantRequest as run} from "./merchant.mjs";
+const env={STRIPE:"sk_"+"live_synthetic",ACCOUNT:"acct_mock",FJ_MERCHANT_CHECKOUT_ENABLED:"false",FJ_MERCHANT_MUSEUM_ENABLED:"false"};
+const account={id:"acct_mock",country:"SE",business_profile:{name:"Example merchant",support_address:{line1:"Public support street",city:"Public town",postal_code:"12345",country:"SE",privateField:"private"},support_email:"support@example.test",support_phone:"+46 12345"},individual:{first_name:"Private",address:{line1:"Private address"}},email:"private@example.test"};
+let calls=[];
+const invoke=(b,a=account,url="https://merchant.internal/internal/fj-merchant")=>run(new Request(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}),env,async (...args)=>{calls.push(args);return a});
+let r=await invoke({op:"publicCheckoutProfile"});assert.equal(r.status,200);assert.equal(r.headers.get("cache-control"),"private, no-store");let data=await r.json();assert.equal(data.profileComplete,true);assert.equal(data.publicBusinessName,"Example merchant");assert.equal(data.publicSupportAddress.line1,"Public support street");assert.equal(data.supportEmail,"fj.ethio@gmail.com");assert.equal(data.publicSupportPhone,"+46 12345");assert.equal(JSON.stringify(data).includes("Private"),false);assert.equal(JSON.stringify(data).includes("private"),false);assert.equal(JSON.stringify(data).includes("acct_mock"),false);assert.deepEqual(calls,[["account"]]);calls=[];
+r=await invoke({op:"publicCheckoutProfile",foo:1});assert.equal(r.status,400);assert.equal(calls.length,0);
+r=await invoke({op:"publicCheckoutProfile"},account,"https://public.test/internal/fj-merchant");assert.equal(r.status,404);assert.equal(calls.length,0);
+r=await invoke({op:"publicCheckoutProfile"},{...account,id:"wrong"});assert.equal(r.status,503);
+r=await invoke({op:"publicCheckoutProfile"},{...account,business_profile:{name:"<script>",support_address:{line1:"test"},support_phone:"bad"}});data=await r.json();assert.equal(data.profileComplete,false);assert.equal(data.publicBusinessName,null);assert.equal(data.publicSupportAddress,null);assert.equal(data.publicSupportPhone,null);
+r=await invoke({op:"publicCheckoutProfile"},{...account,business_profile:null});assert.equal((await r.json()).profileComplete,false);
+console.log("Public profile privacy tests passed");

@@ -30,19 +30,19 @@
     <section class="equb-hero" aria-labelledby="equb-title">
       <p class="eyebrow">FJ / COMMUNITY LEDGER / 08</p>
       <h1 id="equb-title">Equb<span>.</span></h1>
-      <p>እቁብ · Save together, receive in turn. Create a trusted circle, agree on a contribution, and share a private community ledger and conversation.</p>
+      <p>እቁብ · Save together, receive in turn. Create a circle and track contributions.</p>
       <aside class="equb-risk" role="note">
         <strong>No custody or automated payouts.</strong>
-        FJ never holds money or bank credentials. Everyone owes an equal contribution; the round recipient retains their own share and receives all other contributions directly outside FJ. FJ does not guarantee receipt or verify bank transactions. External transfer fees, deadlines, peer trust, and dispute risk remain with participants. Pseudonymity is limited: account metadata and administrators may still identify users.
+        Participants transfer money outside FJ and retain their own share when it is their turn. FJ cannot verify or guarantee payments. Fees, deadlines and disputes are participants’ responsibility. Pseudonymity is limited: administrators may identify account holders.
       </aside>
     </section>
 
-    <p class="equb-risk">Practice is open on this device. Shared rooms require a compatible server after sign-in. For example, ten members contributing 500 ETB each plan a 5,000 ETB round. The recipient keeps their own 500 and receives 4,500 from nine peers. Each person takes one turn.</p>
+    <p class="equb-risk">Practice locally or sign in for shared rooms. Example: 10 members contribute 500 ETB each. Each recipient keeps 500 and receives 4,500 from peers.</p>
     <p id="equb-status" class="status equb-status" role="status" aria-live="polite" hidden></p>
 
     <section id="equb-auth" class="equb-auth" hidden>
       <h2>Verified FJ account required</h2>
-      <p>Equb uses the existing FJ login. Sign in and verify that your PIP/Notes account is approved.</p>
+      <p>Sign in with an approved FJ account.</p>
       <a class="primary-button" href="/#account-access">Sign in on FJ Home</a>
     </section>
 
@@ -59,7 +59,7 @@
         </div>
         <form id="equb-create-form" class="equb-form">
           <label>Group name (sequentially shown as Group 1, Group 2, etc.)<input name="name" maxlength="80" required placeholder="Family Circle"></label>
-          <p>FJ assigns a random room alias. Group title, description and rules may be visible to signed-in users: never include private information.</p><label>Public description<input name="description" maxlength="1000"></label>
+          <p>Group name, description and rules may be visible to signed-in users. Never include private information.</p><label>Public description<input name="description" maxlength="1000"></label>
           <label>Fixed contribution amount (whole units)<input name="contribution" type="number" min="1" max="100000000" required></label>
           <label>Currency<select name="currency"><option>ETB</option><option>ERN</option><option>SEK</option><option>USD</option><option>EUR</option><option>GBP</option></select></label><label>Schedule<select name="schedule"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></label>
           <label>Maximum members<input name="maxMembers" type="number" min="2" max="100" value="12" required></label>
