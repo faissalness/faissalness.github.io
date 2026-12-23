@@ -50,7 +50,8 @@ try:
             page.set_viewport_size({'width':width,'height':844})
             for route,selector in expected:
                 page.goto(base+'/')
-                assert page.locator('.fj-hub-grid a').count()==6
+                assert page.locator('.fj-hub-grid a').count()==7
+                assert page.locator('.fj-hub-grid a[href="https://fj-studio-commerce.jimyass.workers.dev/"]').count()==1
                 assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), (width,'home')
                 page.locator('.fj-hub-grid a[href="'+route+'"]').click()
                 page.locator(selector).first.wait_for()
@@ -119,7 +120,7 @@ try:
         page.reload()
         assert page.locator('#planner-output').is_hidden()
         assert not errors,errors
-        print('PASS: artifact boundary, 6 home links at 320/390/1280, Guide context/search, signed-out Equb, leap day, persistence, CSV and clear')
+        print('PASS: artifact boundary, 6 local home links plus the hosted publication link at 320/390/1280, Guide context/search, signed-out Equb, leap day, persistence, CSV and clear')
         browser.close()
 finally:
     server.shutdown()

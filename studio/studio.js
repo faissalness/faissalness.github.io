@@ -123,6 +123,9 @@ if(typeof document!=="undefined"){
  $("brief").addEventListener("click",()=>download("fj-project-brief.txt","Project: "+model.name+"\nHeadline: "+model.tagline+"\nDescription: "+model.description+"\nAdditional pages: "+model.pages+"\nIndicative design estimate: "+quote(model.pages)+" SEK\nNo service has been ordered. Hosting, payment and project scope require separate agreement.","text/plain;charset=utf-8"));
  let publishState=null,publishUser=null,publishBusy=false,authPromise=null;
  const commercial=commerceOrigin(document.querySelector('meta[name="fj-commerce-origin"]')?.content,location.origin);
+ // Keep the GitHub Pages editor local-only; display on-host controls only on the separate verified origin.
+ $("hosted-publish").hidden=!!commercial; $("hosted-publish-top").hidden=!!commercial;
+ $("same-origin-publishing").hidden=!commercial; $("publish-top").hidden=!commercial;
  function renderPublish(message){
    const ready=!!publishUser&&publicationReady(publishState)&&!!normalizeSlug($("publish-slug").value)&&$("accept-terms").checked&&!publishBusy;
    for(const id of ["publish","publish-top"])$(id).disabled=!ready;
