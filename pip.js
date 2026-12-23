@@ -1,3 +1,4 @@
+import { confirmInPage } from "./fj-dialog.mjs";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { connectAuthEmulator, getAuth, onAuthStateChanged, reauthenticateWithCredential, signOut, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { addDoc, collection, connectFirestoreEmulator, deleteDoc, doc, getDoc, getDocs, getFirestore, onSnapshot, orderBy, query, serverTimestamp, setDoc, startAfter, Timestamp, updateDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
@@ -193,12 +194,14 @@ async function refreshPalExperience() {
     remove.textContent = "Remove";
     remove.addEventListener("click", async event => {
       event.stopPropagation();
-      if (!confirm(`Remove ${pal.displayName || "this Pal"}?`)) return;
+      const actor=activeUser?.uid;
+      if (!actor || !await confirmInPage(`Remove ${pal.displayName || "this Pal"}?`,{acceptLabel:"Remove Pal",destructive:true}) || activeUser?.uid!==actor || !remove.isConnected) return;
+      remove.disabled=true;
       try {
         await palApi(`/api/pals/${encodeURIComponent(pal.uid)}`, { method: "DELETE" });
         await refreshPalExperience();
         await refreshPostFeed();
-      } catch (error) { status(error.message, "error"); }
+      } catch (error) { status(error.message, "error"); } finally {remove.disabled=false;}
     });
     row.append(remove);
     palsList.append(row);
@@ -534,9 +537,10 @@ function renderNotes() {
     remove.className = "text-button";
     remove.textContent = "Delete forever";
     remove.addEventListener("click", async () => {
-      if (!confirm("Permanently delete this trashed note? This cannot be undone.")) return;
+      const actor=activeUser?.uid;
+      if (!actor || !await confirmInPage("Permanently delete this trashed note? This cannot be undone.",{acceptLabel:"Delete forever",destructive:true}) || activeUser?.uid!==actor || !remove.isConnected) return;
       remove.disabled = true;
-      try { await deleteDoc(doc(db, "yourNotes", activeUser.uid, "notes", note.id)); }
+      try { await deleteDoc(doc(db, "yourNotes", actor, "notes", note.id)); }
       catch { status("Could not permanently delete this note.", "error"); remove.disabled = false; }
     });
     row.append(restore, remove);
@@ -655,7 +659,8 @@ async function syncAccountLifecycle(user) {
 }
 
 $("#pip-schedule-deletion").addEventListener("click", async () => {
-  if (!activeUser || !confirm("Schedule account deletion? Your notes will be locked now. You can cancel for 30 days, then sign in again and confirm permanent deletion.")) return;
+  const actor=activeUser?.uid;
+  if (!actor || !await confirmInPage("Schedule account deletion? Your notes will be locked now. You can cancel for 30 days, then sign in again and confirm permanent deletion.",{acceptLabel:"Schedule deletion",destructive:true}) || activeUser?.uid!==actor) return;
   const button = $("#pip-schedule-deletion");
   let apiScheduled = false;
   button.disabled = true;
@@ -677,7 +682,8 @@ $("#pip-schedule-deletion").addEventListener("click", async () => {
 });
 
 $("#pip-cancel-deletion").addEventListener("click", async () => {
-  if (!activeUser || !confirm("Cancel account deletion and unlock your notes?")) return;
+  const actor=activeUser?.uid;
+  if (!actor || !await confirmInPage("Cancel account deletion and unlock your notes?",{acceptLabel:"Restore account"}) || activeUser?.uid!==actor) return;
   const button = $("#pip-cancel-deletion");
   button.disabled = true;
   try {
@@ -763,15 +769,17 @@ $("#pip-note-form").addEventListener("submit", async event => {
 });
 
 $("#pip-delete-note").addEventListener("click", async () => {
-  if (!activeUser || !selectedId || !confirm("Move this note to Trash for 30 days?")) return;
+  const actor=activeUser?.uid,target=selectedId,button=$("#pip-delete-note");
+  if (!actor || !target || !await confirmInPage("Move this note to Trash for 30 days?",{acceptLabel:"Move to Trash",destructive:true}) || activeUser?.uid!==actor || selectedId!==target) return;
+  button.disabled=true;
   try {
-    await updateDoc(doc(db, "yourNotes", activeUser.uid, "notes", selectedId), {
+    await updateDoc(doc(db, "yourNotes", actor, "notes", target), {
       deletionStatus: "trashed",
       deletedAt: serverTimestamp(),
       updatedAt: serverTimestamp()
     });
-    selectNote(null);
-  } catch { status("Could not move this note to Trash.", "error"); }
+    if(selectedId===target)selectNote(null);
+  } catch { status("Could not move this note to Trash.", "error"); } finally {button.disabled=false;}
 });
 
 async function showPrivateNotes(user) {

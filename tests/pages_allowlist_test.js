@@ -14,7 +14,7 @@ const required = [
   'app.js', 'private-page.js', 'notes.js', 'pip.js', 'ground-zero.js', 'note-crypto.mjs', 'random.js', 'qr-client.js', 'qr-tech.js', 'qr-url.js',
   'destinations.js', 'firebase-config.js', 'styles.css', 'favicon.svg', 'qr.png',
   'coin-toss.html', 'coin-toss.js', 'jim-yass-06.js', 'jim-yass-06.css', 'jim-yass-06-audio.js',
-  'jim-yass-06-entry.js', 'jim-yass-06-entry.css', 'equb-08.js', 'equb-08.css'
+  'jim-yass-06-entry.js', 'jim-yass-06-entry.css', 'equb-08.js', 'equb-08.css', 'fj-dialog.mjs', 'fj-dialog.css'
 ];
 
 assert.ok(workflow.includes('actions/upload-pages-artifact@v3') && workflow.includes('actions/deploy-pages@v4'),

@@ -1,3 +1,4 @@
+import { confirmInPage } from "./fj-dialog.mjs";
 /**
  * Ground Zero 00 — Owner/Admin Control Center
  *
@@ -147,9 +148,10 @@ async function loadAccounts() {
       button.type = "button";
       button.classList.add("danger-btn");
       button.textContent = label;
-      button.addEventListener("click", () => {
-        if (!confirm(confirmText)) return;
-        runAction(account.uid, label, kind, action, button);
+      button.addEventListener("click", async () => {
+        const actor=auth.currentUser?.uid;
+        if (!actor || !await confirmInPage(confirmText,{acceptLabel:label,destructive:true}) || auth.currentUser?.uid!==actor || !button.isConnected) return;
+        await runAction(account.uid, label, kind, action, button);
       });
       actions.append(button);
     };

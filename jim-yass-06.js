@@ -1,3 +1,4 @@
+import { confirmInPage } from "./fj-dialog.mjs";
 /**
  * Copyright (c) 2026 FJ. All Rights Reserved.
  * JimYass 06 — Futuristic Car Enthusiast Telemetry & Marketplace Frontend
@@ -424,7 +425,8 @@ function renderListings(listings) {
       delBtn.className = "text-button jy-danger-link";
       delBtn.textContent = "Delete";
       delBtn.addEventListener("click", async () => {
-        if (!confirm(`Permanently delete "${item.title}" and all its photos and comments?`)) return;
+        const actor=activeUser?.uid;
+        if (!actor || !await confirmInPage(`Permanently delete "${item.title}" and all its photos and comments?`,{acceptLabel:"Delete listing",destructive:true}) || activeUser?.uid!==actor || !delBtn.isConnected || !isOwner) return;
         delBtn.disabled = true;
         try {
           await apiRequest(`/api/jimyass/listings/${encodeURIComponent(item.id)}`, { method: "DELETE" });

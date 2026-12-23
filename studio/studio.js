@@ -1,3 +1,4 @@
+import {confirmInPage,notifyInPage} from "../fj-dialog.mjs";
 const themes={
  orbit:{bg:"#101321",fg:"#f3f5ff",sub:"#b8c2df",accent:"#a7ffc6",card:"#1d2337",font:"system-ui, sans-serif"},
  linen:{bg:"#191614",fg:"#faefe3",sub:"#cdbfb4",accent:"#ffbe86",card:"#2f2622",font:"Georgia, serif"},
@@ -109,8 +110,8 @@ if(typeof document!=="undefined"){
  }
  for(const k of ["industry","action","language","theme","name","tagline","description","contact","phone","whatsapp","location","hours","currency","notes","pages"])$(k).addEventListener("input",()=>{model[k]=k==="pages"?clean({pages:$(k).value}).pages:$(k).value;if(k==="theme")renderThemes();if(k==="industry")renderIndustries();update();});
  $("pages").addEventListener("change",()=>{$("pages").value=model.pages});
- $("generate").addEventListener("click",()=>{if(JSON.stringify({...model,industry:"auto"})!==JSON.stringify(defaults())&&!confirm("Replace the name, headline and sections? Your contact details and private notes will be kept."))return;model={...generate($("prompt").value,$("industry").value),notes:model.notes,pages:model.pages,language:model.language,phone:model.phone,whatsapp:model.whatsapp,location:model.location,hours:model.hours,currency:model.currency,action:model.action,contact:model.contact};sync();});
- $("reset").addEventListener("click",()=>{if(confirm("Clear this local project and start again?")){model=defaults();$("prompt").value="";sync();}});
+ $("generate").addEventListener("click",async()=>{const before=JSON.stringify(model),brief=$("prompt").value,industry=$("industry").value;if(JSON.stringify({...model,industry:"auto"})!==JSON.stringify(defaults())&&!await confirmInPage("Replace the name, headline and sections? Your contact details and private notes will be kept.",{title:"Replace content",acceptLabel:"Replace"}))return;if(before!==JSON.stringify(model)||brief!==$("prompt").value||industry!==$("industry").value)return;model={...generate($("prompt").value,$("industry").value),notes:model.notes,pages:model.pages,language:model.language,phone:model.phone,whatsapp:model.whatsapp,location:model.location,hours:model.hours,currency:model.currency,action:model.action,contact:model.contact};sync();});
+ $("reset").addEventListener("click",async()=>{const before=JSON.stringify(model);if(await confirmInPage("Clear this local project and start again?",{title:"Reset studio",acceptLabel:"Clear project",destructive:true})&&before===JSON.stringify(model)){model=defaults();$("prompt").value="";sync();}});
  $("add-block").addEventListener("click",()=>{if(model.blocks.length<40){model.blocks.push({title:"New section",body:""});renderBlocks();update();$("blocks").lastElementChild.querySelector("input").focus();}});
  function device(mobile){$("preview").parentElement.classList.toggle("mobile",mobile);$("mobile").setAttribute("aria-pressed",String(mobile));$("desktop").setAttribute("aria-pressed",String(!mobile));}
  $("mobile").addEventListener("click",()=>device(true));$("desktop").addEventListener("click",()=>device(false));
@@ -118,7 +119,7 @@ if(typeof document!=="undefined"){
  for(const id of ["export","export2"])$(id).addEventListener("click",()=>download("index.html",createPage(model),"text/html;charset=utf-8"));
  $("download-project").addEventListener("click",()=>download("fj-project.json",JSON.stringify(model,null,2),"application/json"));
  $("restore-project").addEventListener("click",()=>$("import-project").click());
- $("import-project").addEventListener("change",async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>300000)throw Error();const x=JSON.parse(await file.text());if(x.version!==1||!Array.isArray(x.blocks))throw Error();if(!confirm("Replace this draft with the selected backup, including notes?"))return;model=clean(x);sync();}catch{alert("Could not restore a valid FJ project file.")}finally{e.target.value="";}});
+ $("import-project").addEventListener("change",async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>300000)throw Error();const x=JSON.parse(await file.text());if(x.version!==1||!Array.isArray(x.blocks))throw Error();const before=JSON.stringify(model);if(!await confirmInPage("Replace this draft with the selected backup, including notes?",{title:"Restore project",acceptLabel:"Restore",destructive:true})||before!==JSON.stringify(model))return;model=clean(x);sync();}catch{notifyInPage("Could not restore a valid FJ project file.",{error:true})}finally{e.target.value="";}});
  $("publish-brief").addEventListener("click",()=>download("fj-publishing-request.txt","Project: "+model.name+"\nIndustry: "+model.industry+"\nFirst page free for an eligible 30-day pilot. Additional self-service pages: $10 USD per year each, automatic renewal until cancelled; review availability and terms on the separate hosted Studio.\nThis is a local planning document, not an order or payment.\nAttach your exported website when contacting a hosting provider.","text/plain;charset=utf-8"));
  $("brief").addEventListener("click",()=>download("fj-project-brief.txt","Project: "+model.name+"\nHeadline: "+model.tagline+"\nDescription: "+model.description+"\nAdditional pages: "+model.pages+"\nIndicative design estimate: "+quote(model.pages)+" SEK\nNo service has been ordered. Hosting, payment and project scope require separate agreement.","text/plain;charset=utf-8"));
  let publishState=null,publishUser=null,publishBusy=false,authPromise=null;
@@ -174,8 +175,12 @@ if(typeof document!=="undefined"){
    if($("publish").disabled)return;
    const slug=normalizeSlug($("publish-slug").value);
    const payload={slug,project:publicProject(model),pageCount:1,acceptedTermsVersion:publishState.termsVersion};
-   if(!confirm(publishState.firstPageFree?"Publish this page publicly?":"Create a $10 USD checkout for this additional public page? No payment will be taken now."))return;
-   const fingerprint=JSON.stringify(payload);
+   const consentUser=publishUser,consentState=publishState,fingerprint=JSON.stringify(payload);
+   publishBusy=true;renderPublish();
+   const allowed=await confirmInPage(consentState.firstPageFree?"Publish this page publicly?":"Create checkout for this additional public page? Review the price and renewal terms before payment; no payment is taken now.",{title:consentState.firstPageFree?"Publish website":"Review checkout",acceptLabel:consentState.firstPageFree?"Publish":"Continue to checkout"});
+   if(!allowed||publishUser!==consentUser||publishState!==consentState||!$("accept-terms").checked||fingerprint!==JSON.stringify({slug:normalizeSlug($("publish-slug").value),project:publicProject(model),pageCount:1,acceptedTermsVersion:publishState?.termsVersion})){
+     publishBusy=false;renderPublish();if(publishUser!==consentUser)refreshPublish();return;
+   }
    if(lastRequest?.fingerprint!==fingerprint)lastRequest={fingerprint,key:crypto.randomUUID()};
    publishBusy=true;$("published-link").hidden=true;$("checkout-link").hidden=true;renderPublish("Submitting publication request...");
    try{

@@ -38,7 +38,7 @@ if(supportURL&&/^https:\/\/(?:www\.)?buymeacoffee\.com\/[a-z0-9_-]+\/?$/i.test(s
  support.append(icon('cup'),node('span','Buy Me a Coffee','fj-tip-text'));
  support.title='Buy Me a Coffee · Optional tip only. No purchase or service included.';
  support.setAttribute('aria-label',support.title);
- support.href=supportURL;support.target='_blank';support.rel='noopener noreferrer';top.querySelector('.fj-row').append(support);
+ support.href=supportURL;support.rel='noopener noreferrer';top.querySelector('.fj-row').append(support);
 }
 document.querySelectorAll('[data-fj-icon]').forEach(paint);
 if($('fj-rings')){
@@ -153,7 +153,7 @@ function checklist(){
   const it=items.find(x=>x[1]===target||x[2]==='/services/#'+target);
   if(!it)continue;
   const el=node('div',null,'fj-step'),label=node('label'),check=node('input'),a=link(it);
-  check.type='checkbox';check.onchange=update;label.append(check,node('span',task));a.target='_blank';a.rel='noopener';
+  check.type='checkbox';check.onchange=update;label.append(check,node('span',task));
   el.append(label,a);box.append(el);
  }
  update();

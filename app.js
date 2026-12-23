@@ -1,3 +1,4 @@
+import { confirmInPage } from "./fj-dialog.mjs";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, sendEmailVerification, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, setDoc, getDoc, collection, query, orderBy, onSnapshot, serverTimestamp, updateDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
@@ -747,7 +748,7 @@ if (!configured) {
           rejectBtn.style.marginLeft = "8px";
           rejectBtn.style.color = "#ff71b8";
           rejectBtn.addEventListener("click", async () => {
-            if (!confirm(`Reject access request for ${data.email}?`)) return;
+            if (auth.currentUser?.uid !== user.uid || !await confirmInPage(`Reject access request for ${data.email}?`, {acceptLabel:"Reject",destructive:true}) || auth.currentUser?.uid !== user.uid || !rejectBtn.isConnected) return;
             setBusy(rejectBtn, true, "Rejecting...");
             try {
               await updateDoc(item.ref, {

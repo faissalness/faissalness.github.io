@@ -98,6 +98,7 @@
 import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js'
 import {getApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js'
 import {ownerUid} from '/firebase-config.js'
+import {confirmInPage} from '/fj-dialog.mjs'
 const host='https://fj-vip09-stripe.jimyass.workers.dev',box=document.querySelector('#private-home')
 // Existing members retain access and can stop renewals. No purchase flow on Pages.
 const blank=box.innerHTML
@@ -183,7 +184,7 @@ function cancelButton(){
  const b=document.createElement('button')
  b.type='button';b.className='primary-button';b.style.marginTop='16px'
  b.textContent='Cancel renewal'
- b.onclick=()=>{if(current&&confirm('Stop automatic renewal? Your current term will remain available.'))show(current,'cancel')}
+ b.onclick=async()=>{const actor=current,version=epoch;if(!actor||!await confirmInPage('Stop automatic renewal? Your current term will remain available.',{acceptLabel:'Stop renewal'})||current!==actor||epoch!==version||!b.isConnected)return;b.disabled=true;await show(actor,'cancel')}
  return b
 }
 let auth

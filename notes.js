@@ -1,3 +1,4 @@
+import { confirmInPage, notifyInPage } from "./fj-dialog.mjs";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { connectAuthEmulator, getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
@@ -404,7 +405,7 @@ noteForm.addEventListener("submit", async event => {
 
     flashSaveIndicator();
   } catch (err) {
-    alert(`Could not save note to Firestore: ${err.message}`);
+    notifyInPage(`Could not save note to Firestore: ${err.message}`,{error:true});
   } finally {
     saveBtn.disabled = false;
   }
@@ -417,18 +418,18 @@ function flashSaveIndicator() {
 
 // Delete Note
 deleteNoteBtn.addEventListener("click", async () => {
-  if (!currentNoteId) return;
-  if (!confirm("Are you sure you want to delete this note?")) return;
-
+  const target=currentNoteId,actor=currentUser?.uid,attachments=[...currentAttachments];
+  if (!target || !actor || !await confirmInPage("Delete this note and its attachments?",{acceptLabel:"Delete note",destructive:true}) || currentNoteId!==target || currentUser?.uid!==actor) return;
+  deleteNoteBtn.disabled=true;
   try {
-    for (const att of currentAttachments) {
+    for (const att of attachments) {
       await deleteAttachmentFromIDB(att.id);
     }
-    await deleteDoc(doc(db, "privateNotes", currentNoteId));
-    newNoteBtn.click();
+    await deleteDoc(doc(db, "privateNotes", target));
+    if(currentNoteId===target)newNoteBtn.click();
   } catch (err) {
-    alert(`Could not delete note: ${err.message}`);
-  }
+    notifyInPage(`Could not delete note: ${err.message}`,{error:true});
+  } finally {deleteNoteBtn.disabled=false;}
 });
 
 // Attachment Handling: File Input & Paste
@@ -554,7 +555,7 @@ exportBackupBtn.addEventListener("click", async () => {
       URL.revokeObjectURL(url);
     };
   } catch (err) {
-    alert(`Export failed: ${err.message}`);
+    notifyInPage(`Export failed: ${err.message}`,{error:true});
   }
 });
 
@@ -569,7 +570,8 @@ importBackupFile.addEventListener("change", async event => {
       throw new Error("Invalid backup format: notes array missing.");
     }
 
-    if (!confirm(`Import ${data.notes.length} notes and ${data.attachments?.length || 0} attachments from backup?`)) {
+    const actor=currentUser?.uid;
+    if (!actor || !await confirmInPage(`Import ${data.notes.length} notes and ${data.attachments?.length || 0} attachments from backup?`,{acceptLabel:"Import backup"}) || currentUser?.uid!==actor || importBackupFile.files[0]!==file) {
       return;
     }
 
@@ -589,9 +591,9 @@ importBackupFile.addEventListener("change", async event => {
       await setDoc(doc(db, "privateNotes", id || doc(collection(db, "privateNotes")).id), rest);
     }
 
-    alert("Backup imported successfully.");
+    notifyInPage("Backup imported successfully.");
   } catch (err) {
-    alert(`Import failed: ${err.message}`);
+    notifyInPage(`Import failed: ${err.message}`,{error:true});
   } finally {
     importBackupFile.value = "";
   }
@@ -657,7 +659,7 @@ addAdminForm.addEventListener("submit", async event => {
     $("#admin-email-input").value = "";
     loadAdminsList();
   } catch (err) {
-    alert(`Could not authorize admin: ${err.message}`);
+    notifyInPage(`Could not authorize admin: ${err.message}`,{error:true});
   }
 });
 
@@ -748,7 +750,7 @@ if (generateInviteForm) {
       invitationResultBox.hidden = false;
       invitationTokenDisplay.select();
     } catch (err) {
-      alert(`Could not generate invitation: ${err.message}`);
+      notifyInPage(`Could not generate invitation: ${err.message}`,{error:true});
     } finally {
       submitBtn.disabled = false;
     }
