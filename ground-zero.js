@@ -107,9 +107,11 @@ async function loadAdmins() {
 async function loadAccounts() {
   const data = await workerGet("/api/admin/accounts");
   accounts = data.accounts || [];
-  const tbody = $("#gz-accounts-table");
-  if (!tbody) return;
-  tbody.replaceChildren();
+  const table = $("#gz-accounts-table");
+  if (!table) return;
+  const head=document.createElement("thead"),heading=document.createElement("tr"),tbody=document.createElement("tbody");
+  for(const label of ["Account","Name","UID","Status","Website","PIP","Notes","Actions"]){const th=document.createElement("th");th.scope="col";th.textContent=label;heading.append(th)}
+  head.append(heading);table.replaceChildren(head,tbody);
   const query = ($("#gz-search")?.value || "").trim().toLowerCase();
   const visible = accounts.filter(a =>
     !query ||
@@ -123,25 +125,26 @@ async function loadAccounts() {
   $("#gz-empty").hidden = true;
   for (const account of visible) {
     const row = document.createElement("tr");
-    const makeCell = text => { const td = document.createElement("td"); td.textContent = text; return td; };
-    const makeBadgeCell = value => { const td = document.createElement("td"); td.append(badge(value)); return td; };
+    const makeCell = (text,label) => { const td = document.createElement("td"); td.textContent = text;td.dataset.label=label;return td; };
+    const makeBadgeCell = (value,label) => { const td = document.createElement("td"); td.append(badge(value));td.dataset.label=label;return td; };
     row.append(
-      makeCell(account.email || "(no Firebase account)"),
-      makeCell(account.displayName || brief(account.uid)),
-      makeCell(account.uid),
-      makeBadgeCell(account.status || "unavailable"),
-      makeCell(account.approved ? "Approved" : "Pending"),
-      makeBadgeCell(account.pipStatus),
-      makeBadgeCell(account.notesStatus)
+      makeCell(account.email || "(no Firebase account)","Account"),
+      makeCell(account.displayName || brief(account.uid),"Name"),
+      makeCell(account.uid,"UID"),
+      makeBadgeCell(account.status || "unavailable","Status"),
+      makeCell(account.approved ? "Approved" : "Pending","Website"),
+      makeBadgeCell(account.pipStatus,"PIP"),
+      makeBadgeCell(account.notesStatus,"Notes")
     );
     const actions = document.createElement("td");
-    actions.className = "gz-actions";
+    actions.className = "gz-actions";actions.dataset.label="Actions";
+    const choices=document.createElement("details"),summary=document.createElement("summary"),buttons=document.createElement("div");summary.textContent="Manage";buttons.className="fj-row-actions";choices.append(summary,buttons);actions.append(choices);
     const addAction = (label, kind, action) => {
       const button = document.createElement("button");
       button.type = "button";
       button.textContent = label;
       button.addEventListener("click", () => runAction(account.uid, label, kind, action, button));
-      actions.append(button);
+      buttons.append(button);
     };
     const addConfirm = (label, kind, action, confirmText) => {
       const button = document.createElement("button");
@@ -153,7 +156,7 @@ async function loadAccounts() {
         if (!actor || !await confirmInPage(confirmText,{acceptLabel:label,destructive:true}) || auth.currentUser?.uid!==actor || !button.isConnected) return;
         await runAction(account.uid, label, kind, action, button);
       });
-      actions.append(button);
+      buttons.append(button);
     };
     addAction("Approve Website", "website", "approve");
     addAction("Reject Website", "website", "reject");

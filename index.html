@@ -28,7 +28,7 @@
       <a href="/coin-toss-07/">CoinToss <span>07</span></a>
       <a href="/equb-08/">Equb <span>08</span></a><a href="/vip-09/">VIP <span>09</span></a>
       <button class="icon-button" id="owner-open" type="button" aria-label="Review access requests" title="Review access requests" hidden>Review</button>
-      <button class="icon-button signout" id="sign-out" type="button" aria-label="Sign out" title="Sign out">⇥</button>
+      <button class="icon-button signout" id="sign-out" type="button" aria-label="Sign out" title="Sign out">Sign out</button>
     </nav>
   </header>
 
@@ -36,13 +36,11 @@
     <section class="fj-hub" aria-labelledby="hub-title">
       <div class="fj-hero">
         <div class="fj-lead">
-          <p class="fj-kicker"><i></i> FJ WORKSPACE</p>
-          <h1 id="hub-title">What are you<br>working <em>on?</em></h1>
-          <p>Build, create and organize. Ask FJ Bot for help.</p>
+          <h1 id="hub-title">What are you <em>working on?</em></h1>
           <form id="fj-start" role="search">
             <span data-fj-icon="bot"></span>
             <input maxlength="240" aria-label="Ask FJ Bot" name="task" placeholder="Ask FJ Bot or find a tool" autocomplete="off">
-            <button type="submit">Ask FJ Bot</button>
+            <button type="submit">Ask</button>
           </form>
           <div class="fj-suggestions"><button data-fj-ask="Make an invoice">Create an invoice</button><button data-fj-ask="Build a website">Build a website</button><button data-fj-ask="Convert images to PDF">Images to PDF</button></div>
         </div>
@@ -70,12 +68,11 @@
         <a href="/museum/"><span data-fj-icon="art"></span><strong>Museum MEME</strong><small>Memes, art and posters</small></a>
         <a href="/guide/"><span data-fj-icon="bot"></span><strong>FJ Bot</strong><small>Find tools and get help</small></a>
       </div>
-      <div class="fj-flow">
-        <div><p class="fj-kicker">GUIDED SETUP</p><h2>Get ready to launch</h2><p>Your launch checklist.</p></div>
+      <details class="fj-home-checklist" id="fj-checklist"><summary>Launch checklist</summary><div class="fj-flow">
         <label>Choose your project<select id="fj-project"><option value="store">Shop or restaurant</option><option value="solo">Local service or freelancer</option><option value="event">Group or event</option></select></label>
         <div id="fj-steps"></div>
         <div class="fj-progress"><output id="fj-progress"></output><button id="fj-copy-plan">Save checklist</button></div>
-      </div>
+      </div></details>
     </section>
     <div id="account-access"></div>
     <section class="human-gate" id="human-gate" aria-labelledby="human-title">
@@ -88,24 +85,24 @@
         <div class="human-controls"><input id="human-answer" inputmode="numeric" autocomplete="off" required aria-describedby="human-status"><button type="submit">Verify & continue</button></div>
         <p id="human-status" class="inline-status" role="status" aria-live="polite"></p>
       </form>
-      <p class="micro-note">Local verification.</p><a class="open-frequency-shortcut" href="#hub-title">Back to tools</a>
+      <a class="open-frequency-shortcut" href="#hub-title">Back to tools</a>
     </section>
     <p id="public-user-count" class="public-user-count" aria-live="polite" hidden></p>
 
     <section id="auth-shell" class="auth-shell" aria-label="Sign in or request access" hidden>
-      <div class="auth-heading"><p class="eyebrow">FJ / MEMBER ACCESS</p><h1>Step inside<span>—</span></h1><p>Your FJ workspace.</p></div>
+      <div class="auth-heading"><h1>Account</h1></div>
       <div class="auth-grid">
         <form id="sign-in-form" class="auth-card sign-in-card">
-          <p class="card-index">01 / RETURNING</p><h2>Sign in</h2><p class="card-copy">Pick up where you left off.</p>
+          <h2>Sign in</h2>
           <label for="sign-in-email">Email</label><input id="sign-in-email" type="email" autocomplete="username" required>
           <label for="sign-in-password">Password</label><input id="sign-in-password" type="password" autocomplete="current-password" required>
           <p class="forgot-password-link"><a href="#" id="forgot-password-link" aria-label="Request a password reset link">Forgot password?</a></p>
           <button class="primary-button" type="submit">Sign in</button>
         </form>
 <aside class="auth-card request-card">
-          <p class="card-index">02 / FIRST VISIT</p><h2>Request access</h2><p class="card-copy">Request an account. Approval is required.</p>
-          <form id="request-form" class="compact-form"><label for="request-email">Email</label><input id="request-email" type="email" autocomplete="email" required><label for="request-password">Password</label><input id="request-password" type="password" autocomplete="new-password" required minlength="8"><button class="text-button" type="submit">Request access</button></form>
-          <form id="reset-form" class="compact-form reset-form"><label for="reset-email">Password help</label><input id="reset-email" type="email" autocomplete="email" placeholder="Email for a reset link" required><button class="text-button" type="submit">Send password link</button></form>
+          <details class="fj-auth-option"><summary>Request access</summary><p class="card-copy">Approval is required.</p>
+          <form id="request-form" class="compact-form"><label for="request-email">Email</label><input id="request-email" type="email" autocomplete="email" required><label for="request-password">Password</label><input id="request-password" type="password" autocomplete="new-password" required minlength="8"><button class="text-button" type="submit">Request access</button></form></details>
+          <details class="fj-auth-option" id="reset-option"><summary>Reset password</summary><form id="reset-form" class="compact-form reset-form"><label for="reset-email">Password help</label><input id="reset-email" type="email" autocomplete="email" placeholder="Email for a reset link" required><button class="text-button" type="submit">Send password link</button></form></details>
         </aside>
       </div>
       <p id="status" class="status" role="status" aria-live="polite" aria-atomic="true" hidden></p>
@@ -132,7 +129,7 @@
       <p id="drawer-status" class="status drawer-status" role="status" aria-live="polite" hidden></p>
       <div class="owner-dash-search">
         <input id="owner-users-search" type="search" autocomplete="off" aria-label="Search registered accounts by email or name" placeholder="Search registered accounts…">
-        <button id="owner-users-refresh" class="compact-btn primary-button" type="button">Refresh ↻</button>
+        <button id="owner-users-refresh" class="compact-btn primary-button" type="button">Refresh</button>
       </div>
       <div class="owner-users-scroll">
         <table id="owner-users-table" class="owner-users-table" aria-label="Registered PIP and Notes accounts"></table>

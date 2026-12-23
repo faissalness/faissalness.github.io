@@ -200,5 +200,13 @@ if(typeof document!=="undefined"){
  $("publish-slug").addEventListener("input",()=>renderPublish());
  $("accept-terms").addEventListener("change",()=>renderPublish());
  for(const key of ["publish","publish-top"])$(key).addEventListener("click",publishPage);
+ // Native details are keyboard accessible; step links reveal the destination before navigation.
+ document.querySelectorAll('[data-open-step]').forEach(link=>link.addEventListener('click',()=>{
+  const target=document.getElementById(link.dataset.openStep);
+  if(!target)return;
+  document.querySelectorAll('.studio-step').forEach(step=>{step.open=step===target});
+ }));
+ const openHash=()=>{const target=document.getElementById(location.hash.slice(1));if(!target)return;const step=target.closest('.studio-step');if(step){document.querySelectorAll('.studio-step').forEach(item=>{item.open=item===step});let parent=target.closest('details');while(parent&&parent!==step){parent.open=true;parent=parent.parentElement?.closest('details')}}};
+ window.addEventListener('hashchange',openHash);openHash();
  sync();refreshPublish();
 }

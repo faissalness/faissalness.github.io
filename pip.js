@@ -206,6 +206,7 @@ async function refreshPalExperience() {
     row.append(remove);
     palsList.append(row);
   }
+  const inviteCount=$("#pip-invite-count");if(inviteCount)inviteCount.textContent=invitations.length?" ("+invitations.length+")":"";
   if (!invitations.length) addTextNode(invitesList, "No pending invitations.", "pip-empty");
   for (const invitation of invitations) {
     const row = document.createElement("div");
@@ -638,6 +639,7 @@ async function syncAccountLifecycle(user) {
   const notesLayout = $("#pip-notes-layout");
 
   if (scheduled) {
+    const disclosure=$("#pip-account-disclosure");if(disclosure)disclosure.open=true;
     statusNode.textContent = "Deletion is pending, but secure full account deletion is not configured. No data has been removed. Cancel the request to restore access.";
     scheduleButton.hidden = true;
     cancelButton.hidden = !deletionTime;

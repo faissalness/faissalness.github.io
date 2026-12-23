@@ -384,13 +384,13 @@ function renderOwnerUsers(users) {
   }
   if (empty) empty.hidden = true;
 
-  const head = document.createElement("thead");
-  for (const label of ["Account", "Registration", "PIP", "Notes", "Actions"]) {
+  const head = document.createElement("thead"), headRow=document.createElement("tr");
+  for (const label of ["Account", "UID", "Registration", "PIP", "Notes", "Actions"]) {
     const cell = document.createElement("th");
-    cell.textContent = label;
-    head.append(cell);
+    cell.scope="col";cell.textContent = label;
+    headRow.append(cell);
   }
-  table.append(head, document.createElement("tbody"));
+  head.append(headRow);table.append(head, document.createElement("tbody"));
   const tbody = table.querySelector("tbody");
 
   for (const user of users) {
@@ -403,7 +403,8 @@ function renderOwnerUsers(users) {
     const notes = dashCell(dashboardAppStatus(user, "notesStatus"));
     const actions = document.createElement("td");
     actions.className = "owner-dash-actions";
-    actions.append(
+    const choices=document.createElement("details"),summary=document.createElement("summary"),buttons=document.createElement("div");summary.textContent="Manage";buttons.className="fj-row-actions";choices.append(summary,buttons);actions.append(choices);
+    buttons.append(
       dashAction(user, "approve", "pip"),
       dashAction(user, "approve", "notes"),
       dashAction(user, "approve", "both"),
@@ -411,6 +412,7 @@ function renderOwnerUsers(users) {
       dashAction(user, "revoke", "notes"),
       dashAction(user, "revoke", "both")
     );
+    for(const [cell,label] of [[account,"Account"],[uidCell,"UID"],[registration,"Registration"],[pip,"PIP"],[notes,"Notes"],[actions,"Actions"]])cell.dataset.label=label;
     row.append(account, uidCell, registration, pip, notes, actions);
     tbody.append(row);
   }
@@ -630,6 +632,7 @@ if (!configured) {
     const resetEmail = $("#reset-email");
     const resetForm = $("#reset-form");
     if (resetEmail && resetForm) {
+      const option=resetForm.closest("details");if(option)option.open=true;
       resetEmail.focus();
       resetForm.scrollIntoView({ behavior: "smooth", block: "center" });
     }

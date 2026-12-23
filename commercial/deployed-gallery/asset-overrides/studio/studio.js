@@ -122,11 +122,11 @@ if(typeof document!=="undefined"){
  $("import-project").addEventListener("change",async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>300000)throw Error();const x=JSON.parse(await file.text());if(x.version!==1||!Array.isArray(x.blocks))throw Error();if(!await askConfirm("Replace this draft with the selected backup, including notes?"))return;model=clean(x);sync();}catch{await informPanel("Could not restore a valid FJ project file.")}finally{e.target.value="";}});
  $("publish-brief").addEventListener("click",()=>download("fj-publishing-request.txt","Project: "+model.name+"\nIndustry: "+model.industry+"\nFirst page free if verified eligible. Additional pages: $10/year each, automatically renewing until cancelled.\nThis is a local planning document, not an order or payment.\nAttach your exported website when contacting a hosting provider.","text/plain;charset=utf-8"));
  $("brief").addEventListener("click",()=>download("fj-project-brief.txt","Project: "+model.name+"\nHeadline: "+model.tagline+"\nDescription: "+model.description+"\nAdditional pages: "+model.pages+"\nIndicative design estimate: "+quote(model.pages)+" SEK\nNo service has been ordered. Hosting, payment and project scope require separate agreement.","text/plain;charset=utf-8"));
- let publishState=null,publishUser=null,publishBusy=false,authPromise=null;
+ let publishState=null,publishUser=null,publishBusy=false,publishConfirming=false,authPromise=null;
  const commercial=commerceOrigin(document.querySelector('meta[name="fj-commerce-origin"]')?.content,location.origin);
  function renderPublish(message){
-   const ready=!!publishUser&&publicationReady(publishState)&&!!normalizeSlug($("publish-slug").value)&&$("accept-terms").checked&&(publishState.firstPageFree===true||($("accept-recurring").checked&&$("accept-territory").checked))&&!publishBusy;
-   for(const id of ["publish","publish-top"])$(id).disabled=!ready;
+   const ready=!!publishUser&&publicationReady(publishState)&&!!normalizeSlug($("publish-slug").value)&&$("accept-terms").checked&&(publishState.firstPageFree===true||($("accept-recurring").checked&&$("accept-territory").checked))&&!publishBusy&&!publishConfirming;
+   $("publish").disabled=!ready;
    $("publish-terms").textContent=publishState?.termsText||"";
    $("accept-terms-label").hidden=!publicationReady(publishState)||!publishUser;
    $("paid-consent").hidden=!publicationReady(publishState)||publishState?.firstPageFree!==false||!publishUser;
@@ -154,7 +154,7 @@ if(typeof document!=="undefined"){
    return authPromise;
  }
  async function refreshPublish(){
-   if(publishBusy)return;
+   if(publishBusy||publishConfirming)return;
    publishState=null;$("accept-terms").checked=false;$("accept-recurring").checked=false;$("accept-territory").checked=false;
    renderPublish("Checking availability...");
    if(!commercial){renderPublish("Publishing is unavailable on this host. You can still download your website for free.");return;}
@@ -170,11 +170,14 @@ if(typeof document!=="undefined"){
  }
  let lastRequest=null;
  async function publishPage(){
-   if($("publish").disabled)return;
-   const slug=normalizeSlug($("publish-slug").value);
-   const payload={slug,project:publicProject(model),pageCount:1,acceptedTermsVersion:publishState.termsVersion,territoryConfirmed:$("accept-territory").checked,recurringConfirmed:$("accept-recurring").checked};
-   if(!await askConfirm(publishState.firstPageFree?"Publish this page publicly?":"Create secure checkout for $10 USD/year, automatically renewing until cancelled? No payment is taken until you authorize it at Stripe."))return;
-   const fingerprint=JSON.stringify(payload);
+   if($("publish").disabled||publishBusy||publishConfirming)return;
+   const makePayload=()=>({slug:normalizeSlug($("publish-slug").value),project:publicProject(model),pageCount:1,acceptedTermsVersion:publishState?.termsVersion,territoryConfirmed:$("accept-territory").checked,recurringConfirmed:$("accept-recurring").checked});
+   const userAtConfirm=publishUser,stateAtConfirm=publishState, fingerprint=JSON.stringify(makePayload());
+   publishConfirming=true;renderPublish();let agreed=false;
+   try{agreed=await askConfirm(publishState.firstPageFree?"Publish this page publicly?":"Continue to $10/year secure checkout? Renews until cancelled.",publishState.firstPageFree?"Publish":"Continue to checkout")}finally{publishConfirming=false;renderPublish()}
+   if(!agreed)return;
+   if(publishUser!==userAtConfirm||publishState!==stateAtConfirm||JSON.stringify(makePayload())!==fingerprint||$("publish").disabled){renderPublish("Your page or account changed. Review before publishing again.");return;}
+
    if(lastRequest?.fingerprint!==fingerprint)lastRequest={fingerprint,key:crypto.randomUUID()};
    publishBusy=true;$("published-link").hidden=true;$("checkout-link").hidden=true;renderPublish("Publishing...");
    try{
@@ -194,7 +197,14 @@ if(typeof document!=="undefined"){
  $("publish-slug").addEventListener("input",()=>renderPublish());
  $("accept-terms").addEventListener("change",()=>renderPublish());
  $("accept-recurring").addEventListener("change",()=>renderPublish());$("accept-territory").addEventListener("change",()=>renderPublish());
- for(const key of ["publish","publish-top"])$(key).addEventListener("click",publishPage);
+ function showStep(step,scroll=true){
+  if(!['style','details','content','preview','publish'].includes(step))return;
+  document.body.dataset.step=step;for(const tab of document.querySelectorAll('.steps [data-step]'))tab.setAttribute('aria-pressed',String(tab.dataset.step===step));
+  for(const section of document.querySelectorAll('.editor-step'))section.hidden=section.id!=='step-'+step;
+  if(scroll)document.querySelector('.steps').scrollIntoView({block:'start',behavior:'smooth'});
+ }
+ for(const tab of document.querySelectorAll('.steps [data-step]'))tab.addEventListener('click',()=>showStep(tab.dataset.step));
+ $("publish").addEventListener("click",publishPage);$("publish-top").addEventListener("click",()=>showStep('publish'));const requestedStep=new URLSearchParams(location.search).get('step');showStep(['style','details','content','preview','publish'].includes(requestedStep)?requestedStep:'style',false);
  sync();refreshPublish();
 }
 

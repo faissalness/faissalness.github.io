@@ -9,7 +9,7 @@
   <title>Equb 08 — FJ</title>
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../styles.css?v=1797775296589">
-  <link rel="stylesheet" href="../equb-08.css?v=20261224-compat2">
+  <link rel="stylesheet" href="../equb-08.css?v=20261224-ux1">
 <link rel="stylesheet" href="/fj.css"><script type="module" src="/fj-shell.mjs"></script></head>
 <body class="site-body equb-body auth-pending">
   <header class="topbar">
@@ -28,9 +28,9 @@
 
   <main class="equb-page">
     <section class="equb-hero" aria-labelledby="equb-title">
-      <p class="eyebrow">FJ / COMMUNITY LEDGER / 08</p>
-      <h1 id="equb-title">Equb<span>.</span></h1>
-      <p>እቁብ · Save together, receive in turn. Create a circle and track contributions.</p>
+      <p class="eyebrow">08 / COMMUNITY LEDGER</p>
+      <h1 id="equb-title">Equb<span>.</span> <small lang="am">እቁብ</small></h1>
+      <p class="equb-lead">Save together. Receive in turn.</p>
       <p class="equb-fact">Payments happen directly between members outside FJ.</p>
       <details class="fj-info"><summary><span aria-hidden="true">ⓘ</span> <span>How Equb works</span></summary><div>
         <p><strong>No custody or automated payouts.</strong> FJ does not hold money, verify payments or guarantee receipt. Fees, deadlines and disputes are members’ responsibility.</p>
@@ -48,8 +48,8 @@
 
     <div id="equb-app" hidden>
       <div class="equb-toolbar">
-        <h2>Your Equb community</h2>
-        <button id="equb-new" disabled class="primary-button compact-btn" type="button">Create Group</button>
+        <div><h2>Circles</h2><p id="equb-circle-count" class="equb-muted"></p></div>
+        <button id="equb-new" disabled class="primary-button compact-btn" type="button">+ Create Group</button>
       </div>
 
       <section id="equb-create" class="equb-panel" aria-labelledby="equb-create-title" hidden>
@@ -58,26 +58,28 @@
           <button id="equb-close-create" class="icon-button" type="button" aria-label="Close creator">×</button>
         </div>
         <form id="equb-create-form" class="equb-form">
-          <label>Group name (sequentially shown as Group 1, Group 2, etc.)<input name="name" maxlength="80" required placeholder="Family Circle"></label>
-          <p>Group name, description and rules may be visible to signed-in users. Never include private information.</p><label>Public description<input name="description" maxlength="1000"></label>
-          <label>Fixed contribution amount (whole units)<input name="contribution" type="number" min="1" max="100000000" required></label>
+          <label>Group name<input name="name" maxlength="80" required placeholder="Family Circle"></label>
+          <label>Public description <small>Optional</small><input name="description" maxlength="1000"></label>
+          <label>Contribution per person<input name="contribution" type="number" min="1" max="100000000" required></label>
           <label>Currency<select name="currency"><option>ETB</option><option>ERN</option><option>SEK</option><option>USD</option><option>EUR</option><option>GBP</option></select></label><label>Schedule<select name="schedule"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></label>
           <label>Maximum members<input name="maxMembers" type="number" min="2" max="100" value="12" required></label>
-          <label>Room passphrase<input name="password" type="password" minlength="10" required maxlength="128" autocomplete="new-password"></label>
-          <label>Public group rules<textarea name="rules" maxlength="3000" rows="5" placeholder="Contribution deadline, evidence method, acknowledgement process…"></textarea></label>
+          <label>Room passphrase <small>At least 10 characters</small><input name="password" type="password" minlength="10" required maxlength="128" autocomplete="new-password"></label>
+          <details class="equb-create-extra"><summary>Group rules · optional</summary><label>Public group rules<textarea name="rules" maxlength="3000" rows="3" placeholder="Deadlines, evidence and acknowledgement"></textarea></label></details><p class="equb-muted equb-form-wide">Group name, description and rules may be visible to signed-in users. Never include private information.</p>
           <label class="equb-consent"><input type="checkbox" required> I understand: participants arrange transfers outside FJ, the group can fail to pay, and acknowledgement is not financial verification.</label><button class="primary-button" type="submit">Create & become administrator</button>
         </form>
       </section>
 
+      <label id="equb-search-label" class="equb-search" hidden><span>Find a circle</span><input id="equb-search" type="search" placeholder="Search title or group number" autocomplete="off"></label>
       <section id="equb-groups" class="equb-groups" aria-label="Equb groups"></section>
+      <section id="equb-open-room" class="equb-room-shell" aria-label="Selected circle" hidden></section>
     </div>
-    <details class="equb-panel" id="equb-planner" aria-labelledby="planner-title"><summary>Optional local practice planner</summary><p class="eyebrow">ዕቁብ / IQQUB • PRIVATE PLANNER</p><h2 id="planner-title">Plan your rotation before you join</h2><p>Plan a rotation locally. Payments remain outside FJ.</p><details class="fj-info"><summary><span aria-hidden="true">ⓘ</span> Local privacy</summary><div>Your plan is visible to anyone using this browser profile. Clear it on shared devices. No bank details, transfers or receipt verification.</div></details><form class="equb-form" id="planner-form"><label>Member pseudonyms (one per line, in your agreed payout order)<textarea name="members" rows="5" required placeholder="Member 1&#10;Member 2&#10;Member 3"></textarea></label><div><label>Contribution per person<input name="amount" type="number" min="1" max="1000000" step="1" value="1000" required></label><label>Currency<select name="currency"><option>ETB</option><option>ERN</option><option>SEK</option><option>USD</option><option>EUR</option></select></label><label>First round date<input name="start" type="date" required></label><label>Frequency<select name="frequency"><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="daily">Daily</option></select></label></div><button class="primary-button">Calculate rotation</button></form><p id="planner-status" aria-live="polite"></p><div id="planner-output" hidden><div id="planner-metrics" class="equb-meta"></div><div class="planner-table-wrap"><table class="planner-table"><thead><tr><th>Round</th><th>Date</th><th>Recipient</th><th>Pool</th><th>External contributions noted</th></tr></thead><tbody id="planner-list"></tbody></table></div><div class="equb-actions"><button type="button" id="planner-export">Download CSV</button><button type="button" id="planner-clear">Clear this local plan</button></div><p>Each checkbox is your own local note; it is not bank confirmation or a shared record. The recipient retains their own contribution; the displayed pool includes it.</p></div></details>
+    <details class="equb-panel" id="equb-planner" aria-labelledby="planner-title"><summary>Practice planner · optional</summary><p class="eyebrow">ዕቁብ / IQQUB • PRIVATE PLANNER</p><h2 id="planner-title">Plan your rotation before you join</h2><p>Plan a rotation locally. Payments remain outside FJ.</p><details class="fj-info"><summary><span aria-hidden="true">ⓘ</span> Local privacy</summary><div>Your plan is visible to anyone using this browser profile. Clear it on shared devices. No bank details, transfers or receipt verification.</div></details><form class="equb-form" id="planner-form"><label>Member pseudonyms (one per line, in your agreed payout order)<textarea name="members" rows="3" required placeholder="Member 1&#10;Member 2&#10;Member 3"></textarea></label><div><label>Contribution per person<input name="amount" type="number" min="1" max="1000000" step="1" value="1000" required></label><label>Currency<select name="currency"><option>ETB</option><option>ERN</option><option>SEK</option><option>USD</option><option>EUR</option></select></label><label>First round date<input name="start" type="date" required></label><label>Frequency<select name="frequency"><option value="weekly">Weekly</option><option value="monthly">Monthly</option><option value="daily">Daily</option></select></label></div><button class="primary-button">Calculate rotation</button></form><p id="planner-status" aria-live="polite"></p><div id="planner-output" hidden><div id="planner-metrics" class="equb-meta"></div><div class="planner-table-wrap"><table class="planner-table"><thead><tr><th>Round</th><th>Date</th><th>Recipient</th><th>Pool</th><th>External contributions noted</th></tr></thead><tbody id="planner-list"></tbody></table></div><div class="equb-actions"><button type="button" id="planner-export">Download CSV</button><button type="button" id="planner-clear">Clear this local plan</button></div><p>Each checkbox is your own local note; it is not bank confirmation or a shared record. The recipient retains their own contribution; the displayed pool includes it.</p></div></details>
   </main>
 
   <footer class="coin-footer">
     <a href="/guide/?topic=equb">Equb help</a>
   </footer>
-  <script type="module" src="../equb-08.js?v=20261224-compat2"></script>
+  <script type="module" src="../equb-08.js?v=20261224-ux1"></script>
 <script type="module" src="/equb-planner.mjs"></script>
 </body>
 </html>

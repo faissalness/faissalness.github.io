@@ -28,7 +28,7 @@
       <a href="/coin-toss-07/">CoinToss <span>07</span></a>
       <a href="/equb-08/">Equb <span>08</span></a><a href="/vip-09/" aria-current="page">VIP <span>09</span></a>
       <button class="icon-button" id="owner-open" type="button" aria-label="Review access requests" title="Review access requests" hidden></button>
-      <button class="icon-button signout" id="sign-out" type="button" aria-label="Sign out" title="Sign out">⇥</button>
+      <button class="icon-button signout" id="sign-out" type="button" aria-label="Sign out" title="Sign out">Sign out</button>
     </nav>
   </header>
 
@@ -51,16 +51,16 @@
       <div class="auth-heading"><p class="eyebrow">FJ / PRIVATE FREQUENCY</p><h1>Step inside<span>—</span></h1><p>Your VIP membership.</p></div>
       <div class="auth-grid">
         <form id="sign-in-form" class="auth-card sign-in-card">
-          <p class="card-index">01 / RETURNING</p><h2>Sign in</h2><p class="card-copy">Pick up where you left off.</p>
+          <h2>Sign in</h2>
           <label for="sign-in-email">Email</label><input id="sign-in-email" type="email" autocomplete="username" required>
           <label for="sign-in-password">Password</label><input id="sign-in-password" type="password" autocomplete="current-password" required>
           <p class="forgot-password-link"><a href="#" id="forgot-password-link" aria-label="Request a password reset link">Forgot password?</a></p>
           <button class="primary-button" type="submit">Sign in</button>
         </form>
 <aside class="auth-card request-card">
-          <p class="card-index">02 / FIRST VISIT</p><h2>Request access</h2><p class="card-copy">Request an account. Approval is required.</p>
-          <form id="request-form" class="compact-form"><label for="request-email">Email</label><input id="request-email" type="email" autocomplete="email" required><label for="request-password">Password</label><input id="request-password" type="password" autocomplete="new-password" required minlength="8"><button class="text-button" type="submit">Request access</button></form>
-          <form id="reset-form" class="compact-form reset-form"><label for="reset-email">Password help</label><input id="reset-email" type="email" autocomplete="email" placeholder="Email for a reset link" required><button class="text-button" type="submit">Send password link</button></form>
+          <details class="fj-auth-option"><summary>Request access</summary><p class="card-copy">Approval is required.</p>
+          <form id="request-form" class="compact-form"><label for="request-email">Email</label><input id="request-email" type="email" autocomplete="email" required><label for="request-password">Password</label><input id="request-password" type="password" autocomplete="new-password" required minlength="8"><button class="text-button" type="submit">Request access</button></form></details>
+          <details class="fj-auth-option" id="reset-option"><summary>Reset password</summary><form id="reset-form" class="compact-form reset-form"><label for="reset-email">Password help</label><input id="reset-email" type="email" autocomplete="email" placeholder="Email for a reset link" required><button class="text-button" type="submit">Send password link</button></form></details>
         </aside>
       </div>
       <p id="status" class="status" role="status" aria-live="polite" aria-atomic="true" hidden></p>
@@ -74,7 +74,7 @@
       <p id="drawer-status" class="status drawer-status" role="status" aria-live="polite" hidden></p>
       <div class="owner-dash-search">
         <input id="owner-users-search" type="search" autocomplete="off" aria-label="Search registered accounts by email or name" placeholder="Search registered accounts…">
-        <button id="owner-users-refresh" class="compact-btn primary-button" type="button">Refresh ↻</button>
+        <button id="owner-users-refresh" class="compact-btn primary-button" type="button">Refresh</button>
       </div>
       <div class="owner-users-scroll">
         <table id="owner-users-table" class="owner-users-table" aria-label="Registered PIP and Notes accounts"></table>

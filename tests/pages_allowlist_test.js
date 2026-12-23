@@ -11,7 +11,7 @@ assert.ok(allowlistSection, 'Pages workflow must use an explicit public file all
 const allowlist = allowlistSection.replace(/\\/g, '').trim().split(/\s+/).filter(Boolean);
 const required = [
   'index.html', 'meet.html', 'gods.html', 'notes.html', 'random.html', 'qr.html', 'pip.html', 'ground-zero.html',
-  'app.js', 'private-page.js', 'notes.js', 'pip.js', 'ground-zero.js', 'note-crypto.mjs', 'random.js', 'qr-client.js', 'qr-tech.js', 'qr-url.js',
+  'app.js', 'private-page.js', 'notes.js', 'pip.js', 'ground-zero.js', 'note-crypto.mjs', 'random.js', 'qr-client.js', 'qr-tech.js', 'qr-url.js', 'qr-ux.css',
   'destinations.js', 'firebase-config.js', 'styles.css', 'favicon.svg', 'qr.png',
   'coin-toss.html', 'coin-toss.js', 'jim-yass-06.js', 'jim-yass-06.css', 'jim-yass-06-audio.js',
   'jim-yass-06-entry.js', 'jim-yass-06-entry.css', 'equb-08.js', 'equb-08.css', 'fj-dialog.mjs', 'fj-dialog.css'

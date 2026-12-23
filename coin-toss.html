@@ -55,10 +55,10 @@
     <aside class="coin-controls" aria-label="CoinToss settings and history">
       <section class="coin-panel">
         <div class="coin-panel-heading">
-          <p class="card-index">07 / CONTROL</p>
+          <p class="card-index">Coin controls</p>
           <button class="coin-icon-button" id="coin-mute" type="button" aria-label="Mute coin sound" aria-pressed="false">♪</button>
         </div>
-
+        <details class="fj-optional coin-settings"><summary>Settings</summary>
         <fieldset>
           <legend>Theme</legend>
           <div class="coin-segmented" id="coin-theme">
@@ -94,6 +94,7 @@
 
         <button class="coin-share" id="coin-share" type="button">Share this setup</button>
         <p class="coin-share-status" id="coin-share-status" role="status" aria-live="polite"></p>
+        </details>
       </section>
 
       <section class="coin-history" aria-labelledby="history-title">
@@ -105,14 +106,13 @@
           <div><span data-heads-label>HEADS</span><strong id="heads-count">0</strong></div>
           <div><span data-tails-label>TAILS</span><strong id="tails-count">0</strong></div>
         </div>
-        <ol id="coin-history-list" class="coin-history-list" aria-label="Coin toss history"></ol>
+        <details class="fj-optional"><summary>Recent tosses</summary><ol id="coin-history-list" class="coin-history-list" aria-label="Coin toss history"></ol></details>
       </section>
     </aside>
   </main>
 
   <footer class="coin-footer">
-    <span>CRYPTOGRAPHICALLY RANDOM</span>
-    <span>NO ACCOUNT / NO TRACKING</span>
+    <span>Fair, local coin toss</span>
   </footer>
   <script type="module" src="coin-toss.js?v=20261213-1"></script>
 </body>

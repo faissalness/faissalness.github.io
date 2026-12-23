@@ -34,7 +34,7 @@ jobs:
           mkdir -p dist
           for file in \
             index.html meet.html gods.html notes.html random.html qr.html pip.html coin-toss.html ground-zero.html \
-            app.js private-page.js notes.js pip.js ground-zero.js coin-toss.js equb-08.js equb-08.css note-crypto.mjs random.js qr-client.js qr-tech.js qr-url.js destinations.js \
+            app.js private-page.js notes.js pip.js ground-zero.js coin-toss.js equb-08.js equb-08.css note-crypto.mjs random.js qr-client.js qr-tech.js qr-url.js qr-ux.css destinations.js \
             jim-yass-06.js jim-yass-06.css jim-yass-06-audio.js jim-yass-06-entry.js jim-yass-06-entry.css \
             firebase-config.js styles.css fj.css fj-shell.mjs fj-dialog.mjs fj-dialog.css fj-hub.css equb-planner.mjs favicon.svg qr.png random-qr.png; do
             test -f "$file"

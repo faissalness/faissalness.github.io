@@ -32,10 +32,10 @@
     <section class="gz-hero">
       <p class="eyebrow">FJ / GROUND ZERO 00 — OWNER & ADMIN CONTROL CENTER</p>
       <h1>Ground Zero <span>00</span></h1>
-      <p class="gz-sub">Approvals, revocations, suspension and account management — enforced by the backend.</p>
+      <p class="gz-sub">Manage account permissions.</p>
     </section>
-    <section class="gz-card">
-      <h2>Authorized Admins</h2>
+    <details class="gz-card fj-optional">
+      <summary>Authorized admins</summary>
       <p class="gz-sub">The owner authorizes admins here; authorized admins can enter Ground Zero.</p>
       <form id="gz-admin-form" class="gz-admin-form">
         <label for="gz-admin-uid">Admin UID</label>
@@ -45,17 +45,17 @@
         <button class="primary-button compact-btn" type="submit">Authorize Admin</button>
       </form>
       <div id="gz-admins-list" class="gz-admins-list" aria-label="Authorized admins"></div>
-    </section>
+    </details>
     <section class="gz-card">
       <div class="gz-search-row">
         <label for="gz-search">Search accounts by email, UID, or name</label>
         <input id="gz-search" type="search" autocomplete="off" placeholder="Search accounts…">
-        <button id="gz-refresh" type="button" class="text-button">Refresh ↻</button>
+        <button id="gz-refresh" type="button" class="text-button">Refresh</button>
       </div>
       <div id="gz-accounts-scroll" class="gz-accounts-scroll">
         <table id="gz-accounts-table" class="gz-accounts-table" aria-label="Registered accounts and permission states"></table>
         <p id="gz-empty" class="gz-empty" hidden>No accounts match the current search.</p>
-        <p id="gz-accounts-note" class="gz-sub">Site access and PIP/Notes access are managed separately.</p>
+        <p id="gz-accounts-note" class="gz-sub">Website authorization (main site) is separate from PIP/Notes authorization.</p>
       </div>
     </section>
   </main>

@@ -5,7 +5,7 @@ const status=s=>$('status').textContent=s;
 const el=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e};
 function estimate(){const n=Number($('pages').value);$('estimate').textContent=Number.isInteger(n)&&n>=1&&n<=100?new Intl.NumberFormat('sv-SE').format(n*750)+' SEK design estimate':'Select 1–100 pages.'}
 $('pages').addEventListener('input',estimate);
-$('allow-contact').addEventListener('change',()=>{$('contact').disabled=!$('allow-contact').checked;$('contact').required=$('allow-contact').checked;if(!$('allow-contact').checked)$('contact').value=''});
+function updateContact(){const allowed=$('allow-contact').checked;$('contact').disabled=!allowed;$('contact').required=allowed;$('contact').hidden=!allowed;$('contact-label').hidden=!allowed;if(!allowed)$('contact').value=''}$('allow-contact').addEventListener('change',updateContact);
 function update(){const valid=!!identity?.emailVerified&&!!terms?.ready;$('fields').disabled=!valid||busy;$('refresh').disabled=!valid;$('sign-in').hidden=valid||!terms?.ready}
 async function request(path,options={}){
  if(!identity?.emailVerified)throw Error('Verified account required.');
@@ -46,7 +46,7 @@ $('form').addEventListener('submit',async e=>{
  try{
   const data={businessName:$('business').value,pages:Number($('pages').value),domainPreference:$('domain').value,desiredDomain:$('desired').value,hostingPreference:$('hosting').value,brief:$('brief').value,contactEmail:$('contact').value,contactConsent:$('allow-contact').checked,acceptedTermsVersion:$('accept').checked?terms.termsVersion:''};
   const result=await request('/custom-sites/request',{method:'POST',body:JSON.stringify(data)});
-  $('form').reset();$('contact').disabled=true;$('contact').required=false;estimate();status(result.message);scope='mine';await load();
+  $('form').reset();updateContact();estimate();status(result.message);scope='mine';$('request-history').open=true;await load();
  }catch(e){status(e.message)}finally{busy=false;update()}
 });
 if(location.origin===ORIGIN){
@@ -56,7 +56,7 @@ if(location.origin===ORIGIN){
    $('terms').textContent=terms.termsText;
    const [a,b,c]=await Promise.all([import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js'),import('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js'),import('/firebase-config.js')]);
    const app=a.getApps().length?a.getApp():a.initializeApp(c.firebaseConfig);
-   b.onAuthStateChanged(b.getAuth(app),u=>{identity=u;scope='mine';$('requests').replaceChildren();$('owner-dashboard').hidden=true;update();status(u?.emailVerified?'Private quote requests are available.':'Sign in with a verified email.');load()});
+   b.onAuthStateChanged(b.getAuth(app),u=>{identity=u;scope='mine';$('requests').replaceChildren();$('owner-dashboard').hidden=true;update();status(u?.emailVerified?'Ready.':'Sign in with a verified email.');load()});
   }else status('Private quote requests are not available yet. No details have been sent.');
  }catch{status('Private quote service unavailable. No details have been sent.')}
 }else status('Private quote requests require the verified FJ Studio host.');

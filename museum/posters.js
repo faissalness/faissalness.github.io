@@ -40,7 +40,7 @@ function display(){
    try{localStorage.setItem("fj.museum.1",JSON.stringify([...saved]));}catch{local=false;}
    display();(document.querySelector('[aria-label="Favorite '+title+'"]')||document.querySelector('[data-filter="saved"]')).focus({preventScroll:true});};
   edit.onclick=()=>{current=i;$("caption").value=caption;$("preview").replaceChildren(node("canvas"));update();$("edit").showModal();$("caption").focus();};
-  controls.append(favorite,edit);article.append(num,poster,node("h3",title),node("p",note),controls);$("gallery").append(article);
+  const details=node("details"),summary=node("summary","ⓘ About");details.append(summary,node("p",note));controls.append(favorite,edit);article.append(num,poster,node("h3",title),controls,details);$("gallery").append(article);
  });
  $("status").textContent=(!$("gallery").children.length?"Save a poster to see it here. ":"")+(!local?"Favorites are available in this tab only.":"");
 }

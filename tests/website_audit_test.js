@@ -32,7 +32,7 @@ console.log(` PASS: All ${HTML_FILES.length} HTML pages exist and are non-empty.
 // 1a. Verify the FJ favicon is linked on every public page
 HTML_FILES.forEach(file => {
   const content = fs.readFileSync(path.join(ROOT, file), 'utf8');
-  assert.ok(content.includes('<link rel="icon" href="favicon.svg"'), `${file} must link the FJ favicon`);
+  assert.ok(/<link rel="icon" href="\/?favicon\.svg"/.test(content), `${file} must link the FJ favicon`);
 });
 assert.ok(fs.readFileSync(path.join(ROOT, 'favicon.svg'), 'utf8').includes('>fj</text>'),
   'Favicon must show lowercase white fj lettering');
@@ -72,8 +72,8 @@ passedAudits += 3;
 const qrPage = fs.readFileSync(path.join(ROOT, 'qr.html'), 'utf8');
 assert.ok(qrPage.includes('class="qr-tech-page"') && qrPage.includes('qr-tech.js')
   && qrPage.includes('class="qr-tech-image"')
-  && !/<main[^>]*>[\s\S]*<(?:h1|h2|p|footer|button)\b/i.test(qrPage),
-  'QR-tech must show only its generated code below the generic navigation');
+  && qrPage.includes('href="/toolbox/#qr"') && qrPage.includes('https://en.wikipedia.org/wiki/Alain_Tourret'),
+  'QR-tech must retain the intended generated code and expose the actual local QR creator');
 assert.ok(fs.readFileSync(path.join(ROOT, 'styles.css'), 'utf8').includes('.qr-tech-body:before{display:none}')
   && fs.readFileSync(path.join(ROOT, 'qr-tech.js'), 'utf8').includes('generateQrMatrix(destination, 6, "M")')
   && fs.readFileSync(path.join(ROOT, 'qr-tech.js'), 'utf8').includes('https://en.wikipedia.org/wiki/Alain_Tourret'),

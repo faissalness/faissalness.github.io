@@ -70,7 +70,7 @@ function row(item,detail=false){
  if(detail)a.append(node('span',item[4]));
  box.append(a,star);return box;
 }
-const families={'Create':['Studio','Toolbox','Poster maker','Launch checklist'],'Community':['Equb','PIP + Notes','Notes','VIP','JimYass'],'Discover':['Museum MEME','CoinToss','QR-tech','Meet me','To the gods']};
+const families={'Create':['Publish website','Custom website quote','Studio','Toolbox','Poster maker','Launch checklist'],'Community':['Equb','PIP + Notes','Notes','VIP','JimYass'],'Discover':['Museum MEME','CoinToss','QR-tech','Meet me','To the gods']};
 function showMenu(){
  results.replaceChildren();chips.replaceChildren();
  const groups=['Products','Pinned',...new Set(serviceList.map(t=>t.category))];
@@ -163,5 +163,7 @@ function checklist(){
  };
 }
 if($('fj-project'))$('fj-project').onchange=checklist;
+function showChecklistHash(){if(['#fj-project','#fj-checklist','#fj-flow'].includes(location.hash)&&$('fj-checklist'))$('fj-checklist').open=true;}
+showChecklistHash();addEventListener('hashchange',showChecklistHash);
 pinboard();
 import('./services/catalog.mjs').then(({tools})=>{serviceList=tools;items=routes(tools);pinboard();checklist();if(modal.open&&mode==='menu')showMenu()}).catch(()=>{if($('fj-steps'))$('fj-steps').textContent='Checklist unavailable. Open Services to try the tools.'});

@@ -30,7 +30,7 @@
     <section id="pip-auth" class="pip-auth">
       <p class="eyebrow">FJ / PRIVATE FREQUENCY / 04</p>
       <h1>PIP and<br><span>Your Notes.</span></h1>
-      <p class="pip-copy">A private notes space for your account. Users authenticate on the main FJ website — there is no separate PIP login.</p>
+      <p class="pip-copy">Users authenticate on the main FJ website.</p>
     </section>
     <section id="pip-notes" class="pip-notes" hidden>
       <div class="pip-heading"><div><p class="eyebrow">YOUR PRIVATE SPACE</p><h1 id="pip-welcome">Your Notes.</h1></div><button id="pip-sign-out" class="text-button" type="button">Sign out</button></div>
@@ -42,7 +42,7 @@
       </nav>
       <section id="pip-view-notes" class="pip-view">
       <div id="pip-notes-layout" class="pip-notes-layout">
-        <aside class="pip-note-list-panel"><div class="pip-list-heading"><h2>Notes</h2><button class="compact-btn primary-button" id="pip-new-note" type="button">New note +</button></div><div id="pip-note-list" class="pip-note-list" aria-live="polite"></div><h2>Trash</h2><div id="pip-trash-list" class="pip-note-list" aria-live="polite"></div></aside>
+        <aside class="pip-note-list-panel"><div class="pip-list-heading"><h2>Notes</h2><button class="compact-btn primary-button" id="pip-new-note" type="button">New note +</button></div><div id="pip-note-list" class="pip-note-list" aria-live="polite"></div><details class="fj-optional"><summary>Trash</summary><div id="pip-trash-list" class="pip-note-list" aria-live="polite"></div></details></aside>
         <form id="pip-note-form" class="pip-editor">
           <div class="pip-editor-heading"><input id="pip-note-title" class="note-title-input" maxlength="160" placeholder="Untitled note" aria-label="Note title"><button id="pip-delete-note" class="compact-btn danger-btn" type="button" hidden>Delete</button></div>
           <div class="pip-note-security"><label class="pip-protection-toggle"><input id="pip-note-protected" type="checkbox"> Protect this note with a separate password</label><div class="pip-note-password-row"><label class="sr-only" for="pip-note-password">Note protection password</label><input id="pip-note-password" type="password" minlength="8" maxlength="256" autocomplete="off" placeholder="Note password (8+ characters)" hidden><button id="pip-note-unlock" class="text-button" type="button" hidden>Unlock note</button></div><p id="pip-note-lock-status" class="micro-note" role="status" aria-live="polite" hidden></p></div>
@@ -65,8 +65,8 @@
       <section id="pip-view-pals" class="pip-view" hidden>
         <div class="pip-pal-grid">
           <aside class="pip-note-list-panel pip-pal-sidebar">
-            <section class="pip-profile-photo-panel" aria-labelledby="pip-profile-photo-title">
-              <h2 id="pip-profile-photo-title">Profile photo</h2>
+            <details class="pip-profile-photo-panel fj-optional" aria-labelledby="pip-profile-photo-title">
+              <summary id="pip-profile-photo-title">Profile photo</summary>
               <div id="pip-own-avatar" class="pip-avatar pip-avatar-large" aria-label="Your profile photo"></div>
               <label for="pip-profile-photo">Choose an image</label>
               <input id="pip-profile-photo" type="file" accept="image/png,image/jpeg,image/webp">
@@ -75,12 +75,12 @@
                 <button id="pip-remove-profile-photo" class="text-button" type="button">Remove</button>
               </div>
               <p id="pip-profile-photo-status" class="micro-note" role="status" aria-live="polite"></p>
-            </section>
+            </details>
             <form id="pip-pal-invite-form" class="pip-pal-invite"><label for="pip-pal-email">Invite a Pal by email</label><div><input id="pip-pal-email" type="email" autocomplete="email" required><button class="primary-button compact-btn" type="submit">+Pal</button></div></form>
             <form id="pip-profile-search" class="pip-pal-invite"><label for="pip-profile-query">Find a PIP profile</label><div><input id="pip-profile-query" type="search" autocomplete="off"><button class="primary-button compact-btn" type="submit">Search</button></div></form>
             <div id="pip-profile-results" class="pip-note-list" aria-live="polite"></div>
             <h2>Your Pals</h2><div id="pip-pal-list" class="pip-note-list" aria-live="polite"></div>
-            <h2>Invitations</h2><div id="pip-pal-invitations" class="pip-note-list" aria-live="polite"></div>
+            <details class="fj-optional" id="pip-invitations-disclosure"><summary>Invitations <span id="pip-invite-count"></span></summary><div id="pip-pal-invitations" class="pip-note-list" aria-live="polite"></div></details>
           </aside>
           <section class="pip-editor pip-pal-conversation" aria-label="Post It Pal conversation">
             <h2 id="pip-pal-title">Choose a Pal</h2><div id="pip-pal-messages" class="pip-pal-messages" aria-live="polite"></div>
@@ -89,9 +89,8 @@
         </div>
       </section>
       <section id="pip-view-noty" class="pip-view" hidden><p class="eyebrow">NOTY / INBOX</p><h2>Notifications</h2><div id="pip-noty-list" class="pip-noty-list" aria-live="polite"></div></section>
-      <section class="pip-account-controls" aria-labelledby="pip-account-title">
-        <p class="eyebrow">ACCOUNT / LIFECYCLE</p>
-        <h2 id="pip-account-title">Account controls</h2>
+      <details id="pip-account-disclosure" class="pip-account-controls fj-optional">
+        <summary id="pip-account-title">Account controls</summary>
         <p id="pip-deletion-status" class="micro-note" role="status" aria-live="polite">Loading account status…</p>
         <button id="pip-schedule-deletion" class="text-button" type="button">Schedule 30-day account deletion</button>
         <button id="pip-cancel-deletion" class="text-button" type="button" hidden>Cancel scheduled deletion</button>
@@ -103,10 +102,9 @@
             <button class="danger-btn compact-btn" type="submit">Permanently delete account</button>
           </form>
         </div>
-      </section>
-      <p class="micro-note">Your notes are scoped to your signed-in account.</p>
+      </details>
     </section>
-    <footer class="page-footer"><a href="/">← Back to the signal</a><span>PIP / NOTES 004</span></footer>
+    <footer class="page-footer"><a href="/">FJ Home</a><span>PIP / NOTES 004</span></footer>
   </main>
   <script type="module" src="pip.js?v=20261119-2"></script>
 </body>

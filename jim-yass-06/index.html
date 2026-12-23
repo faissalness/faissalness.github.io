@@ -26,7 +26,7 @@
       <a href="/jim-yass-06/" aria-current="page">JimYass <span>06</span></a>
       <a href="/coin-toss-07/">CoinToss <span>07</span></a>
       <a href="/equb-08/">Equb <span>08</span></a><a href="/vip-09/">VIP <span>09</span></a>
-      <button class="icon-button signout" id="sign-out" type="button" aria-label="Sign out" title="Sign out">⇥</button>
+      <button class="icon-button signout" id="sign-out" type="button" aria-label="Sign out" title="Sign out">Sign out</button>
     </nav>
   </header>
 
@@ -37,7 +37,7 @@
     <section id="jy-auth-gate" class="jy-auth-gate" aria-labelledby="jy-gate-title" hidden>
       <p class="eyebrow">FJ / PRIVATE FREQUENCY / 006</p>
       <h1 id="jy-gate-title">JimYass<br><span>06 Showroom.</span></h1>
-      <p id="jy-gate-copy" class="jy-gate-copy">Access to the JimYass 06 marketplace requires a verified, approved FJ account. Sign in on the main FJ website — there is no separate login.</p>
+      <p id="jy-gate-copy" class="jy-gate-copy">Sign in with an approved FJ account.</p>
       <div class="jy-gate-actions">
         <a class="primary-button" href="/">Sign in on FJ Home</a>
       </div>
@@ -49,15 +49,14 @@
       <section class="jy-hero" aria-labelledby="jy-hero-title">
         <div class="jy-hero-copy">
           <p class="eyebrow">FJ / JIMYASS 06 <span class="live-dot" aria-hidden="true"></span> TELEMETRY &amp; GARAGE</p>
-          <h1 id="jy-hero-title">JimYass <span>06</span><br>Hyper-Garage.</h1>
-          <p class="jy-hero-intro">A private automotive showroom and marketplace.</p>
+          <h1 id="jy-hero-title">JimYass <span>06</span> Hyper-Garage</h1>
 
           <div class="jy-audio-controls" role="group" aria-label="Engine rev sound and motion controls">
             <button id="jy-rev-btn" class="primary-button jy-rev-button" type="button">
               Ignite &amp; Rev (Khan ×3) <span>⚡</span>
             </button>
             <button id="jy-replay-btn" class="jy-ctrl-btn" type="button" aria-label="Replay engine rev sound">
-              ↻ Replay
+              Replay
             </button>
             <button id="jy-mute-btn" class="jy-ctrl-btn" type="button" aria-pressed="false">
               🔊 Sound On
@@ -315,7 +314,7 @@
           </div>
         </div>
 
-        <div class="jy-filter-row">
+        <details class="fj-optional jy-filter-options"><summary>Filters &amp; sort</summary><div class="jy-filter-row">
           <div class="jy-filter-field">
             <label for="jy-filter-make">Make</label>
             <select id="jy-filter-make"><option value="">All makes</option></select>
@@ -357,7 +356,7 @@
             </select>
           </div>
           <button id="jy-reset-filters" class="text-button jy-reset-btn" type="button">Reset</button>
-        </div>
+        </div></details>
       </section>
 
       <!-- Listings Grid + Loading + Empty States -->
@@ -476,7 +475,7 @@
     </div>
 
     <footer class="page-footer">
-      <a href="/">← Back to the signal</a>
+      <a href="/">FJ Home</a>
       <span>FJ / JIMYASS 006 · © 2026 FJ ALL RIGHTS RESERVED</span>
     </footer>
   </main>

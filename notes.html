@@ -24,7 +24,7 @@
       <a href="/coin-toss-07/">CoinToss <span>07</span></a>
       <a href="/equb-08/">Equb <span>08</span></a><a href="/vip-09/">VIP <span>09</span></a>
       <a href="qr/">QR-tech <span>05</span></a>
-      <button class="icon-button signout" id="sign-out" type="button" aria-label="Sign out" title="Sign out">⇥</button>
+      <button class="icon-button signout" id="sign-out" type="button" aria-label="Sign out" title="Sign out">Sign out</button>
     </nav>
   </header>
 
@@ -54,12 +54,12 @@
           <!-- Note items rendered dynamically -->
         </div>
 
-        <div class="sidebar-footer">
+        <details class="fj-optional"><summary>Backup &amp; admin</summary><div class="sidebar-footer">
           <button type="button" id="export-backup-btn" class="text-button">Export Backup</button>
           <label for="import-backup-file" class="text-button file-label">Import Backup</label>
           <input type="file" id="import-backup-file" accept=".json" class="visually-hidden">
           <button type="button" id="manage-admins-btn" class="text-button" hidden>Manage Admins</button>
-        </div>
+        </div></details>
       </aside>
 
       <!-- Note Editor -->
@@ -75,11 +75,11 @@
           </div>
 
           <div class="tags-input-bar">
-            <input type="text" id="note-tags" placeholder="Tags (separated by comma or space, e.g. #ideas, #design)">
+            <input type="text" id="note-tags" placeholder="Tags (e.g. #ideas)">
           </div>
 
           <div class="editor-body">
-            <textarea id="note-content" class="note-textarea" placeholder="Write or paste your note here… (You can paste text or images directly from your clipboard)"></textarea>
+            <textarea id="note-content" class="note-textarea" placeholder="Write or paste a note…"></textarea>
           </div>
 
           <!-- Attachments Panel -->
@@ -93,7 +93,7 @@
             <div id="attachments-gallery" class="attachments-gallery">
               <!-- Thumbnails and file chips rendered here -->
             </div>
-            <p class="micro-note">Attachments are preserved with your note and stored in local IndexedDB. Use Export Backup to transfer between devices.</p>
+            <details class="fj-info"><summary><span aria-hidden="true">ⓘ</span> Attachment storage</summary><div>Attachments stay on this device. Export Backup to transfer between devices.</div></details>
           </div>
         </form>
       </section>
@@ -143,7 +143,7 @@
     </aside>
 
     <footer class="page-footer">
-      <a href="/">← Back to the signal</a>
+      <a href="/">FJ Home</a>
       <span>FJ / OWNER FREQUENCY / 003</span>
     </footer>
   </main>
