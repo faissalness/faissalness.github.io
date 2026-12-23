@@ -1,292 +1,39 @@
-// Copyright (c) 2026 FJ. All Rights Reserved.
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { firebaseConfig, ownerUid } from "./firebase-config.js";
-
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
-const API = "https://fj-api.jimyass.workers.dev";
-let activeUser = null, authEpoch = 0, communityReady = false;
-
-const $ = selector => document.querySelector(selector);
-function setStatus(message, state = "info") {
-  const el = $("#equb-status");
-  if (!el) return;
-  if (!message) { el.hidden = true; el.textContent = ""; return; }
-  el.textContent = message;
-  el.dataset.state = state;
-  el.hidden = false;
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {firebaseConfig} from "./firebase-config.js";
+const auth=getAuth(initializeApp(firebaseConfig)),API="https://fj-api.jimyass.workers.dev";
+let user=null,epoch=0,selection=0;
+const $=s=>document.querySelector(s),el=(tag,cls="",t="")=>{const x=document.createElement(tag);x.className=cls;x.textContent=t;return x};
+function msg(t,err=false){const n=$("#equb-status");n.hidden=!t;n.textContent=t;n.dataset.state=err?"error":"info"}
+async function api(path,body){if(!user)throw Error("Sign in required");const e=epoch,token=await user.getIdToken();if(e!==epoch)throw Error("Sign-in changed");const r=await fetch(API+path,{method:body?"POST":"GET",headers:{Authorization:"Bearer "+token,...(body?{"Content-Type":"application/json"}:{})},...(body?{body:JSON.stringify(body)}:{})});const d=await r.json();if(e!==epoch)throw Error("Sign-in changed");if(!r.ok)throw Object.assign(Error(d.error||"Request failed"),{status:r.status});return d}
+function button(label,fn){const b=el("button","equb-secondary",label);b.type="button";b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){msg(e.message,true)}finally{b.disabled=false}};return b}
+function input(label,opts={}){const l=el("label","",label),x=el(opts.area?"textarea":"input");Object.assign(x,opts);l.append(x);return [l,x]}
+function form(label,fields,submit){const f=el("form","equb-form"),b=el("button","primary-button",label);b.type="submit";f.append(...fields,b);f.onsubmit=async e=>{e.preventDefault();b.disabled=true;try{await submit();f.reset()}catch(err){msg(err.message,true)}finally{b.disabled=false}};return f}
+const path=id=>"/api/equb/groups/"+id;
+async function loadGroups(){const d=await api("/api/equb/groups");$("#equb-new").disabled=false;const host=$("#equb-groups");host.replaceChildren();if(!Array.isArray(d.groups)||!d.groups.length){host.append(el("p","","No circles yet. Create one to begin."));return}
+ for(const g of d.groups){if(!g||typeof g.title!=="string"||!Number.isSafeInteger(g.sequenceNumber)||!/^[a-f0-9]{32}$/.test(g.id))continue;const card=el("article","equb-card");card.append(el("p","eyebrow","GROUP "+g.sequenceNumber+" · "+g.status),el("h3","",g.title),el("p","equb-members",g.activeMembers+"/"+g.maxMembers+" active · "+g.frequency),el("p","equb-pot",g.contributionAmount+" "+g.currency+" / member"),el("p","","Planned pot: "+(g.activeMembers*g.contributionAmount).toLocaleString()+" "+g.currency+" · not a held balance"));
+ const room=el("section","equb-panel");room.hidden=true;card.append(button("Open circle",async()=>{room.hidden=false;await renderRoom(g,room)}),room);host.append(card)
+ }}
+async function renderRoom(g,room){const seq=++selection;room.replaceChildren(el("p","","Loading circle…"));let data;try{data=await api(path(g.id))}catch(e){if(seq!==selection)return;room.replaceChildren(el("p","",e.message));if(e.status===403&&g.status==="forming"&&!/awaiting approval/i.test(e.message)){
+ const [pl,p]=input("Room passphrase",{type:"password",required:true,maxLength:128});const agree=el("label","equb-consent","Participants arrange their own external transfers; FJ never holds money, verifies payments or guarantees repayment. I accept Equb 08 Terms v1.");const tick=el("input");tick.type="checkbox";tick.required=true;agree.prepend(tick);
+ room.append(form("Request membership",[pl,agree],async()=>{await api(path(g.id)+"/join",{passphrase:p.value,termsAccepted:true,termsVersion:"Equb 08 Terms v1"});msg("Join request submitted; await administrator approval.");room.textContent="Membership pending."}))}return}
+ if(seq!==selection)return;room.replaceChildren();if(data.membership?.status!=="active"){room.append(el("p","","Membership "+(data.membership?.status||"unavailable")+". Wait for approval."));return}
+ const {group,membership,cycle}=data, members=Array.isArray(data.members)?data.members:[],posts=Array.isArray(data.posts)?data.posts:[],contributions=Array.isArray(data.contributions)?data.contributions:[],admin=membership.role==="admin"&&group.adminUid===user.uid,secure=data.equbProtocol===2,alias=id=>members.find(m=>m.uid===id)?.alias||"Member",act=async(action,more={})=>{await api(path(g.id)+"/action",{action,...more});await renderRoom(g,room)};
+ room.append(el("h3","",group.displayName+" · "+group.title),el("p","",group.description||""),el("p","equb-members",group.rules||"No additional rules"),el("p","equb-members","You participate as "+membership.alias+". External transfers are not verified."));
+ if(!secure)room.append(el("p","equb-risk","Legacy service: room discussion available; contributions, rotation and payout controls are paused pending the verified backend update. No financial transfer is enabled."));
+ const roster=el("section","equb-community");roster.append(el("h4","","Members"));for(const m of members.filter(m=>m.status==="active"||secure&&admin&&m.status==="pending")){const row=el("div","equb-actions");row.append(el("span","",m.status==="pending"?"Pending membership request":m.alias+" · active"+(m.role==="admin"?" · admin":"")));
+ if(secure&&admin&&group.status==="forming"&&m.uid!==user.uid){if(m.status==="pending")row.append(button("Approve",()=>act("approve",{targetUid:m.uid})));row.append(button("Remove",async()=>{if(confirm(m.status==="pending"?"Decline this membership request?":"Remove this active member?"))await act("remove",{targetUid:m.uid})}));if(m.status==="active")row.append(button("Make administrator",async()=>{if(confirm("Transfer administration?"))await act("transfer",{targetUid:m.uid})}))}roster.append(row)}room.append(roster);
+ if(!cycle&&secure&&admin&&group.status==="forming"){const [l,date]=input("First round deadline",{type:"date",required:true});date.min=new Date().toISOString().slice(0,10);room.append(form("Start & lock rotation",[l],()=>act("start",{deadlineAt:Date.parse(date.value+"T23:59:59Z")})))}
+ if(secure&&cycle){let order=[];try{order=JSON.parse(cycle.rotation_json||"[]")}catch{}const panel=el("section","equb-panel");panel.append(el("h4","","Cycle "+group.cycleNumber+" · round "+cycle.round_number),el("p","equb-pot",cycle.round_amount+" "+group.currency+" expected combined contribution"),el("p","","Deadline: "+new Date(Number(cycle.deadline_at)).toLocaleString()),el("p","","Current recipient: "+alias(cycle.recipient_uid)),el("p","","Status: "+cycle.status+" / "+cycle.payout_status));const list=el("ol");order.forEach((uid,i)=>list.append(el("li",i+1===cycle.round_number?"equb-round":"",alias(uid)+(i+1===cycle.round_number?" · current recipient":""))));panel.append(list);
+ const recipient=cycle.recipient_uid===user.uid;
+ for(const c of contributions){const row=el("div","equb-actions");row.append(el("span","",alias(c.uid)+" · "+(c.uid===cycle.recipient_uid?"retains own share":c.status)));if(secure&&recipient&&c.status==="proof_submitted"&&c.uid!==user.uid&&cycle.payout_status!=="confirmed")row.append(button("Acknowledge",()=>act("receipt_confirm",{targetUid:c.uid})),button("Dispute",()=>act("dispute",{targetUid:c.uid})));panel.append(row)}
+ if(secure&&cycle.payout_status!=="confirmed"&&!recipient&&contributions.find(c=>c.uid===user.uid)?.status==="pending"){const [l,ref]=input("Non-sensitive external reference",{required:true,minLength:4,maxLength:180});panel.append(form("Record external contribution",[l],()=>act("receipt",{receiptRef:ref.value,feeAmount:0,evidence:"External contribution declared; not verified"})))}
+ if(secure&&recipient&&cycle.payout_status!=="confirmed"&&order.filter(uid=>uid!==user.uid).every(uid=>contributions.some(c=>c.uid===uid&&c.status==="confirmed"))){const [l,n]=input("Acknowledgement note",{required:true,minLength:4,maxLength:200});panel.append(form("Acknowledge whole round (no transfer)",[l],()=>act("payout_confirm",{evidence:n.value})))}
+ if(secure&&cycle.payout_status==="confirmed"){if(cycle.round_number===order.length)panel.append(button("Vote for redraw next cycle",()=>act("reset_vote",{reset:true})));if(admin)panel.append(button("Advance completed round",()=>act("advance_round")))}room.append(panel)
+ }
+ const discussion=el("section","equb-community");discussion.append(el("h4","","Conversation · ውይይት"));const [l,t]=input("Share with your circle",{area:true,required:true,maxLength:2000});discussion.append(form("Post",[l],()=>act("post",{body:t.value})),button("Refresh",()=>renderRoom(g,room)));
+ for(const p of posts.filter(p=>p.kind==="post")){const tile=el("article","equb-chat");tile.append(el("strong","",p.authorAlias),el("p","",p.body));for(const c of posts.filter(c=>c.kind==="comment"&&c.parentId===p.id))tile.append(el("p","equb-replies",c.authorAlias+": "+c.body));const [rl,rt]=input("Reply",{required:true,maxLength:2000});tile.append(form("Reply",[rl],()=>act("comment",{parentId:p.id,body:rt.value})));discussion.append(tile)}room.append(discussion)
 }
-
-async function api(path, options = {}) {
-  if (!activeUser) throw new Error("Sign in required");
-  if (!communityReady && (path!=="/api/equb/groups" || options.method)) throw Error("Shared rooms are unavailable.");
-  const epoch = authEpoch;
-  const token = await activeUser.getIdToken();
-  if (epoch !== authEpoch) throw Error("Sign-in changed.");
-  const headers = { Authorization: `Bearer ${token}`, ...(options.headers || {}) };
-  if (options.body && !headers["Content-Type"]) headers["Content-Type"] = "application/json";
-  const response = await fetch(`${API}${path}`, { ...options, headers });
-  const body = await response.json().catch(() => ({}));
-  if (epoch !== authEpoch) throw Error("Sign-in changed.");
-  if (!response.ok) throw new Error(body.error || `Request failed (${response.status})`);
-  return body;
-}
-
-function element(tag, className, text) {
-  const el = document.createElement(tag);
-  if (className) el.className = className;
-  if (text !== undefined) el.textContent = text;
-  return el;
-}
-
-function renderGroups(groups) {
-  const host = $("#equb-groups");
-  host.replaceChildren();
-  if (!groups.length) {
-    host.append(element("p", "equb-members", "No Equb rooms yet. Create the first coordination group."));
-    return;
-  }
-  groups.forEach((group, index) => {
-    const card = element("article", "equb-card");
-    const myMember = group.members.find(m => m.uid === activeUser.uid);
-    const inRoom = myMember?.status === "approved";
-    card.append(
-      element("p", "eyebrow", `GROUP ${group.number || index + 1} · ${group.status.toUpperCase()}`),
-      element("h3", "", group.name)
-    );
-    const meta = element("div", "equb-meta");
-    ["", "", ""].forEach(() => meta.append(element("span")));
-    const spans = meta.querySelectorAll("span");
-    spans[0].textContent = `${group.schedule} round`;
-    spans[1].textContent = `${group.contribution.toLocaleString()} ${group.currency || "UNSPECIFIED"} / member`;
-    spans[2].textContent = `${(group.approvedCount ?? group.members.filter(m => m.status === "approved").length)}/${group.maxMembers} members`;
-    card.append(meta);
-    const count=group.approvedCount ?? group.members.filter(m=>m.status==="approved").length;
-    card.append(element("p","equb-pot",`${(count*group.contribution).toLocaleString()} ${group.currency||"UNSPECIFIED"} planned pot · not a held balance`));
-    if (inRoom) card.append(element("p", "", group.rules || "No rules recorded."));
-
-    const members = element("div", "equb-members");
-    members.textContent = inRoom && group.members.length
-      ? group.members.map(m => `${m.pseudonym}${m.status === "pending" ? " (pending)" : ""}`).join(" · ")
-      : myMember?.status === "pending" ? "Join request pending." : "Member details are private to the room.";
-    card.append(members);
-
-    if (group.payoutLocked) {
-      card.append(element("p", "equb-members", `Rotation locked for cycle ${group.cycle}.`));
-    }
-
-    const actions = element("div", "equb-actions");
-    if (!myMember && group.status === "open" && !group.payoutLocked && (group.approvedCount ?? 0) < group.maxMembers) {
-      const join = element("button", "", "Request to join");
-      join.type = "button";
-      join.addEventListener("click", () => {
-        const dialog=$("#room-join"), form=dialog.querySelector("form"), epoch=authEpoch;
-        const secret=form.elements.passphrase;
-        secret.required=!!group.passwordProtected;
-        secret.parentElement.hidden=!secret.required;
-        dialog.returnValue="";
-        dialog.onclose=()=>{
-          const pseudonym=form.elements.alias.value.trim(),password=secret.value;
-          form.reset();
-          if(epoch!==authEpoch || dialog.returnValue!=="join" || !pseudonym)return;
-          api(`/api/equb/groups/${group.id}/join`, {
-          method: "POST",
-          body: JSON.stringify({ pseudonym, password })
-        }).then(() => { setStatus("Join request submitted."); loadGroups(); })
-          .catch(error => setStatus(error.message, "error"));
-        };
-        dialog.showModal();
-      });
-      actions.append(join);
-    }
-
-    if (inRoom && (myMember?.role === "admin" || group.adminUid === activeUser.uid)) {
-      for (const member of group.members.filter(m => !group.payoutLocked && m.status === "pending")) {
-        const approve = element("button", "", `Approve ${member.pseudonym}`);
-        approve.type = "button";
-        approve.addEventListener("click", () => {
-          api(`/api/equb/groups/${group.id}/members/${member.uid}/approve`, { method:"POST" })
-            .then(loadGroups).catch(error => setStatus(error.message, "error"));
-        });
-        actions.append(approve);
-        const reject=element("button","","Decline "+member.pseudonym);reject.type="button";reject.onclick=()=>api(`/api/equb/groups/${group.id}/members/${member.uid}/remove`,{method:"POST"}).then(loadGroups).catch(e=>setStatus(e.message,"error"));actions.append(reject);
-      }
-      if (!group.payoutLocked) {
-        for(const m of group.members.filter(m=>m.status==="approved"&&m.uid!==activeUser.uid)){
-          for(const [op,label] of [["remove","Remove"],["transfer","Make admin"]]){
-            const button=element("button","",label+" "+m.pseudonym);button.type="button";
-            button.onclick=()=>{if(confirm(label+" "+m.pseudonym+"?"))api(`/api/equb/groups/${group.id}/members/${m.uid}/${op}`,{method:"POST"}).then(loadGroups).catch(e=>setStatus(e.message,"error"));};actions.append(button);
-          }
-        }
-        const lock = element("button", "", "Lock cryptographic rotation");
-        lock.type = "button";
-        lock.addEventListener("click", () => {
-          if (!confirm("Lock this roster and rotation for the entire cycle? Pending members will be excluded.")) return;
-          api(`/api/equb/groups/${group.id}/lock`, { method:"POST" })
-            .then(result => { setStatus("Rotation locked. " + result.verification); loadGroups(); })
-            .catch(error => setStatus(error.message, "error"));
-        });
-        actions.append(lock);
-      }
-    }
-    card.append(actions);
-
-    if (inRoom) {
-      if (group.realMoneyEnabled === false && group.payoutLocked) {
-        card.append(renderLedger(group));
-        const vote=element("button","equb-secondary","Vote for a new draw next cycle");vote.onclick=()=>api(`/api/equb/groups/${group.id}/reset-vote`,{method:"POST"}).then(()=>{vote.disabled=true;vote.textContent="Vote recorded — unanimous reset required";}).catch(e=>setStatus(e.message,"error"));card.append(vote);
-        if(group.adminUid===activeUser.uid){const next=element("button","equb-secondary","Advance completed cycle");next.onclick=()=>{if(confirm("Advance only if all external contributions have been acknowledged?"))api(`/api/equb/groups/${group.id}/next-cycle`,{method:"POST"}).then(loadGroups).catch(e=>setStatus(e.message,"error"));};card.append(next);}
-      }
-      card.append(renderCommunity(group));
-    }
-    host.append(card);
-  });
-}
-
-function roundDate(group, round) {
-  if (!group.firstRoundDate) return "Date not set";
-  const d=new Date(group.firstRoundDate+"T00:00:00Z");
-  if(!Number.isFinite(d.getTime())) return "Date not set";
-  const n=(group.cycle-1)*group.payoutOrder.length+round-1;
-  if(group.schedule==="monthly"){const day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+n);const max=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(day,max));}
-  else d.setUTCDate(d.getUTCDate()+n*(group.schedule==="weekly"?7:1));
-  return d.toISOString().slice(0,10);
-}
-function renderCommunity(group) {
-  const pane=element("section","equb-community");
-  pane.append(element("h4","","Room conversation · ውይይት"));
-  const feed=element("div","equb-feed","Loading posts…");
-  const base=`/api/equb/groups/${group.id}/posts`;
-  function composer(placeholder,action,done){
-    const form=element("form","equb-postbox"),input=element("input"),send=element("button","equb-secondary","Post");
-    input.required=true;input.maxLength=1000;input.placeholder=placeholder;input.setAttribute("aria-label",placeholder);form.append(input,send);
-    form.onsubmit=async e=>{e.preventDefault();send.disabled=true;try{await api(action,{method:"POST",body:JSON.stringify({body:input.value})});input.value="";await done();}catch(err){setStatus(err.message,"error");}finally{send.disabled=false;}};
-    return form;
-  }
-  async function refresh(){
-    try{const data=await api(base);feed.replaceChildren();
-      if(!data.posts?.length)feed.append(element("p","equb-members","Start the conversation."));
-      for(const post of data.posts||[]){const tile=element("article","equb-chat");tile.append(element("strong","",post.pseudonym),element("small","",new Date(Number(post.created_at)).toLocaleString()),element("p","",post.body));
-        const thread=element("details","equb-thread");thread.append(element("summary","","Replies"));const comments=element("div","equb-replies");const endpoint=base+"/"+post.id+"/comments";
-        async function replies(){try{const cs=await api(endpoint);comments.replaceChildren();if(!cs.comments?.length)comments.append(element("p","equb-members","No replies yet."));for(const c of cs.comments||[])comments.append(element("p","",c.pseudonym+": "+c.body));}catch(e){comments.textContent=e.message;}}
-        thread.ontoggle=()=>{if(thread.open)replies();};thread.append(comments,composer("Write a reply",endpoint,replies));tile.append(thread);feed.append(tile);
-      }
-    }catch(e){feed.textContent=e.message;}
-  }
-  const reload=element("button","equb-secondary","Refresh conversation");reload.onclick=refresh;
-  pane.append(composer("Share an update with your circle",base,refresh),reload,feed);refresh();return pane;
-}
-function renderLedger(group) {
-  const panel = element("section", "equb-panel");
-  panel.append(element("h4", "", "Locked rotation & external contribution records"));
-  panel.append(element("p", "equb-members", "Record only an external payment already made by you. No money moves through FJ. Never enter account numbers, credentials or sensitive receipt images. Confirmation records a recipient's acknowledgement only."));
-  const list = element("ol");
-  const order = Array.isArray(group.payoutOrder) ? group.payoutOrder : [];
-  order.forEach((uid,i)=>list.append(element("li","equb-members",roundDate(group,i+1)+" · "+(group.members.find(m=>m.uid===uid)?.pseudonym||"Member"))));
-  panel.append(list);
-  const records = element("div", "equb-members", "Loading records…");
-  const form = element("form", "equb-form");
-  const round = element("select");
-  round.setAttribute("aria-label", "Round to record");
-  order.forEach((uid,i) => {if(uid!==activeUser.uid){const opt=element("option", "", "Round "+(i+1)+" → "+(group.members.find(m=>m.uid===uid)?.pseudonym||"Member"));opt.value=i+1;round.append(opt);}});
-  const evidence=element("input"); evidence.setAttribute("aria-label","External payment reference (not sensitive)");evidence.placeholder="Non-sensitive reference or note";evidence.required=true;evidence.maxLength=200;
-  const submit=element("button","primary-button","Record external contribution");submit.type="submit";
-  form.append(round,evidence,submit);
-  async function refresh() {
-    try {
-      const data = await api(`/api/equb/groups/${group.id}/ledger`);
-      records.replaceChildren();
-      if (!data.ledger?.length) records.append(element("p","","No external contributions recorded."));
-      for(const [i,uid] of order.entries()){
-        const confirmed=(data.ledger||[]).filter(e=>e.cycle===group.cycle&&e.round===i+1&&e.status==="confirmed").length;
-        const due=roundDate(group,i+1);
-        records.append(element("p","equb-round",`Round ${i+1} · ${due} · ${confirmed}/${order.length-1} other members acknowledged · ${confirmed===order.length-1?"Complete":due<new Date().toISOString().slice(0,10)?"Past due":"Open"}`));
-      }
-      for (const entry of (data.ledger || []).filter(e=>e.cycle===group.cycle)) {
-        const row=element("div","equb-actions");
-        row.append(element("span","",`Round ${entry.round} · ${entry.payer_pseudonym} → ${entry.recipient_pseudonym} · ${entry.amount} · ${entry.status}`));
-        if(entry.status==="submitted"&&entry.recipient_uid===activeUser.uid){
-          const acknowledge=element("button","","Acknowledge receipt");acknowledge.type="button";
-          acknowledge.addEventListener("click",async()=>{if(!confirm("Acknowledge only if the external contribution has actually arrived."))return;try{acknowledge.disabled=true;await api(`/api/equb/groups/${group.id}/ledger/${entry.id}/acknowledge`,{method:"POST"});await refresh();}catch(err){setStatus(err.message,"error");acknowledge.disabled=false;}});
-          row.append(acknowledge);
-        }
-        records.append(row);
-      }
-    } catch(err) {records.textContent="Records unavailable: "+err.message;}
-  }
-  form.addEventListener("submit",async ev=>{ev.preventDefault();try{submit.disabled=true;await api(`/api/equb/groups/${group.id}/ledger`,{method:"POST",body:JSON.stringify({cycle:group.cycle,round:Number(round.value),evidence:evidence.value})});evidence.value="";await refresh();setStatus("External contribution recorded, awaiting recipient acknowledgement.");}catch(err){setStatus(err.message,"error");}finally{submit.disabled=false;}});
-  if(round.options.length)panel.append(form);
-  panel.append(records);refresh();return panel;
-}
-
-async function loadGroups() {
-  try {
-    const data = await api("/api/equb/groups");
-    if (data.communityVersion!==3 || !Array.isArray(data.groups)) {
-      communityReady=false;
-      $("#equb-new").disabled=true;
-      $("#equb-groups").replaceChildren();
-      setStatus("Shared rooms are awaiting the community server upgrade. The practice planner below is available.");
-      return;
-    }
-    communityReady=true;
-    $("#equb-new").disabled=false;
-    renderGroups(data.groups);
-  } catch (error) {
-    setStatus(error.message, "error");
-  }
-}
-
-$("#equb-new").addEventListener("click", () => { $("#equb-create").hidden = false; const date=$("input[name=firstRoundDate]");date.min=new Date().toISOString().slice(0,10);date.value=date.min; });
-$("#equb-close-create").addEventListener("click", () => { $("#equb-create").hidden = true; });
-$("#equb-create-form").addEventListener("submit", async event => {
-  event.preventDefault();
-  const creator = event.currentTarget;
-  const form = new FormData(creator);
-  const submit = creator.querySelector('button[type="submit"]');
-  submit.disabled = true;
-  try {
-    await api("/api/equb/groups", {
-      method: "POST",
-      body: JSON.stringify({
-        name: form.get("name"),
-        currency:form.get("currency"), firstRoundDate:form.get("firstRoundDate"),
-        pseudonym: form.get("pseudonym"),
-        contribution: Number(form.get("contribution")),
-        schedule: form.get("schedule"),
-        maxMembers: Number(form.get("maxMembers")),
-        password: form.get("password"),
-        rules: form.get("rules")
-      })
-    });
-    creator.reset();
-    $("#equb-create").hidden = true;
-    setStatus("Equb group created.");
-    await loadGroups();
-  } catch (error) {
-    setStatus(error.message, "error");
-  } finally { submit.disabled = false; }
-});
-
-onAuthStateChanged(auth, async user => {
-  document.body.classList.remove("auth-pending");
-  authEpoch++;
-  activeUser = user;
-  communityReady=false;
-  $("#equb-new").disabled=true;
-  if ($("#room-join").open) $("#room-join").close("cancel");
-  $("#equb-groups").replaceChildren();
-  $("#equb-create").hidden = true;
-  $("#equb-create-form").reset();
-  setStatus("");
-  if (!user) {
-    $("#equb-auth").hidden = false;
-    $("#equb-app").hidden = true;
-    setStatus("Sign in to participate in Equb.", "error");
-    return;
-  }
-  $("#equb-auth").hidden = true;
-  $("#equb-app").hidden = false;
-  await loadGroups();
-});
+$("#equb-new").onclick=()=>{$("#equb-create").hidden=false};$("#equb-close-create").onclick=()=>{$("#equb-create").hidden=true};
+$("#equb-create-form").onsubmit=async e=>{e.preventDefault();const f=e.currentTarget,d=new FormData(f),b=f.querySelector('button[type="submit"]');b.disabled=true;try{await api("/api/equb/groups",{title:d.get("name"),description:d.get("description")||"",rules:d.get("rules"),contributionAmount:Number(d.get("contribution")),currency:d.get("currency"),frequency:d.get("schedule"),maxMembers:Number(d.get("maxMembers")),passphrase:d.get("password")});f.reset();$("#equb-create").hidden=true;msg("Circle created.");await loadGroups()}catch(err){msg(err.message,true)}finally{b.disabled=false}};
+onAuthStateChanged(auth,async u=>{epoch++;selection++;user=u;document.body.classList.remove("auth-pending");$("#equb-groups").replaceChildren();$("#equb-new").disabled=true;$("#equb-create").hidden=true;$("#equb-create-form").reset();$("#equb-auth").hidden=!!u;$("#equb-app").hidden=!u;msg("");if(u)try{await loadGroups()}catch(e){msg(e.message,true)}});

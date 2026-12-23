@@ -9,7 +9,7 @@
   <title>Equb 08 — FJ</title>
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../styles.css?v=1797775296589">
-  <link rel="stylesheet" href="../equb-08.css?v=20261223-3">
+  <link rel="stylesheet" href="../equb-08.css?v=20261224-compat2">
 <link rel="stylesheet" href="/fj.css"><script type="module" src="/fj-shell.mjs"></script></head>
 <body class="site-body equb-body auth-pending">
   <header class="topbar">
@@ -38,15 +38,6 @@
     </section>
 
     <p class="equb-risk">Practice is open on this device. Shared rooms require a compatible server after sign-in. For example, ten members contributing 500 ETB each plan a 5,000 ETB round. The recipient keeps their own 500 and receives 4,500 from nine peers. Each person takes one turn.</p>
-    <dialog id="room-join" aria-labelledby="room-title">
-      <form method="dialog" class="equb-form">
-        <h2 id="room-title">Request membership</h2>
-        <p>Only join people you trust. Members contribute equally outside FJ. Your pseudonym is visible inside the room.</p>
-        <label>Room pseudonym<input name="alias" required maxlength="32" autocomplete="off"></label>
-        <label>Room passphrase<input name="passphrase" type="password" maxlength="128" autocomplete="off"></label>
-        <div class="equb-actions"><button value="join" class="primary-button">Send request</button><button value="cancel" formnovalidate>Cancel</button></div>
-      </form>
-    </dialog>
     <p id="equb-status" class="status equb-status" role="status" aria-live="polite" hidden></p>
 
     <section id="equb-auth" class="equb-auth" hidden>
@@ -68,12 +59,12 @@
         </div>
         <form id="equb-create-form" class="equb-form">
           <label>Group name (sequentially shown as Group 1, Group 2, etc.)<input name="name" maxlength="80" required placeholder="Family Circle"></label>
-          <label>Pseudonym<input name="pseudonym" maxlength="32" required value="Member"></label>
+          <p>FJ assigns a random room alias. Group title, description and rules may be visible to signed-in users: never include private information.</p><label>Public description<input name="description" maxlength="1000"></label>
           <label>Fixed contribution amount (whole units)<input name="contribution" type="number" min="1" max="100000000" required></label>
-          <label>Currency<select name="currency"><option>ETB</option><option>ERN</option><option>SEK</option><option>USD</option><option>EUR</option><option>GBP</option></select></label><label>First round (UTC date)<input type="date" name="firstRoundDate" required></label><label>Schedule<select name="schedule"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></label>
+          <label>Currency<select name="currency"><option>ETB</option><option>ERN</option><option>SEK</option><option>USD</option><option>EUR</option><option>GBP</option></select></label><label>Schedule<select name="schedule"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></label>
           <label>Maximum members<input name="maxMembers" type="number" min="2" max="100" value="12" required></label>
           <label>Room passphrase<input name="password" type="password" minlength="10" required maxlength="128" autocomplete="new-password"></label>
-          <label>Rules<textarea name="rules" maxlength="3000" rows="5" placeholder="Contribution deadline, evidence method, acknowledgement process…"></textarea></label>
+          <label>Public group rules<textarea name="rules" maxlength="3000" rows="5" placeholder="Contribution deadline, evidence method, acknowledgement process…"></textarea></label>
           <label class="equb-consent"><input type="checkbox" required> I understand: participants arrange transfers outside FJ, the group can fail to pay, and acknowledgement is not financial verification.</label><button class="primary-button" type="submit">Create & become administrator</button>
         </form>
       </section>
@@ -87,7 +78,7 @@
     <span>NON-CUSTODIAL LEDGER</span>
     <span>FJ PLATFORM FEE — ZERO</span> · <a href="/guide/?topic=equb">Ask FJ Bot about Equb</a>
   </footer>
-  <script type="module" src="../equb-08.js?v=20261223-3"></script>
+  <script type="module" src="../equb-08.js?v=20261224-compat2"></script>
 <script type="module" src="/equb-planner.mjs"></script>
 </body>
 </html>
