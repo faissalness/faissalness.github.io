@@ -1,0 +1,61 @@
+name = "fj-studio-commerce"
+main = "worker.mjs"
+compatibility_date = "2024-09-23"
+workers_dev = true
+[vars]
+PAID_TERMS_REVIEWED = "false"
+PAID_TAX_REVIEWED = "false"
+PAID_TAX_REPORTING_ACCEPTED = "false"
+FJ_CHECKOUT_SELLER_APPROVED = "false"
+# FJ_CHECKOUT_SELLER_ADDRESS supplied using Cloudflare secret binding only. Never put address in repo.
+PAID_TERRITORY = "INTERNATIONAL"
+PAID_HOSTING_DAYS = "365"
+PAID_SELLER_NAME = "FJ"
+PAID_SELLER_ADDRESS = ""
+PAID_SELLER_CONTACT = "fj.ethio@gmail.com"
+PAID_TERMS_VERSION = ""
+PAID_TERMS_TEXT = ""
+MUSEUM_ENABLED = "false"
+MUSEUM_TERMS_REVIEWED = "false"
+MUSEUM_TERM_DAYS = "30"
+MUSEUM_TERMS_VERSION = ""
+MUSEUM_TERMS_TEXT = ""
+MUSEUM_OWNER_UID = "REPLACE_WITH_VERIFIED_OWNER_UID"
+CUSTOM_SITES_ENABLED = "false"
+BOT_AI_ENABLED = "false"
+BOT_FREE_PLAN_REVIEWED = "false"
+CHECKOUT_ENABLED = "false"
+STUDIO_ENABLED = "false"
+PUBLICATION_ENABLED = "false"
+PUBLICATION_ORIGIN = "https://fj-studio-public.jimyass.workers.dev"
+STUDIO_MAX_SITES = "10"
+PUBLISH_TERMS_TEXT = "Free 30-day pilot: one static public page per verified FJ account, maximum 10 sites in this pilot. Content must be yours or authorized, lawful and not misleading; no sensitive data, credential solicitation, third-party links, harmful content or payment forms. No guaranteed uptime or renewal; pages expire after 30 days or may be suspended for abuse or quota. Download your own files anytime. No charge, paid upgrade or recurring billing is active."
+PUBLISH_ENABLED = "false"
+HOSTING_REVIEWED = "false"
+PUBLISH_TERMS_VERSION = "free-pilot-v1"
+MERCHANT_REVIEWED = "false"
+COMMERCE_ORIGIN = "https://fj-studio-commerce.jimyass.workers.dev"
+
+[[d1_databases]]
+binding = "COMMERCE_DB"
+database_name = "fj-studio-state-v1"
+database_id = "REPLACE_WITH_ISOLATED_D1_ID"
+migrations_dir = "migrations"
+[[services]]
+binding = "PUBLICATION_PROBE"
+service = "fj-studio-probe"
+[[services]]
+binding = "VIP_STRIPE"
+service = "fj-vip09-stripe"
+entrypoint = "MerchantService"
+[triggers]
+crons = ["0 * * * *"]
+[assets]
+directory = "./assets"
+run_worker_first = ["/custom","/custom/","/bot/status","/bot/ask","/museum/spaces","/museum/exhibits","/museum/my-rentals","/museum/reserve","/museum/submission","/museum/checkout","/museum/withdraw","/museum/orders/*","/museum/image/*","/museum/exhibit-image/*","/museum/owner/*","/custom-sites/status","/custom-sites/request","/custom-sites/requests","/custom-sites/requests/*","/orders","/orders/*","/studio/status","/studio/publish","/catalog","/quote","/checkout","/webhook"]
+
+[ai]
+binding = "AI"
+
+
+
