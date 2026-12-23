@@ -1,0 +1,12 @@
+name = "fj-studio-public"
+main = "public-worker.mjs"
+compatibility_date = "2024-09-23"
+workers_dev = true
+[vars]
+PUBLICATION_ENABLED = "false"
+PUBLICATION_ORIGIN = "https://fj-studio-public.jimyass.workers.dev"
+[[d1_databases]]
+binding = "COMMERCE_DB"
+database_name = "fj-studio-state-v1"
+database_id = "REPLACE_WITH_ISOLATED_D1_ID"
+

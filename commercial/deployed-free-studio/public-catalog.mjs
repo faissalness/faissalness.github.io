@@ -1,0 +1,850 @@
+// Generated from public FJ guide and services registry. Regenerate on catalog changes.
+export const catalog = [
+  {
+    "category": "10",
+    "title": "Toolbox",
+    "path": "/toolbox/",
+    "keywords": "convert image pdf jpg png jpeg webp svg icon icons photo picture crop resize compress file document format",
+    "help": "Choose Images → PDF to combine up to 15 images, or PDF → images for up to 20 pages. For a profile picture, choose HD icons and select Fit or Fill. Choose files, run the tool, then download each result. Files stay in your browser."
+  },
+  {
+    "category": "11",
+    "title": "Studio",
+    "path": "/studio/",
+    "keywords": "create build website page deploy drag drop template export publish host portfolio preview backup restaurant cafe menu catalog catalogue booking website shop organization personal creator hours",
+    "help": "Choose a template or describe your page, then select Start with template. Add public contact details, hours or a service area. Drag to arrange sections, then check Mobile preview. Publish requires a connected host and sign-in. If unavailable, download your site for your own host. To edit later, back up your project. The JSON backup includes planning notes, so keep it private."
+  },
+  {
+    "category": "13",
+    "title": "Museum MEME",
+    "path": "/museum/",
+    "keywords": "museum musium meme memes art gallery poster caption favorite favorites",
+    "help": "Search 18 exhibits by decade or theme. Save a favorite or follow a source. Make a poster opens six original designs. Choose Add caption and download a PNG."
+  },
+  {
+    "category": "08",
+    "title": "Equb",
+    "path": "/equb-08/",
+    "keywords": "equb iqub savings circle contribution payout rotation payment ledger ethiopia eritrean ዕቁብ",
+    "help": "Sign in with your approved FJ account. Join a trusted room with its passphrase. The administrator approves members and locks one random rotation. Each person receives once per cycle. Only the recipient can acknowledge external contributions. Room posts, replies and voting require the community server. FJ does not hold money, start transfers, or verify external payments."
+  },
+  {
+    "category": "03",
+    "title": "Notes",
+    "path": "/notes/",
+    "keywords": "note notes write private encrypted pin password lock",
+    "help": "The owner’s Notes vault is restricted. For your own notes, sign into an approved account and open PIP. Never share a password or PIN."
+  },
+  {
+    "category": "04",
+    "title": "PIP + Notes",
+    "path": "/pip/",
+    "keywords": "social posts pal friend feed profile notification chat",
+    "help": "Sign into your approved FJ account to access PIP and Notes."
+  },
+  {
+    "category": "05",
+    "title": "QR-tech",
+    "path": "/qr/",
+    "keywords": "qr code scan link qr-tech",
+    "help": "Visit QR-tech to view the site’s QR experience."
+  },
+  {
+    "category": "06",
+    "title": "JimYass",
+    "path": "/jim-yass-06/",
+    "keywords": "car vehicle marketplace quote dealership",
+    "help": "Browse the vehicle marketplace. Follow its permissions and request controls."
+  },
+  {
+    "category": "07",
+    "title": "CoinToss",
+    "path": "/coin-toss-07/",
+    "keywords": "coin toss heads tails random flip",
+    "help": "Flip a cryptographically random virtual coin. It is not a wagering service."
+  },
+  {
+    "category": "09",
+    "title": "VIP",
+    "path": "/vip-09/",
+    "keywords": "vip membership subscription billing payment annual promo cancel",
+    "help": "Existing members can view their access or cancel renewal in VIP. New subscriptions are unavailable here. VIP is separate from Equb and Studio."
+  },
+  {
+    "category": "00",
+    "title": "Account help",
+    "path": "/#account-access",
+    "keywords": "reset password sign login account approve register access verification email forgot",
+    "help": "Return to FJ home. Use Password help to request a reset link or Request access to register. Account approval remains necessary for protected features."
+  },
+  {
+    "category": "01",
+    "title": "Meet me",
+    "path": "/meet/",
+    "keywords": "meet biography about owner faisal",
+    "help": "The personal introduction is accessible subject to the existing site access rules."
+  },
+  {
+    "category": "14",
+    "title": "Services",
+    "path": "/services/",
+    "keywords": "tools services calculator calculators forms math business documents",
+    "help": "Search services by name or choose a category. Open a tool and replace the example values. Run it, review the result, then copy or download it."
+  },
+  {
+    "category": "15",
+    "title": "Launch checklist",
+    "path": "/#fj-project",
+    "keywords": "start checklist business launch plan launchpad",
+    "help": "Select a store, solo service or event. Follow each step and save the checklist to keep your progress."
+  },
+  {
+    "category": "16",
+    "title": "Poster maker",
+    "path": "/museum/posters.html",
+    "keywords": "make caption posters remix meme png download",
+    "help": "Choose one of the six original designs, select Add caption and enter a short line. Save your finished image as PNG."
+  },
+  {
+    "category": "17",
+    "title": "FJ Bot",
+    "path": "/guide/",
+    "keywords": "bot help support assistance ai guide",
+    "help": "Ask a task question here, or press Ctrl K from any page. Use the star beside a result to pin that destination on your device."
+  },
+  {
+    "category": "02",
+    "title": "To the gods",
+    "path": "/gods/",
+    "keywords": "gods inspiration gallery",
+    "help": "The inspiration frequency is accessible subject to existing site access rules."
+  },
+  {
+    "category": "Business",
+    "title": "Profit margin",
+    "path": "/services/#margin",
+    "keywords": "margin Profit margin Business",
+    "help": "Revenue, costs and margin percentage. Enter Revenue, Total cost. Review the result before sharing it."
+  },
+  {
+    "category": "Business",
+    "title": "Price from markup",
+    "path": "/services/#markup",
+    "keywords": "markup Price from markup Business",
+    "help": "Compute selling price from cost and markup. Enter Cost, Markup %. Review the result before sharing it."
+  },
+  {
+    "category": "Business",
+    "title": "Price from target margin",
+    "path": "/services/#target-margin",
+    "keywords": "target margin Price from target margin Business",
+    "help": "Calculate price using margin, not markup. Enter Unit cost, Target margin %. Review the result before sharing it."
+  },
+  {
+    "category": "Business",
+    "title": "Break-even units",
+    "path": "/services/#break-even",
+    "keywords": "break even Break-even units Business",
+    "help": "SBA contribution-margin approach. Enter Fixed cost, Unit price, Unit variable cost. Review the result before sharing it."
+  },
+  {
+    "category": "Business",
+    "title": "VAT calculator",
+    "path": "/services/#vat",
+    "keywords": "vat VAT calculator Business",
+    "help": "Enter your applicable rate; calculate tax and gross price. Enter Net amount, VAT %. Review the result before sharing it."
+  },
+  {
+    "category": "Business",
+    "title": "Extract VAT",
+    "path": "/services/#vat-remove",
+    "keywords": "vat remove Extract VAT Business",
+    "help": "Split a gross price into net and tax. Enter Gross amount, VAT %. Review the result before sharing it."
+  },
+  {
+    "category": "Business",
+    "title": "Discount & savings",
+    "path": "/services/#discount",
+    "keywords": "discount Discount & savings Business",
+    "help": "Calculate final price after percentage discount. Enter Original price, Discount %. Review the result before sharing it."
+  },
+  {
+    "category": "Business",
+    "title": "Inventory reorder point",
+    "path": "/services/#inventory",
+    "keywords": "inventory Inventory reorder point Business",
+    "help": "Daily demand × lead time, plus safety stock. Enter Daily units sold, Lead time days, Safety quantity. Review the result before sharing it."
+  },
+  {
+    "category": "Business",
+    "title": "Hourly rate planner",
+    "path": "/services/#hourly",
+    "keywords": "hourly Hourly rate planner Business",
+    "help": "Target annual revenue across billable hours. Enter Annual revenue target, Working weeks, Billable hours/week. Review the result before sharing it."
+  },
+  {
+    "category": "Business",
+    "title": "Production capacity",
+    "path": "/services/#capacity",
+    "keywords": "capacity Production capacity Business",
+    "help": "People × working hours × units per person-hour. Enter People, Hours, Units/hour/person. Review the result before sharing it."
+  },
+  {
+    "category": "Documents",
+    "title": "Invoice draft",
+    "path": "/services/#invoice",
+    "keywords": "invoice Invoice draft Documents",
+    "help": "Generate an editable single-item invoice draft; verify local requirements. Enter Document number, Seller name, address & tax details, Customer name & address, Item or service, Quantity, Unit price, VAT %, Currency (ISO code), Due / validity date. Review the result before sharing it."
+  },
+  {
+    "category": "Documents",
+    "title": "Quote draft",
+    "path": "/services/#quote",
+    "keywords": "quote Quote draft Documents",
+    "help": "Create a priced offer draft with expiration date. Enter Document number, Seller name, address & tax details, Customer name & address, Item or service, Quantity, Unit price, VAT %, Currency (ISO code), Due / validity date. Review the result before sharing it."
+  },
+  {
+    "category": "Documents",
+    "title": "Meeting minutes template",
+    "path": "/services/#meeting",
+    "keywords": "meeting Meeting minutes template Documents",
+    "help": "Turn agenda and decisions into a structured record. Enter Meeting title, Date, Attendees, Agenda, Decisions, Actions & owners. Review the result before sharing it."
+  },
+  {
+    "category": "Documents",
+    "title": "Packing list generator",
+    "path": "/services/#packing",
+    "keywords": "packing Packing list generator Documents",
+    "help": "Generate printable checklist from lines or commas. Enter Items. Review the result before sharing it."
+  },
+  {
+    "category": "Documents",
+    "title": "Timed agenda generator",
+    "path": "/services/#agenda",
+    "keywords": "agenda Timed agenda generator Documents",
+    "help": "Schedule equal slots, with optional break time. Enter Start (HH:MM), Minutes per item, Break between items, Agenda items. Review the result before sharing it."
+  },
+  {
+    "category": "Finance",
+    "title": "Monthly budget balance",
+    "path": "/services/#budget",
+    "keywords": "budget Monthly budget balance Finance",
+    "help": "Income minus planned fixed, variable and savings costs. Enter Income, Fixed expenses, Variable expenses, Savings allocation. Review the result before sharing it."
+  },
+  {
+    "category": "Finance",
+    "title": "Savings goal timeline",
+    "path": "/services/#savings",
+    "keywords": "savings Savings goal timeline Finance",
+    "help": "Months to reach goal at fixed monthly savings, without interest. Enter Goal, Current savings, Monthly saving. Review the result before sharing it."
+  },
+  {
+    "category": "Finance",
+    "title": "Compound growth scenario",
+    "path": "/services/#compound",
+    "keywords": "compound Compound growth scenario Finance",
+    "help": "Hypothetical fixed annual compounding; no guarantee. Enter Starting amount, Annual percent, Years. Review the result before sharing it."
+  },
+  {
+    "category": "Finance",
+    "title": "Fixed-rate loan payment",
+    "path": "/services/#loan",
+    "keywords": "loan Fixed-rate loan payment Finance",
+    "help": "Estimate monthly amortizing payment; excludes fees. Enter Principal, Annual interest %, Months. Review the result before sharing it."
+  },
+  {
+    "category": "Finance",
+    "title": "Manual currency conversion",
+    "path": "/services/#currency",
+    "keywords": "currency Manual currency conversion Finance",
+    "help": "Use a rate you sourced; no live rate claim. Enter Amount, Target per source unit. Review the result before sharing it."
+  },
+  {
+    "category": "Finance",
+    "title": "Shared cost splitter",
+    "path": "/services/#rent-split",
+    "keywords": "rent split Shared cost splitter Finance",
+    "help": "Divide a bill evenly; final person receives rounding remainder. Enter Total, People. Review the result before sharing it."
+  },
+  {
+    "category": "Finance",
+    "title": "Cash runway",
+    "path": "/services/#runway",
+    "keywords": "runway Cash runway Finance",
+    "help": "Estimate time remaining at constant monthly net burn. Enter Available cash, Monthly burn. Review the result before sharing it."
+  },
+  {
+    "category": "Finance",
+    "title": "Annualize recurring costs",
+    "path": "/services/#daily-cost",
+    "keywords": "daily cost Annualize recurring costs Finance",
+    "help": "Convert a monthly charge to yearly total. Enter Monthly price, Months paid. Review the result before sharing it."
+  },
+  {
+    "category": "Time & planning",
+    "title": "Date difference",
+    "path": "/services/#date-diff",
+    "keywords": "date diff Date difference Time & planning",
+    "help": "Calendar days between two dates, UTC, not inclusive. Enter Start, End. Review the result before sharing it."
+  },
+  {
+    "category": "Time & planning",
+    "title": "Add days to a date",
+    "path": "/services/#date-add",
+    "keywords": "date add Add days to a date Time & planning",
+    "help": "Add or subtract calendar days. Enter Date, Days to add. Review the result before sharing it."
+  },
+  {
+    "category": "Time & planning",
+    "title": "Weekday count",
+    "path": "/services/#working-days",
+    "keywords": "working days Weekday count Time & planning",
+    "help": "Count Mon–Fri inclusive, no holiday database. Enter Start, End. Review the result before sharing it."
+  },
+  {
+    "category": "Time & planning",
+    "title": "Time duration",
+    "path": "/services/#duration",
+    "keywords": "duration Time duration Time & planning",
+    "help": "Add hours, minutes and seconds; normalize total. Enter Hours, Minutes, Seconds. Review the result before sharing it."
+  },
+  {
+    "category": "Time & planning",
+    "title": "Project pace",
+    "path": "/services/#pace",
+    "keywords": "pace Project pace Time & planning",
+    "help": "Output required per remaining day. Enter Total units, Done, Days left. Review the result before sharing it."
+  },
+  {
+    "category": "Time & planning",
+    "title": "Reading time",
+    "path": "/services/#reading",
+    "keywords": "reading Reading time Time & planning",
+    "help": "Estimate minutes from words and assumed reading speed. Enter Text, Words per minute. Review the result before sharing it."
+  },
+  {
+    "category": "Time & planning",
+    "title": "Journey duration",
+    "path": "/services/#speed",
+    "keywords": "speed Journey duration Time & planning",
+    "help": "Distance divided by average speed, excluding stops. Enter Distance km, Average km/h. Review the result before sharing it."
+  },
+  {
+    "category": "Time & planning",
+    "title": "Time zone conversion",
+    "path": "/services/#time-zone",
+    "keywords": "time zone Time zone conversion Time & planning",
+    "help": "Convert a specified UTC date/time with IANA timezone rules. Enter UTC datetime, IANA time zone. Review the result before sharing it."
+  },
+  {
+    "category": "Data & text",
+    "title": "Descriptive statistics",
+    "path": "/services/#stats",
+    "keywords": "stats Descriptive statistics Data & text",
+    "help": "Mean, median, total, range from numeric list. Enter Numbers. Review the result before sharing it."
+  },
+  {
+    "category": "Data & text",
+    "title": "Remove duplicate lines",
+    "path": "/services/#dedupe",
+    "keywords": "dedupe Remove duplicate lines Data & text",
+    "help": "Keep first occurrence of each nonblank trimmed line. Enter Lines. Review the result before sharing it."
+  },
+  {
+    "category": "Data & text",
+    "title": "Sort lines",
+    "path": "/services/#sort",
+    "keywords": "sort Sort lines Data & text",
+    "help": "Natural numeric and alphabetic sort. Enter Lines. Review the result before sharing it."
+  },
+  {
+    "category": "Data & text",
+    "title": "Literal find and replace",
+    "path": "/services/#find-replace",
+    "keywords": "find replace Literal find and replace Data & text",
+    "help": "Replace text without regex interpretation. Enter Text, Find, Replace. Review the result before sharing it."
+  },
+  {
+    "category": "Data & text",
+    "title": "Minify JSON",
+    "path": "/services/#json-min",
+    "keywords": "json min Minify JSON Data & text",
+    "help": "Parse and compact valid JSON. Enter JSON. Review the result before sharing it."
+  },
+  {
+    "category": "Data & text",
+    "title": "JSON array to CSV",
+    "path": "/services/#json-csv",
+    "keywords": "json csv JSON array to CSV Data & text",
+    "help": "Convert array of flat objects; spreadsheet formulas neutralized. Enter JSON. Review the result before sharing it."
+  },
+  {
+    "category": "Data & text",
+    "title": "TSV to CSV",
+    "path": "/services/#tsv-csv",
+    "keywords": "tsv csv TSV to CSV Data & text",
+    "help": "Convert tab-separated rows; spreadsheet formulas neutralized. Enter TSV. Review the result before sharing it."
+  },
+  {
+    "category": "Data & text",
+    "title": "UTF-8 Base64 encoder",
+    "path": "/services/#base64",
+    "keywords": "base64 UTF-8 Base64 encoder Data & text",
+    "help": "Encode text to Base64 (not encryption). Enter Text. Review the result before sharing it."
+  },
+  {
+    "category": "Data & text",
+    "title": "UTF-8 Base64 decoder",
+    "path": "/services/#base64-decode",
+    "keywords": "base64 decode UTF-8 Base64 decoder Data & text",
+    "help": "Decode Base64 into valid UTF-8 text. Enter Base64. Review the result before sharing it."
+  },
+  {
+    "category": "Web & marketing",
+    "title": "URL component encoder",
+    "path": "/services/#url-encode",
+    "keywords": "url encode URL component encoder Web & marketing",
+    "help": "Percent-encode a URL component. Enter Component. Review the result before sharing it."
+  },
+  {
+    "category": "Web & marketing",
+    "title": "URL component decoder",
+    "path": "/services/#url-decode",
+    "keywords": "url decode URL component decoder Web & marketing",
+    "help": "Decode a percent-encoded component. Enter Component. Review the result before sharing it."
+  },
+  {
+    "category": "Web & marketing",
+    "title": "Campaign UTM builder",
+    "path": "/services/#utm",
+    "keywords": "utm Campaign UTM builder Web & marketing",
+    "help": "Append tracking parameters to a chosen URL, without sending it. Enter URL, Source, Medium, Campaign. Review the result before sharing it."
+  },
+  {
+    "category": "Web & marketing",
+    "title": "URL inspector",
+    "path": "/services/#url-inspect",
+    "keywords": "url inspect URL inspector Web & marketing",
+    "help": "Inspect origin, path and individual query parameters locally. Enter URL. Review the result before sharing it."
+  },
+  {
+    "category": "Web & marketing",
+    "title": "URL slug maker",
+    "path": "/services/#slug",
+    "keywords": "slug URL slug maker Web & marketing",
+    "help": "Generate lowercase Unicode-safe path slug. Enter Title. Review the result before sharing it."
+  },
+  {
+    "category": "Web & marketing",
+    "title": "Click-through rate",
+    "path": "/services/#ctr",
+    "keywords": "ctr Click-through rate Web & marketing",
+    "help": "Clicks ÷ impressions. Enter Impressions, Clicks. Review the result before sharing it."
+  },
+  {
+    "category": "Web & marketing",
+    "title": "Cost per acquisition",
+    "path": "/services/#cpa",
+    "keywords": "cpa Cost per acquisition Web & marketing",
+    "help": "Spend divided by actual acquired customers. Enter Ad spend, Acquisitions. Review the result before sharing it."
+  },
+  {
+    "category": "Web & marketing",
+    "title": "Return on ad spend",
+    "path": "/services/#roas",
+    "keywords": "roas Return on ad spend Web & marketing",
+    "help": "Revenue divided by ad spend (not profit). Enter Attributed revenue, Ad spend. Review the result before sharing it."
+  },
+  {
+    "category": "Web & marketing",
+    "title": "Metadata length checker",
+    "path": "/services/#meta",
+    "keywords": "meta Metadata length checker Web & marketing",
+    "help": "Count title and description characters; display varies by device. Enter Page title, Description. Review the result before sharing it."
+  },
+  {
+    "category": "Design & practical",
+    "title": "Aspect ratio calculator",
+    "path": "/services/#aspect",
+    "keywords": "aspect Aspect ratio calculator Design & practical",
+    "help": "Resize to target width without distortion. Enter Original width, Original height, Target width. Review the result before sharing it."
+  },
+  {
+    "category": "Design & practical",
+    "title": "WCAG contrast check",
+    "path": "/services/#contrast",
+    "keywords": "contrast WCAG contrast check Design & practical",
+    "help": "Calculate contrast ratio for two opaque sRGB hex colors. Enter Foreground, Background. Review the result before sharing it."
+  },
+  {
+    "category": "Design & practical",
+    "title": "HEX to RGB",
+    "path": "/services/#color-rgb",
+    "keywords": "color rgb HEX to RGB Design & practical",
+    "help": "Convert six-digit hex color to RGB. Enter HEX. Review the result before sharing it."
+  },
+  {
+    "category": "Design & practical",
+    "title": "Color mixer",
+    "path": "/services/#color-blend",
+    "keywords": "color blend Color mixer Design & practical",
+    "help": "Mix colors linearly in sRGB channel values. Enter Color one, Color two, Second color %. Review the result before sharing it."
+  },
+  {
+    "category": "Design & practical",
+    "title": "Room area",
+    "path": "/services/#area",
+    "keywords": "area Room area Design & practical",
+    "help": "Area and order quantity with waste allowance. Enter Length m, Width m, Waste %. Review the result before sharing it."
+  },
+  {
+    "category": "Design & practical",
+    "title": "Paint estimate",
+    "path": "/services/#paint",
+    "keywords": "paint Paint estimate Design & practical",
+    "help": "Liters based on surface area, coats and product coverage. Enter Area m², Coats, Coverage m²/liter. Review the result before sharing it."
+  },
+  {
+    "category": "Design & practical",
+    "title": "Fuel cost estimate",
+    "path": "/services/#fuel",
+    "keywords": "fuel Fuel cost estimate Design & practical",
+    "help": "Distance × consumption/100 × fuel price. Enter Distance km, Liters per 100 km, Price per liter. Review the result before sharing it."
+  },
+  {
+    "category": "Design & practical",
+    "title": "Recipe scale",
+    "path": "/services/#recipe",
+    "keywords": "recipe Recipe scale Design & practical",
+    "help": "Resize one ingredient quantity for a new serving count. Enter Original ingredient amount, Original servings, Target servings. Review the result before sharing it."
+  },
+  {
+    "category": "Design & practical",
+    "title": "Inches to centimeters",
+    "path": "/services/#length",
+    "keywords": "length Inches to centimeters Design & practical",
+    "help": "Exact inch conversion: 2.54 cm per inch. Enter Inches. Review the result before sharing it."
+  },
+  {
+    "category": "Design & practical",
+    "title": "Pounds to kilograms",
+    "path": "/services/#weight",
+    "keywords": "weight Pounds to kilograms Design & practical",
+    "help": "International pound = 0.45359237 kg. Enter Pounds. Review the result before sharing it."
+  },
+  {
+    "category": "Design & practical",
+    "title": "Celsius to Fahrenheit",
+    "path": "/services/#temperature",
+    "keywords": "temperature Celsius to Fahrenheit Design & practical",
+    "help": "Temperature conversion without measurement assumptions. Enter Celsius. Review the result before sharing it."
+  },
+  {
+    "category": "Web & marketing",
+    "title": "Local business JSON-LD",
+    "path": "/services/#local-schema",
+    "keywords": "local schema Local business JSON-LD Web & marketing",
+    "help": "Generate draft LocalBusiness structured data. Verify all real details before publishing. Enter Business name, Website URL, Phone, Street, City, Postal code, Country code. Review the result before sharing it."
+  },
+  {
+    "category": "Time & planning",
+    "title": "Shift hours & break",
+    "path": "/services/#shift",
+    "keywords": "shift Shift hours & break Time & planning",
+    "help": "Calculate paid duration for a same-day or overnight shift. Enter Start (HH:MM), End (HH:MM), Unpaid break minutes. Review the result before sharing it."
+  },
+  {
+    "category": "Business",
+    "title": "Restaurant menu food cost",
+    "path": "/services/#food-cost",
+    "keywords": "food cost Restaurant menu food cost Business",
+    "help": "Estimate recipe food-cost percentage and target selling price; not a full restaurant P&L. Enter Ingredient cost per serving, Current selling price, Target food cost %. Review the result before sharing it."
+  },
+  {
+    "category": "Data & text",
+    "title": "Weighted average",
+    "path": "/services/#weighted-grade",
+    "keywords": "weighted grade Weighted average Data & text",
+    "help": "Compute average with matching list of weights. Enter Scores, Weights. Review the result before sharing it."
+  },
+  {
+    "category": "Business",
+    "title": "Inventory turnover",
+    "path": "/services/#turnover",
+    "keywords": "turnover Inventory turnover Business",
+    "help": "Cost of goods sold divided by average inventory value. Enter Annual cost of goods sold, Beginning inventory value, Ending inventory value. Review the result before sharing it."
+  },
+  {
+    "category": "Business",
+    "title": "Average order value",
+    "path": "/services/#cart",
+    "keywords": "cart Average order value Business",
+    "help": "Revenue per completed order (same time range). Enter Order revenue, Completed orders. Review the result before sharing it."
+  },
+  {
+    "category": "Business",
+    "title": "Sales commission",
+    "path": "/services/#commission",
+    "keywords": "commission Sales commission Business",
+    "help": "Variable commission on eligible sales plus base compensation. Enter Eligible sales, Commission %, Base compensation. Review the result before sharing it."
+  },
+  {
+    "category": "Finance",
+    "title": "Two fee structures",
+    "path": "/services/#cost-compare",
+    "keywords": "cost compare Two fee structures Finance",
+    "help": "Compare flat and percentage service fees on a transaction amount. Enter Transaction amount, Flat fee A, Percent A, Flat fee B, Percent B. Review the result before sharing it."
+  },
+  {
+    "category": "Finance",
+    "title": "12-month cash flow scenario",
+    "path": "/services/#cash-flow",
+    "keywords": "cash flow 12-month cash flow scenario Finance",
+    "help": "Model starting cash with fixed monthly inflow and outflow. Enter Starting balance, Monthly inflow, Monthly outflow. Review the result before sharing it."
+  },
+  {
+    "category": "Data & text",
+    "title": "Word frequency table",
+    "path": "/services/#word-frequency",
+    "keywords": "word frequency Word frequency table Data & text",
+    "help": "Count Unicode letter/number word occurrences, case-insensitive. Enter Text. Review the result before sharing it."
+  },
+  {
+    "category": "Data & text",
+    "title": "Compare two lists",
+    "path": "/services/#line-compare",
+    "keywords": "line compare Compare two lists Data & text",
+    "help": "Identify trimmed unique lines present only in either list or in both. Enter List A, List B. Review the result before sharing it."
+  },
+  {
+    "category": "Documents",
+    "title": "TSV to Markdown table",
+    "path": "/services/#markdown-table",
+    "keywords": "markdown table TSV to Markdown table Documents",
+    "help": "Convert a pasted rectangular tab-separated dataset into a Markdown table. Enter TSV including header. Review the result before sharing it."
+  },
+  {
+    "category": "Data & text",
+    "title": "ISBN-13 checksum",
+    "path": "/services/#isbn13",
+    "keywords": "isbn13 ISBN-13 checksum Data & text",
+    "help": "Verify a 13-digit ISBN checksum; does not look up the book. Enter ISBN-13. Review the result before sharing it."
+  },
+  {
+    "category": "Data & text",
+    "title": "EAN-13 check digit",
+    "path": "/services/#ean13",
+    "keywords": "ean13 EAN-13 check digit Data & text",
+    "help": "Compute final digit for 12-digit EAN-13 base; not barcode registration. Enter 12-digit base. Review the result before sharing it."
+  },
+  {
+    "category": "Web & marketing",
+    "title": "Download time estimator",
+    "path": "/services/#download-time",
+    "keywords": "download time Download time estimator Web & marketing",
+    "help": "Estimate ideal transfer duration from MB and Mbps (decimal units), ignoring overhead. Enter File size MB, Download speed Mbps. Review the result before sharing it."
+  },
+  {
+    "category": "Design & practical",
+    "title": "Media storage estimate",
+    "path": "/services/#storage",
+    "keywords": "storage Media storage estimate Design & practical",
+    "help": "Estimate storage from bitrate and recording duration, decimal GB. Enter Bitrate Mbps, Duration hours. Review the result before sharing it."
+  },
+  {
+    "category": "Design & practical",
+    "title": "Print dimensions",
+    "path": "/services/#print-size",
+    "keywords": "print size Print dimensions Design & practical",
+    "help": "Actual print size from pixel dimensions and intended DPI. Enter Pixel width, Pixel height, DPI. Review the result before sharing it."
+  },
+  {
+    "category": "Design & practical",
+    "title": "Fluid typography CSS",
+    "path": "/services/#responsive-type",
+    "keywords": "responsive type Fluid typography CSS Design & practical",
+    "help": "Create a clamp() font size between two viewport widths. Enter Minimum font px, Maximum font px, Minimum viewport px, Maximum viewport px. Review the result before sharing it."
+  },
+  {
+    "category": "Design & practical",
+    "title": "Packing volume",
+    "path": "/services/#package-volume",
+    "keywords": "package volume Packing volume Design & practical",
+    "help": "Calculate cubic meter volume of boxed items. Enter Length cm, Width cm, Height cm, Boxes. Review the result before sharing it."
+  },
+  {
+    "category": "Design & practical",
+    "title": "Scale drawing dimensions",
+    "path": "/services/#scale-drawing",
+    "keywords": "scale drawing Scale drawing dimensions Design & practical",
+    "help": "Convert real meters to drawing centimeters at given scale. Enter Real length meters, Scale denominator (1:n). Review the result before sharing it."
+  },
+  {
+    "category": "Design & practical",
+    "title": "Electricity usage estimate",
+    "path": "/services/#electric-cost",
+    "keywords": "electric cost Electricity usage estimate Design & practical",
+    "help": "Estimate kWh and electricity cost from power and active hours. Enter Power watts, Active hours, Cost per kWh. Review the result before sharing it."
+  },
+  {
+    "category": "Time & planning",
+    "title": "Event budget estimate",
+    "path": "/services/#event-budget",
+    "keywords": "event budget Event budget estimate Time & planning",
+    "help": "Estimate event cost per attendee plus fixed costs. Enter Attendees, Variable cost/person, Fixed cost. Review the result before sharing it."
+  },
+  {
+    "category": "Data & text",
+    "title": "Quadratic equation solver",
+    "path": "/services/#quadratic-roots",
+    "keywords": "quadratic roots Quadratic equation solver Data & text",
+    "help": "Solve ax² + bx + c = 0, including complex conjugates. Enter a, b, c. Review the result before sharing it."
+  },
+  {
+    "category": "Data & text",
+    "title": "Simplify fractions",
+    "path": "/services/#fraction-reduce",
+    "keywords": "fraction reduce Simplify fractions Data & text",
+    "help": "Reduce integer numerator and denominator to lowest terms. Enter Numerator, Denominator. Review the result before sharing it."
+  },
+  {
+    "category": "Data & text",
+    "title": "Percentage difference",
+    "path": "/services/#percent-difference",
+    "keywords": "percent difference Percentage difference Data & text",
+    "help": "Compare two nonnegative values using their average as denominator. Enter First value, Second value. Review the result before sharing it."
+  },
+  {
+    "category": "Documents",
+    "title": "Flashcard deck builder",
+    "path": "/services/#flashcards",
+    "keywords": "flashcards Flashcard deck builder Documents",
+    "help": "Turn lines of question | answer into importable flashcards (CSV). Enter Question | answer, one per line. Review the result before sharing it."
+  },
+  {
+    "category": "Time & planning",
+    "title": "Study session scheduler",
+    "path": "/services/#study-plan",
+    "keywords": "study plan Study session scheduler Time & planning",
+    "help": "Distribute topics across bounded study blocks and rest breaks. Enter Topics, one per line, Study minutes per topic, Break minutes, Available minutes. Review the result before sharing it."
+  },
+  {
+    "category": "Documents",
+    "title": "Multiplication practice sheet",
+    "path": "/services/#arithmetic-quiz",
+    "keywords": "arithmetic quiz Multiplication practice sheet Documents",
+    "help": "Generate a reproducible multiplication worksheet and separate answer key. Enter Times table, Start multiplier, Number of questions. Review the result before sharing it."
+  },
+  {
+    "category": "Business",
+    "title": "Economic order quantity",
+    "path": "/services/#order-quantity",
+    "keywords": "order quantity Economic order quantity Business",
+    "help": "Classic EOQ estimate assuming constant demand and per-order/holding costs. Enter Annual units demanded, Cost per order, Annual holding cost per unit. Review the result before sharing it."
+  },
+  {
+    "category": "Business",
+    "title": "Batch yield and waste",
+    "path": "/services/#batch-yield",
+    "keywords": "batch yield Batch yield and waste Business",
+    "help": "Calculate usable output, waste and yield percentage. Enter Input quantity, Usable output. Review the result before sharing it."
+  },
+  {
+    "category": "Business",
+    "title": "Order fill rate",
+    "path": "/services/#order-fill-rate",
+    "keywords": "order fill rate Order fill rate Business",
+    "help": "Measure on-time or fulfilled orders as a percentage of eligible orders. Enter Eligible orders, Orders fulfilled. Review the result before sharing it."
+  },
+  {
+    "category": "Business",
+    "title": "ABC stock value classification",
+    "path": "/services/#abc-inventory",
+    "keywords": "abc inventory ABC stock value classification Business",
+    "help": "Rank stock by annual consumption value; classify cumulative spend using 80% / 95% thresholds. Enter Item | annual units | unit cost. Review the result before sharing it."
+  },
+  {
+    "category": "Time & planning",
+    "title": "Shift coverage gap",
+    "path": "/services/#staff-coverage",
+    "keywords": "staff coverage Shift coverage gap Time & planning",
+    "help": "Compare required staff-hours to available roster coverage; not a legal staffing recommendation. Enter Required people, Coverage hours, Available hours per person, one per line. Review the result before sharing it."
+  },
+  {
+    "category": "Time & planning",
+    "title": "Household chore rotation",
+    "path": "/services/#chore-rotation",
+    "keywords": "chore rotation Household chore rotation Time & planning",
+    "help": "Rotate tasks among household members over several weeks, distributing turns cyclically. Enter People, one per line, Tasks, one per line, Weeks. Review the result before sharing it."
+  },
+  {
+    "category": "Finance",
+    "title": "Grocery unit-price comparison",
+    "path": "/services/#unit-price-compare",
+    "keywords": "unit price compare Grocery unit-price comparison Finance",
+    "help": "Compare packs of different sizes using price per kilogram or litre. Enter Pack A price, Pack A grams or ml, Pack B price, Pack B grams or ml. Review the result before sharing it."
+  },
+  {
+    "category": "Design & practical",
+    "title": "Floor tile quantity",
+    "path": "/services/#tile-count",
+    "keywords": "tile count Floor tile quantity Design & practical",
+    "help": "Estimate number of tiles from area, tile size and waste allowance; check layout and pack size. Enter Area square meters, Tile length cm, Tile width cm, Waste %. Review the result before sharing it."
+  },
+  {
+    "category": "Design & practical",
+    "title": "Wallpaper roll estimator",
+    "path": "/services/#wallpaper-rolls",
+    "keywords": "wallpaper rolls Wallpaper roll estimator Design & practical",
+    "help": "Plan vertical strips and whole rolls from wall and roll dimensions, with repeat allowance. Enter Total wall width m, Wall height m, Roll width m, Roll length m, Pattern repeat allowance m per strip. Review the result before sharing it."
+  },
+  {
+    "category": "Design & practical",
+    "title": "Household water estimate",
+    "path": "/services/#water-usage",
+    "keywords": "water usage Household water estimate Design & practical",
+    "help": "Estimate daily and monthly water volume from flow and use duration. Enter Liters per minute, Minutes per day, Days per month. Review the result before sharing it."
+  },
+  {
+    "category": "Finance",
+    "title": "Travel expense plan",
+    "path": "/services/#trip-budget",
+    "keywords": "trip budget Travel expense plan Finance",
+    "help": "Aggregate lodging, daily costs and fixed trip charges, per traveler or household as entered. Enter Trip days, Nights, Lodging/night, Daily food & activities, Fixed transport & other. Review the result before sharing it."
+  },
+  {
+    "category": "Business",
+    "title": "Parcel dimensional weight",
+    "path": "/services/#parcel-dim-weight",
+    "keywords": "parcel dim weight Parcel dimensional weight Business",
+    "help": "Compare actual and dimensional kilograms using carrier-supplied divisor; verify carrier rounding. Enter Length cm, Width cm, Height cm, Actual kg, Carrier divisor (cm³/kg). Review the result before sharing it."
+  },
+  {
+    "category": "Business",
+    "title": "Supplier scorecard",
+    "path": "/services/#supplier-score",
+    "keywords": "supplier score Supplier scorecard Business",
+    "help": "Rank candidate suppliers using manually entered cost, quality and delivery scores (0–10). Enter Supplier | cost | quality | delivery, Cost weight, Quality weight, Delivery weight. Review the result before sharing it."
+  },
+  {
+    "category": "Documents",
+    "title": "Procedure checklist builder",
+    "path": "/services/#sop-checklist",
+    "keywords": "sop checklist Procedure checklist builder Documents",
+    "help": "Make a reusable Markdown procedure with roles, checks and completion boxes. Enter Procedure title, Responsible role, Steps, one per line, Final verification. Review the result before sharing it."
+  },
+  {
+    "category": "Time & planning",
+    "title": "Task dependency sequence",
+    "path": "/services/#project-dependencies",
+    "keywords": "project dependencies Task dependency sequence Time & planning",
+    "help": "Topologically sort tasks by named prerequisites and detect circular dependencies. Enter Task | prerequisites separated by commas (or -). Review the result before sharing it."
+  },
+  {
+    "category": "Design & practical",
+    "title": "Garden planting grid",
+    "path": "/services/#garden-spacing",
+    "keywords": "garden spacing Garden planting grid Design & practical",
+    "help": "Estimate rows and plants in a rectangular bed from center-to-center spacing. Enter Bed length m, Bed width m, Plant spacing cm, Row spacing cm. Review the result before sharing it."
+  }
+];
