@@ -97,6 +97,7 @@
 <script type="module" data-fj-annual="46922d814dcf451f91863d9f8fad771a">
 import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js'
 import {getApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js'
+import {ownerUid} from '/firebase-config.js'
 const host='https://fj-vip09-stripe.jimyass.workers.dev',box=document.querySelector('#private-home')
 // Existing members retain access and can stop renewals. No purchase flow on Pages.
 const blank=box.innerHTML
@@ -125,7 +126,10 @@ async function show(user,op='start',code=''){
   if(op==='cancel')return retry()
   if(result.access){
    box.innerHTML=result.content
-   if(!result.owner){
+   if(result.owner===true && user.uid===ownerUid && user.emailVerified===true){
+    const area=box.querySelector('.hero-copy')||box
+    area.append(merchantDiagnostic(user,n))
+   }else if(!result.owner){
     const area=box.querySelector('.hero-copy')
     const p=document.createElement('p');p.className='hero-intro'
     p.textContent=result.renew?'Annual membership · $99 USD'+(result.through?' · Next billing date: '+result.through:''):'Renewal cancelled · Access until '+result.through
@@ -141,6 +145,39 @@ async function show(user,op='start',code=''){
   say('Unable to verify your membership. Check your connection and sign-in.')
   link('Retry',retry)
  }
+}
+function merchantDiagnostic(user,ownerEpoch){
+ const area=document.createElement('section')
+ area.className='auth-card'
+ area.style.marginTop='18px'
+ area.setAttribute('aria-label','Owner merchant diagnostics')
+ const button=document.createElement('button')
+ button.type='button';button.className='text-button';button.textContent='Merchant status'
+ const status=document.createElement('p');status.setAttribute('role','status');status.className='hero-intro'
+ status.textContent='Read-only readiness check. No transaction or account change.'
+ const fields={charges_enabled:'Charges enabled',payouts_enabled:'Payouts enabled',details_submitted:'Details submitted',card_payments_active:'Card payments active',live_mode:'Live mode verified'}
+ const results=document.createElement('dl')
+ function ownerCurrent(){return current===user && epoch===ownerEpoch && user.uid===ownerUid && user.emailVerified===true}
+ button.onclick=async()=>{
+  if(!ownerCurrent())return
+  button.disabled=true;results.replaceChildren();status.textContent='Checking merchant status…'
+  try{
+   const token=await user.getIdToken()
+   if(!ownerCurrent())return
+   const response=await fetch(host+'/merchant-readiness',{method:'POST',headers:{Authorization:'Bearer '+token},cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(20000)})
+   const value=await response.json()
+   if(!ownerCurrent())return
+   if(!response.ok||Object.keys(fields).some(key=>typeof value[key]!=='boolean'))throw Error('Unavailable')
+   for(const [key,label] of Object.entries(fields)){
+    const row=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd')
+    dt.textContent=label;dd.textContent=value[key]?'Yes':'No';row.append(dt,dd);results.append(row)
+   }
+   status.textContent=Object.keys(fields).every(key=>value[key])?'All five merchant readiness checks passed.':'One or more merchant readiness checks are not ready.'
+  }catch{if(ownerCurrent())status.textContent='Merchant status is unavailable. Check your connection and sign-in.'}
+  finally{if(ownerCurrent())button.disabled=false}
+ }
+ area.append(button,status,results)
+ return area
 }
 function cancelButton(){
  const b=document.createElement('button')
