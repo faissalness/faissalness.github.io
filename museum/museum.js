@@ -14,3 +14,6 @@
   byId('surprise').addEventListener('click',()=>{let visible=cards.filter(c=>!c.hidden);if(!visible.length){reset();visible=cards;}const card=visible[Math.floor(Math.random()*visible.length)];card.querySelector('details').open=true;card.setAttribute('tabindex','-1');card.focus({preventScroll:true});card.scrollIntoView({block:'start'});history.replaceState(null,'','#'+card.id);});
   refresh();
 })();
+
+// Randomize three distinct rental slots among non-adjacent internal gallery gaps, keeping exhibit order stable.
+(()=>{const grid=document.getElementById('mixed-gallery');if(!grid)return;const art=[...grid.querySelectorAll('.licensed-card')],rent=[...grid.querySelectorAll('.rent-frame')];if(art.length!==8||rent.length!==3)return;const gaps=Array.from({length:art.length-1},(_,i)=>i+1);for(let i=gaps.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[gaps[i],gaps[j]]=[gaps[j],gaps[i]]}const selected=new Map(gaps.slice(0,3).sort((a,b)=>a-b).map((gap,i)=>[gap,rent[i]]));const nodes=[];for(let i=0;i<art.length;i++){if(selected.has(i))nodes.push(selected.get(i));nodes.push(art[i]);}grid.replaceChildren(...nodes)})();

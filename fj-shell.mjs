@@ -1,4 +1,4 @@
-import {directory,findGuide,routes,localChoice} from './guide/guide.mjs';
+import {directory,findGuide,routes,localChoice,canonicalProjectHref} from './guide/guide.mjs';
 const icons={
  cup:'M3 9h14v6a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6zM17 10h2a3 3 0 0 1 0 6h-2M6 3v2m4-2v2m4-2v2',
  bot:'M5 6h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V8a2 2 0 0 1 2-2ZM12 2v4M8 11v3m8-3v3',
@@ -21,6 +21,7 @@ const top=node('div',null,'fj-bar');
 top.innerHTML='<div class="fj-row"><a class="fj-logo" aria-label="FJ home" href="/">FJ<span>.</span></a><div class="fj-products"><a href="/services/">Services</a><a href="/studio/">Studio</a><a href="/equb-08/">Equb</a><a href="/museum/">Museum</a></div><button class="fj-menu" data-fj-open="menu" aria-label="Products and services"><span data-fj-icon="menu"></span>Menu</button><button class="fj-bot" data-fj-open="bot"><span data-fj-icon="bot"></span>FJ Bot</button><a class="fj-account" href="/#account-access" aria-label="Account" title="Account"><span data-fj-icon="account"></span></a></div>';
 top.setAttribute('role','navigation');top.setAttribute('aria-label','FJ products');
 document.body.prepend(top);
+for(const a of top.querySelectorAll('a[href]'))a.href=canonicalProjectHref(a.getAttribute('href'),location.origin);
 document.body.classList.add('fj-unified');
 for(const [path,cls] of Object.entries({'/guide/':'fj-directory','/services/':'fj-service','/toolbox/':'fj-files'}))if(base===path)document.body.classList.add(cls);
 for(const a of top.querySelectorAll('a'))if(a.pathname===base&&!a.hash)a.setAttribute('aria-current','page');
@@ -30,6 +31,7 @@ const modal=node('dialog',null,'fj-modal');
 modal.setAttribute('aria-labelledby','fj-panel-title');
 modal.innerHTML='<div class="fj-modal-inner"><div class="fj-head"><h2 id="fj-panel-title">FJ Bot</h2><button id="fj-close" aria-label="Close"><span data-fj-icon="close"></span></button></div><p id="fj-intro"></p><form id="fj-ask"><input id="fj-query" autocomplete="off" maxlength="240" placeholder="Find a task" aria-label="Find a task"><button id="fj-go">Ask</button></form><div id="fj-chips"></div><div id="fj-answers" aria-live="polite"></div><div id="fj-foot"><label id="fj-enable" hidden><input id="fj-ai" type="checkbox"> Use on-device AI to match tasks</label><a href="/guide/">Open help directory</a><button id="fj-clear">Clear chat</button></div></div>';
 document.body.append(modal);
+for(const a of modal.querySelectorAll('a[href]'))a.href=canonicalProjectHref(a.getAttribute('href'),location.origin);
 const supportURL='https://buymeacoffee.com/uniqueid'; // Only a verified public profile may be configured.
 if(supportURL&&/^https:\/\/(?:www\.)?buymeacoffee\.com\/[a-z0-9_-]+\/?$/i.test(supportURL)){
  const support=node('a',null,'fj-support');
@@ -51,7 +53,7 @@ let items=directory,serviceList=[],mode='menu',group='Products',context=active,t
 const results=$('fj-answers'),q=$('fj-query'),chips=$('fj-chips');
 const stored='fj.pins.1';let pins=[];
 try{const prior=JSON.parse(localStorage.getItem(stored));if(Array.isArray(prior))pins=prior.filter(x=>typeof x==='string').slice(0,20);}catch{}
-const link=item=>{const a=node('a',item[1]);a.href=item[2];return a};
+const link=item=>{const a=node('a',item[1]);a.href=canonicalProjectHref(item[2],location.origin);return a};
 function pinboard(){
  if(!$('fj-pins'))return;
  const box=$('fj-pins').querySelector('div');box.replaceChildren();
@@ -163,4 +165,3 @@ function checklist(){
 if($('fj-project'))$('fj-project').onchange=checklist;
 pinboard();
 import('./services/catalog.mjs').then(({tools})=>{serviceList=tools;items=routes(tools);pinboard();checklist();if(modal.open&&mode==='menu')showMenu()}).catch(()=>{if($('fj-steps'))$('fj-steps').textContent='Checklist unavailable. Open Services to try the tools.'});
-

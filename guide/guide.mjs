@@ -1,3 +1,9 @@
+export function canonicalProjectHref(path,origin){
+ if(origin!=="https://fj-studio-commerce.jimyass.workers.dev"||typeof path!=="string"||!path.startsWith("/")||path.startsWith("//"))return path;
+ const route=path.split(/[?#]/,1)[0].replace(/\/$/,"");
+ if(/^\/(?:services|toolbox|guide|equb-08|meet|gods|notes|pip|qr|jim-yass-06|coin-toss-07|vip-09|ground-zero)(?:\/|$)/.test(route)||route==="/museum/posters.html"||path==="/#fj-project")return "https://faissalness.github.io"+path;
+ return path;
+}
 export const directory=[
 ['10','Toolbox','/toolbox/','convert image pdf jpg png jpeg webp svg icon icons photo picture crop resize compress file document format','Choose Images → PDF to combine up to 15 images, or PDF → images for up to 20 pages. For a profile picture, choose HD icons and select Fit or Fill. Choose files, run the tool, then download each result. Files stay in your browser.'],
 ['11','Studio','/studio/','create build website page deploy drag drop template export publish host portfolio preview backup restaurant cafe menu catalog catalogue booking website shop organization personal creator hours','Choose a template or describe your page, then select Start with template. Add public contact details, hours or a service area. Drag to arrange sections, then check Mobile preview. Save an editable JSON backup, then choose PUBLISH to open the separate hosted Studio. Sign in with a verified account, choose Open Studio, restore your backup and review public content. Eligible first pages are free for a 30-day pilot; additional pages are $10 USD/year with automatic renewal until cancelled, subject to eligibility and hosted checkout. You can also download the HTML and use your own host. The JSON backup includes planning notes, so keep it private.'],
@@ -58,12 +64,12 @@ if(typeof document!=='undefined'&&document.querySelector('#directory #cards')){
  function show(){
   out.replaceChildren();const hits=findGuide(q.value,list).slice(0,3);
   if(!hits.length){out.append(e('h3','Try a task like “invoice” or “resize image”.'));return;}
-  for(const {item} of hits){const h=e('h3',item[1]),a=e('a','Open '+item[1]);a.href=item[2];out.append(h,e('p',item[4]),a);}
+  for(const {item} of hits){const h=e('h3',item[1]),a=e('a','Open '+item[1]);a.href=canonicalProjectHref(item[2],location.origin);out.append(h,e('p',item[4]),a);}
  }
  const topic=new URLSearchParams(location.search).get('topic');
  if(['studio','toolbox','equb','museum','services'].includes(topic)){q.value=topic;show();}
  document.querySelector('#ask').addEventListener('submit',ev=>{ev.preventDefault();show()});
  document.querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click',()=>{q.value=b.dataset.q;show()}));
- for(const item of directory){const a=e('a');a.href=item[2];a.append(e('span',item[0]),e('strong',item[1]),e('small',item[4]));cards.append(a);}
+ for(const item of directory){const a=e('a');a.href=canonicalProjectHref(item[2],location.origin);a.append(e('span',item[0]),e('strong',item[1]),e('small',item[4]));cards.append(a);}
  import('../services/catalog.mjs').then(({tools})=>{list=routes(tools);if(q.value)show();}).catch(()=>{});
 }
