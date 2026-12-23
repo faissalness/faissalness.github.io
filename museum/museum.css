@@ -52,3 +52,5 @@ body .posterinner{color:#dce6ff}.fj-exhibit{margin:44px 0 80px;padding:clamp(16p
 footer {padding:12px 16px;background:transparent}
 @media(max-width:850px){.licensed-grid,.collection{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){.museum-main{padding:10px 10px 20px}.licensed-grid,.collection{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.licensed-card img,.rent-frame .empty-frame,.original-card img{height:125px}.licensed-card figcaption,.original-card figcaption,.rent-copy,body .exhibit .body{padding:8px}.licensed-card .eyebrow,.rent-copy .eyebrow{display:none}.museum-tabs{margin:8px 0 10px}}
+
+.art-label{align-self:flex-start;border:1px solid var(--line);border-radius:5px;padding:2px 5px;color:var(--muted);font-size:.64rem;line-height:1.15;margin:1px 0 3px}

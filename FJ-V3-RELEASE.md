@@ -39,3 +39,6 @@ Verified: browser gallery 11 images, 3 interspersed rentals, 18 archive exhibits
 
 ## Compact final navigation and archive
 Public Studio now links directly to the hosted editor; Backup project buttons export the local editable JSON without automatic transmission, and the local editor remains available. Guest spaces link to their corresponding hosted slot numbers and do not reserve or charge on navigation. Seven archive entries use their matching licensed photograph, meme variant or documentary image, explicitly captioned and linked to provenance; unmatched entries retain their original illustrations. Responsive heading sizes are compact, with an accessible Equb disclosure retaining payment, contribution, fee and privacy explanation; the essential outside-FJ transfer fact remains visible.
+
+## Complete visual archive
+Eleven additional visuals cover the remaining archive records. The 22-image gallery now includes authentic licensed documentary images and clearly labelled original FJ conceptual illustrations when canonical copyrighted footage or photographs cannot be reused. All 18 archive cards have corresponding imagery and provenance. The original FJ feature remains an additional compact card; exactly three rent spaces remain interspersed. Manifest and SHA-256 provenance are in museum/EXPANSION-MANIFEST.json.
