@@ -84,6 +84,7 @@ test('CoinToss renders, tosses cryptographically, persists session history, and 
   await expect(page.locator('#coin-clear-history')).toBeVisible();
   await page.locator('#coin-clear-history').click();
   await expect(page.locator('#coin-history-list li')).toHaveCount(0);
+  await page.locator('.coin-settings summary').click();
   await page.locator('button[data-theme=emoji]').click();
   await expect(page.locator('button[data-theme=emoji]')).toHaveAttribute('aria-pressed', 'true');
   await page.locator('#coin-share').click();
@@ -194,6 +195,7 @@ test('three independent shared accounts verify, require approval, persist, use P
       const digits = (await page.locator('#human-question').innerText()).match(/\d+/g).map(Number);
       await page.locator('#human-answer').fill(String(digits[0]+digits[1]));
       await page.locator('#human-answer').press('Enter');
+      await page.locator('.request-card .fj-auth-option summary').first().click();
       await page.locator('#request-email').fill(account.email);
       await page.locator('#request-password').fill(account.password);
       await page.locator('#request-form button').click();
@@ -237,6 +239,7 @@ test('three independent shared accounts verify, require approval, persist, use P
 
       if (uids.size === 1) {
         await page.locator('[data-pip-view="pals"]').click();
+        await page.locator('.pip-profile-photo-panel summary').click();
         await expect(page.locator('#pip-profile-photo')).toBeVisible();
         const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAE0lEQVR4nGP8//8/AwMDEwMYAAAkBgMBXaJOiAAAAABJRU5ErkJggg==', 'base64');
         await page.locator('#pip-profile-photo').setInputFiles({
@@ -253,6 +256,7 @@ test('three independent shared accounts verify, require approval, persist, use P
         await page.reload();
         await expect(page.locator('#pip-notes')).toBeVisible();
         await page.locator('[data-pip-view="pals"]').click();
+        await page.locator('.pip-profile-photo-panel summary').click();
         await expect(page.locator('#pip-own-avatar img:not([hidden])')).toBeVisible();
         await page.locator('#pip-remove-profile-photo').click();
         await expect(page.locator('#pip-profile-photo-status')).toHaveText('Profile photo removed.');
@@ -265,6 +269,7 @@ test('three independent shared accounts verify, require approval, persist, use P
       await expect(page).toHaveURL(origin+'/');
       await expect(page.locator('#sign-in-form')).toBeVisible();
       await expect(page.locator('#private-home')).toBeHidden();
+      await page.locator('#forgot-password-link').click();
       await page.locator('#reset-email').fill(account.email);
       await page.locator('#reset-form button').click();
       await expect(page.locator('#status')).toContainText('accepted the request');
