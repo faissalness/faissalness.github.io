@@ -169,7 +169,7 @@ async function execute(c,q,retried=false){
   const run={chatId:c.id,abort:new AbortController()};activeRun=run;setBusy(true);status('Checking an AI-assisted match…');
   const chosen=await aiRoute({question,consent:true,user,expectedOrigin:COMMERCIAL_ORIGIN,items,signal:run.abort.signal});
   if(activeRun!==run)return;activeRun=null;setBusy(false);
-  if(chosen){c.messages[c.messages.length-1]=normalizeMessage(localMessage([chosen,...matching.filter(x=>x!==chosen).slice(0,2)],'workers-ai'));persist();renderThread();status('AI-assisted catalog match.')}
+  if(chosen){c.messages[c.messages.length-1]=normalizeMessage(localMessage([chosen,...matching.filter(x=>x!==chosen).slice(0,2)],'local'));persist();renderThread();status('AI-assisted catalog match.')}
   else{renderThread(false);status('Cloud match unavailable; local result shown.')}
   return
  }
