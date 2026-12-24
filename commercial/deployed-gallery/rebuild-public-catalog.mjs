@@ -10,7 +10,7 @@ const allTools=[...tools,...creativeTools,...toolboxTools];
 const entries=routes(allTools);
 const explicit=[
  ['Shop','Shop','https://fj-studio-commerce.jimyass.workers.dev/shop/','shop browse offers like save basket history design garment mockup','Browse FJ service offers, like or save them, switch to Create to design a mock-up, or open the listed service to use its existing checkout. No physical garments are sold.'],
- ['Help','FJ general AI','https://fj-studio-commerce.jimyass.workers.dev/bot/','general ai question nemotron openrouter workers cloud answer','Select General AI, sign in with a verified email, consent to share the typed question, and ask. Site help works locally without AI. Free quota is shared; live web or private account data are not available.'],
+ ['Help','FJ general AI','https://fj-studio-commerce.jimyass.workers.dev/bot/','general ai multi turn chat conversation wikipedia research sources nemotron openrouter workers cloud answer','Select Chat or General AI, sign in with a verified email and consent to send the prompt. Chat uses bounded recent context, grounded public FJ catalog entries, and optional Wikipedia source research. Site help works locally without AI. Free quota is shared; no private account access, arbitrary website browsing or external actions.'],
  ['Help','Orders','https://fj-studio-commerce.jimyass.workers.dev/order/','orders stripe payment renewal cancel receipt status studio museum','Find your FJ Studio and Museum orders after signing in. Manage annual renewal and see payment status here. VIP is managed separately.'],
 ];
 const seen=new Set(),out=[];

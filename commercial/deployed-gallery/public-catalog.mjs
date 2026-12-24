@@ -124,7 +124,7 @@ export const catalog = [
     "title": "FJ Bot",
     "path": "/guide/",
     "keywords": "bot help support assistance ai guide",
-    "help": "Ask a task question here, or press Ctrl K from any page. Use the star beside a result to pin that destination on your device."
+    "help": "Press Ctrl K from any page to search FJ tools, or open Full FJ Bot for a multi-turn cloud chat. Pin a destination with its star. Cloud AI requires verified sign-in and consent; local site search remains free without sign-in."
   },
   {
     "category": "10",
@@ -201,7 +201,7 @@ export const catalog = [
     "title": "Help 18",
     "path": "/help-18/",
     "keywords": "help magic todo task breakdown tone compiler chef neurodivergent checklist estimate",
-    "help": "Choose one of nine local helpers for task breakdown, tone, focus, explanation, decision-making, estimates, brain dumps or recipes. Optional AI uses a copied prompt only when you choose."
+    "help": "Nine practical helpers: Magic ToDo, Formalizer, Judge, Taskmaster, Professor, Consultant, Estimator, Compiler and Chef. Use the local fallback or enable FJ AI with verified sign-in and consent. Cloud quota is shared; do not enter sensitive personal information."
   },
   {
     "category": "",
@@ -285,63 +285,63 @@ export const catalog = [
     "title": "Task breakdown",
     "path": "/help-18/#todo",
     "keywords": "magic todo magic to do overwhelm adhd task breakdown taskmaster",
-    "help": "Describe the task, select Quick, Standard or Tiny steps, then make a checklist. Break any item down further or mark it complete. Lists stay on this device."
+    "help": "Add a task, choose the level of detail, and break it into actionable steps. Expand, edit, reorder and complete checklist items. With consent, FJ AI can generate task-specific steps. Lists are saved on this device."
   },
   {
     "category": "Help",
     "title": "Tone editor",
     "path": "/help-18/#formal",
     "keywords": "formalizer tone editor rewrite formal professional friendly direct casual",
-    "help": "Paste text, select a writing style and Run. The private rule-based result can be copied or used as a starting point for FJ Bot."
+    "help": "Paste text, choose the desired writing style and intensity, and generate a revised version using FJ AI or local editing. Copy or adjust the result; do not submit private details to cloud AI."
   },
   {
     "category": "Help",
     "title": "Tone check",
     "path": "/help-18/#judge",
     "keywords": "judge tone check harsh urgent warm message",
-    "help": "Paste a message to highlight cues that may sound warm, urgent or harsh. It cannot determine another person’s intentions."
+    "help": "Enter a message to evaluate possible perceived tone, emotion and ambiguity. FJ AI can explain its interpretation; neither the AI nor local mode can infer a person’s actual intentions."
   },
   {
     "category": "Help",
     "title": "Task focus",
     "path": "/help-18/#focus",
     "keywords": "task focus one task at time overwhelm checklist",
-    "help": "Enter one task per line. Start focus and use Done or Skip to work through one action at a time."
+    "help": "Work through one action from your task list at a time, optionally using FJ AI to split overwhelming steps or choose a next action. Use Done or Skip to keep moving."
   },
   {
     "category": "Help",
     "title": "Explain",
     "path": "/help-18/#explain",
     "keywords": "professor explain topic learning research guide",
-    "help": "Type a question for an accessible explanation or research guide. For a tailored answer copy the prompt to FJ Bot."
+    "help": "Type a question and choose the level of explanation; AI can tailor an answer to your understanding. A local guide remains available if AI is unavailable."
   },
   {
     "category": "Help",
     "title": "Decision helper",
     "path": "/help-18/#decide",
     "keywords": "consultant compare options decide priorities decision",
-    "help": "Describe the decision, list your options and what matters. Adjust fit, ease and reversibility scores to evaluate the options."
+    "help": "Describe the decision, options and priorities, and use the AI or local comparison to identify tradeoffs. Scores are advisory; you make the final decision."
   },
   {
     "category": "Help",
     "title": "Time estimate",
     "path": "/help-18/#estimate",
     "keywords": "estimator duration time planning gentle pace",
-    "help": "List tasks and choose a pace to see a rough time range with buffers. Edit as needed."
+    "help": "Enter an activity and choose its difficulty or pace. FJ AI or local estimation gives an approximate time range, not a guarantee."
   },
   {
     "category": "Help",
     "title": "Brain dump",
     "path": "/help-18/#compile",
     "keywords": "compiler organize thoughts tasks brain dump checklist",
-    "help": "Write what is on your mind and make a checklist. Mark, expand or remove individual actions privately."
+    "help": "Write your thoughts in any order; FJ AI or local compilation turns them into a task list. Review, edit and move actions into Magic ToDo."
   },
   {
     "category": "Help",
     "title": "Cook",
     "path": "/help-18/#chef",
     "keywords": "chef recipe ingredients servings cook food",
-    "help": "Enter available ingredients, select servings and Run for a simple recipe suggestion. Check dietary needs and food safety."
+    "help": "Enter your ingredients, equipment, servings and preferences to receive a recipe suggestion. Use FJ AI or the local recipe helper, and check dietary needs and food safety."
   },
   {
     "category": "02",
@@ -1509,8 +1509,8 @@ export const catalog = [
     "category": "Help",
     "title": "FJ general AI",
     "path": "https://fj-studio-commerce.jimyass.workers.dev/bot/",
-    "keywords": "general ai question nemotron openrouter workers cloud answer",
-    "help": "Select General AI, sign in with a verified email, consent to share the typed question, and ask. Site help works locally without AI. Free quota is shared; live web or private account data are not available."
+    "keywords": "general ai multi turn chat conversation wikipedia research sources nemotron openrouter workers cloud answer",
+    "help": "Select Chat or General AI, sign in with a verified email and consent to send the prompt. Chat uses bounded recent context, grounded public FJ catalog entries, and optional Wikipedia source research. Site help works locally without AI. Free quota is shared; no private account access, arbitrary website browsing or external actions."
   },
   {
     "category": "Help",
