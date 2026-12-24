@@ -26,20 +26,37 @@ async function reconcile(e,o,sid=o.session_id,requirePaid=false){
  if(requirePaid&&status!=='paid')throw err(403,'Verified payment required');
  return own(e,o.uid);
 }
+// Existing hourly Worker cron: read-only provider proof, five oldest due sessions.
+// Unverified, expired and refunded states never become newly fulfilled without proof.
+export async function reconcileStarterPending(e){
+ if(!e.COMMERCE_DB||!e.VIP_STRIPE?.fetch)return;
+ const t=now();
+ const due=await sql(e,"SELECT * FROM starter_orders WHERE status='pending' AND session_id IS NOT NULL AND COALESCE(last_checked,0)<=? ORDER BY COALESCE(last_checked,0),created_at,id LIMIT 5",t-3600).all();
+ for(const o of due.results||[]){
+  try{
+   // Record attempts even on provider failure: rotate rather than starving newer rows.
+   await sql(e,"UPDATE starter_orders SET last_checked=? WHERE id=? AND status='pending' AND COALESCE(last_checked,0)<=?",t,o.id,t-3600).run();
+   await reconcile(e,o);
+  }catch{/* No order identifiers or provider responses are logged. */}
+ }
+}
 const expose=o=>o?{id:o.id,status:o.status,amountMinor:700,currency:'USD',terms:o.terms_text,paidAt:o.paid_at,checkoutUrl:o.status==='pending'&&now()<o.created_at+3600?o.checkout_url:null}:null;
 async function body(req){const reader=req.body?.getReader();if(!reader)throw err(400,'JSON required');let s='',size=0;const d=new TextDecoder();while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>4096){await reader.cancel();throw err(413,'Request too large')}s+=d.decode(value,{stream:true})}try{return JSON.parse(s+d.decode())}catch{throw err(400,'Invalid JSON')}}
+const isOwner=(e,u)=>u?.email_verified===true&&u.sub==='hDbzbNTC7pOuU2UFCjFksopbgaG3'&&e.MUSEUM_OWNER_UID===u.sub;
 export async function starterRoute(req,e,user){
  const path=new URL(req.url).pathname;
  if(user?.email_verified!==true||!user.sub)throw err(401,'Verified email sign-in required');
  if(path==='/starter/ledger'&&req.method==='GET'){
-  if(user.sub!=='hDbzbNTC7pOuU2UFCjFksopbgaG3'||e.MUSEUM_OWNER_UID!==user.sub)throw err(403,'Owner only');
+  if(!isOwner(e,user))throw err(403,'Owner only');
   const offset=Number(new URL(req.url).searchParams.get('offset')||0);if(!Number.isSafeInteger(offset)||offset<0||offset>100000)throw err(400,'Invalid page');
-  const rows=await sql(e,'SELECT id,amount_minor,currency,status,paid_at,billing_country FROM starter_orders WHERE paid_at IS NOT NULL ORDER BY paid_at,id LIMIT 200 OFFSET ?',offset).all();return json({receipts:rows.results||[]});
+  const summary=await sql(e,"SELECT COALESCE(SUM(CASE WHEN paid_at IS NOT NULL THEN 1 ELSE 0 END),0) AS count,COALESCE(SUM(CASE WHEN paid_at IS NOT NULL THEN amount_minor ELSE 0 END),0) AS gross,COALESCE(SUM(CASE WHEN status='review' THEN 1 ELSE 0 END),0) AS review,COALESCE(SUM(CASE WHEN status='pending' THEN 1 ELSE 0 END),0) AS pending,COALESCE(SUM(CASE WHEN status='pending' AND session_id IS NOT NULL AND COALESCE(last_checked,0)<=? THEN 1 ELSE 0 END),0) AS due FROM starter_orders",now()-3600).first();
+  const rows=await sql(e,"SELECT amount_minor,currency,status,paid_at,billing_country FROM starter_orders WHERE paid_at IS NOT NULL OR status='review' ORDER BY COALESCE(paid_at,last_checked,created_at) DESC,id LIMIT 51 OFFSET ?",offset).all();
+  const receipts=(rows.results||[]).slice(0,50);return json({receipts,grossMinor:summary.gross,count:summary.count,reviewCount:summary.review,pendingCount:summary.pending,checkDueCount:summary.due,currency:'USD',nextOffset:(rows.results||[]).length>50?offset+50:null,offset});
  }
  if(path==='/starter/status'&&req.method==='GET'){
   const terms=await sellerTerms(e),draft=await own(e,user.sub);let ready=false;
   if(enabled(e)&&terms&&await bytes())try{ready=payReady(await gateway(e,{op:'ready',sku}))}catch{}
-  return json({ready,price:700,currency:'USD',terms:ready?terms:null,order:expose(draft)});
+  return json({ready,price:700,currency:'USD',terms:ready?terms:null,order:expose(draft),isOwner:isOwner(e,user)});
  }
  if(path==='/starter/order'&&req.method==='GET'){let o=await own(e,user.sub);if(o?.session_id)o=await reconcile(e,o);return json({order:expose(o)})}
  if(path==='/starter/checkout'&&req.method==='POST'){

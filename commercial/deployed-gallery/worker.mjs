@@ -1,4 +1,4 @@
-import {starterRoute,starterWebhook} from './starter.mjs';
+import {starterRoute,starterWebhook,reconcileStarterPending} from './starter.mjs';
 import {checkoutEnv,configuredSeller} from './checkout-profile.mjs';
 import {museumRoute,museumReconcilePending} from './museum.mjs';
 import {handleCustomSites,purgeExpiredCustomSites} from './custom-sites.mjs';
@@ -25,7 +25,7 @@ async function bodyJSON(req){
 export function makeWorker({authenticate=verifyFirebaseIdToken}={}){
  async function identity(req){const bearer=req.headers.get('Authorization')?.match(/^Bearer (\S+)$/);return bearer&&await authenticate(bearer[1]);}
  return {
- async scheduled(controller,env){await reconcilePending(env);await museumReconcilePending(env);await purgeExpiredCustomSites(env);},
+ async scheduled(controller,env){try{await reconcilePending(env);await museumReconcilePending(env);await purgeExpiredCustomSites(env);}finally{try{await reconcileStarterPending(env);}catch{}}},
  async fetch(req,env){try{
     const url=new URL(req.url),path=url.pathname;
     if(env.PUBLICATION_ORIGIN&&url.origin===env.PUBLICATION_ORIGIN)return await publicSite(req,env);
