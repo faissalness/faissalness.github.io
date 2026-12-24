@@ -39,7 +39,7 @@ export const directory=[
 ];
 
 const tokens=s=>[...new Set(s.toLowerCase().normalize('NFKC').match(/[\p{L}\p{N}]+/gu)||[])].filter(w=>!['with','how','do','can','i','my','from','please','to','the','a','and','or','of','me','help','is','this','an','for','what','are','in','it'].includes(w));
-export const routes = (tools=[])=>[...directory,...tools.map(t=>[t.category,t.title,'/services/#'+t.id,t.id.replaceAll('-',' ')+' '+t.title+' '+t.category,t.desc+' Enter '+t.fields.map(f=>f.label).join(', ')+'. Review the result before sharing it.'])];
+export const routes = (tools=[])=>[...directory,...tools.map(t=>[t.category,t.title,'/services/#'+t.id,t.id.replaceAll('-',' ')+' '+t.title+' '+t.category,t.desc+(t.fields?.length?' Enter '+t.fields.map(f=>f.label).join(', ')+'.':' Open the tool and follow its controls.')+' Review the result before sharing it.'])];
 export function findGuide(query,items=directory,context=''){
  const normalized=query.toLowerCase().trim(),words=tokens(normalized);
  const priority= /equb|qqub|iqub|ዕቁብ|እቁብ|rotating savings/.test(normalized)?'Equb'
@@ -83,5 +83,5 @@ if(typeof document!=='undefined'&&document.querySelector('#directory #cards')){
  document.querySelector('#ask').addEventListener('submit',ev=>{ev.preventDefault();show()});
  document.querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click',()=>{q.value=b.dataset.q;show()}));
  for(const item of directory){const a=e('a');a.href=canonicalProjectHref(item[2],location.origin);a.append(e('span',item[0]),e('strong',item[1]),e('small',item[4]));cards.append(a);}
- import('../services/catalog.mjs').then(({tools})=>{list=routes(tools);if(q.value)show();}).catch(()=>{});
+ Promise.all([import('../services/catalog.mjs'),import('../services/creative.mjs')]).then(([{tools},{creativeTools,toolboxTools}])=>{list=routes([...tools,...creativeTools,...toolboxTools]);if(q.value)show();}).catch(()=>{});
 }

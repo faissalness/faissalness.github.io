@@ -166,4 +166,4 @@ if($('fj-project'))$('fj-project').onchange=checklist;
 function showChecklistHash(){if(['#fj-project','#fj-checklist','#fj-flow'].includes(location.hash)&&$('fj-checklist'))$('fj-checklist').open=true;}
 showChecklistHash();addEventListener('hashchange',showChecklistHash);
 pinboard();
-import('./services/catalog.mjs').then(({tools})=>{serviceList=tools;items=routes(tools);pinboard();checklist();if(modal.open&&mode==='menu')showMenu()}).catch(()=>{if($('fj-steps'))$('fj-steps').textContent='Checklist unavailable. Open Services to try the tools.'});
+Promise.all([import('./services/catalog.mjs'),import('./services/creative.mjs')]).then(([{tools},{creativeTools,toolboxTools}])=>{serviceList=[...tools,...creativeTools,...toolboxTools];items=routes(serviceList);pinboard();checklist();if(modal.open&&mode==='menu')showMenu()}).catch(()=>{if($('fj-steps'))$('fj-steps').textContent='Checklist unavailable. Open Services to try the tools.'});

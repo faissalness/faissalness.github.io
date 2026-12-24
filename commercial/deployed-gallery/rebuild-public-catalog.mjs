@@ -5,7 +5,9 @@ import {writeFileSync} from 'node:fs';
 const here=dirname(fileURLToPath(import.meta.url)),root=resolve(process.argv[2]||resolve(here,'../..'));
 const {directory,routes}=await import(pathToFileURL(resolve(root,'guide/guide.mjs')));
 const {tools}=await import(pathToFileURL(resolve(root,'services/catalog.mjs')));
-const entries=routes(tools);
+const {creativeTools,toolboxTools}=await import(pathToFileURL(resolve(root,'services/creative.mjs')));
+const allTools=[...tools,...creativeTools,...toolboxTools];
+const entries=routes(allTools);
 const explicit=[
  ['Shop','Shop','https://fj-studio-commerce.jimyass.workers.dev/shop/','shop browse offers like save basket history design garment mockup','Browse FJ service offers, like or save them, switch to Create to design a mock-up, or open the listed service to use its existing checkout. No physical garments are sold.'],
  ['Help','FJ general AI','https://fj-studio-commerce.jimyass.workers.dev/bot/','general ai question nemotron openrouter workers cloud answer','Select General AI, sign in with a verified email, consent to share the typed question, and ask. Site help works locally without AI. Free quota is shared; live web or private account data are not available.'],
@@ -20,4 +22,4 @@ for(const e of [...entries,...explicit]){
 }
 const text='// Generated from public FJ guide and services registry. Regenerate on catalog changes.\nexport const catalog = '+JSON.stringify(out,null,2)+';\n';
 for(const path of ['public-catalog.mjs','asset-overrides/bot/public-catalog.mjs'])writeFileSync(resolve(here,path),text);
-console.log('Public catalog:',out.length,'entries from',directory.length,'guide destinations and',tools.length,'tools.');
+console.log('Public catalog:',out.length,'entries from',directory.length,'guide destinations and',allTools.length,'tools.');
