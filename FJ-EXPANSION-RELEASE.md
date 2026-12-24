@@ -1,0 +1,20 @@
+# FJ expansion — December 24, 2026
+
+The existing FJ suite is preserved. New features are clean-room, inspired by the requested reference experiences rather than copied code, media, proprietary datasets or branding. No new paid infrastructure or subscription is required for these browser-local features.
+
+## New application routes
+- **Home:** existing animated FJ emblem, expandable product categories, direct links and search, compact dark design.
+- **Games / Walk 11 / Debate 12:** ten original arcade modes (including five cognitive benchmark subtests), timed original walk and local debate/poll editor with shareable portable cards. Local scores/votes are not a global leaderboard or verified public poll. See `FJ-ARCADE.md`.
+- **DJ 10 / Find playlist 14 / Piano 16 / TV 17 / Bored:** browser-local audio console for authorized files, Spotify search and user playlist organizer, silent visual keyboard/chord exercises, original silent retro-styled TV and local video channels, and activities. Third-party protected music, programs, broadcasts and catalogs are not copied. See `entertainment/README.md`.
+- **ThinkGame 13 / School 14 / Help 18:** four daily modes with 49 original questions; 39 educational resources and course planning; nine practical local helpers with task breakdown, tone, focus, explanation, decision support, estimates, brain dump and recipes. No fabricated global survey or education-provider data. See `help-18/README.md`.
+- **Services:** 104 original tools, 54 new local creative tools and six Toolbox tools integrated in the same workspace (164 entries). Actual media import depends on user-provided files and browser codecs, not unauthorized third-party downloading or music generation. Original Toolbox permalink remains available. See creative tool documentation and notices.
+- **Museum:** original neo-Gothic midnight skyline on public and hosted collections. Existing 22 exhibits, three rental spaces and owner replacement remain unchanged.
+- **Shop:** real FJ digital-service offers, search, likes, saved basket, history, sharing, local garment mock-up creation. Existing verified Studio and Museum Stripe flows, no unverified physical fulfillment or payment session. Studio copies its verified published URL.
+- **FJ Bot:** expanded public knowledge base with all tool IDs, pages and specific game/help deep links. General AI through existing capped Workers AI; exact free Nemotron via optional OpenRouter secret and reviewed zero-price route only. No live web search, account data, paid fallback, or automatic credential transfer. Site help remains available offline. See `commercial/deployed-gallery/SHOP_BOT_RELEASE.md`.
+
+## Deployment discipline
+GitHub Pages publishes a public allowlist with no backend sources, tests, secrets, source maps or configurations. Commerce remains on the existing dedicated Cloudflare Worker. Do not copy secret bindings or replace production flags from examples. Isolated Studio D1 only: additive nullable IP quota column and index, no customer data rewrite. Existing payment terms and owner authorization stay intact; no real charge is used as a test.
+
+Run the master security suite, the separate expansion unit/browser tests and exact deploy allowlist build before rollout. Record actual production checks separately. The application does not assert 1:1 parity for services that require provider permission, copyrighted media, live catalogs or public multiplayer infrastructure.
+
+Pre-deployment verification: 488 legacy cases across 19 suites; 164 unique service IDs and 216 generated public knowledge entries; 104 original service fixtures; 60 creative/merged actual browser actions; 57 arcade/browser checks; 18 learning logic tests plus three widths; 123 entertainment unit checks plus 15 layouts; 51 pre-existing route/viewport checks; three hosted Shop/Bot/Studio/Museum browser sizes and all seven commercial backend suites including 109 Museum route cases. Synthetic fixtures, mock payment/AI only. No protected media or actual customer charges used for testing.

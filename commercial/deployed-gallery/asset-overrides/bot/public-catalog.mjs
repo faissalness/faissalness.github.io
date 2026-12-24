@@ -40,7 +40,7 @@ export const catalog = [
     "title": "Equb",
     "path": "/equb-08/",
     "keywords": "equb iqub savings circle contribution payout rotation payment ledger ethiopia eritrean ዕቁብ",
-    "help": "Sign in with your approved FJ account. Create or request membership in a trusted room with its passphrase. Active room members can post and reply. Rotation, membership approval and contribution controls require the verified community server update; use the local practice planner while unavailable. FJ does not hold money, start transfers, or verify external payments."
+    "help": "Sign in with your approved FJ account. Create or request membership in a trusted room with its passphrase. Active room members can post and reply. Review the rotation, membership and contribution controls, or use the local practice planner. FJ does not hold money, start transfers, or verify external payments."
   },
   {
     "category": "03",
@@ -103,7 +103,7 @@ export const catalog = [
     "title": "Services",
     "path": "/services/",
     "keywords": "tools services calculator calculators forms math business documents",
-    "help": "Search services by name or choose a category. Open a tool and replace the example values. Run it, review the result, then copy or download it."
+    "help": "Search services and creative tools by name or choose a category. Open a tool and replace the example values. Run it, review the result, then copy or download it."
   },
   {
     "category": "15",
@@ -125,6 +125,223 @@ export const catalog = [
     "path": "/guide/",
     "keywords": "bot help support assistance ai guide",
     "help": "Ask a task question here, or press Ctrl K from any page. Use the star beside a result to pin that destination on your device."
+  },
+  {
+    "category": "10",
+    "title": "DJ 10",
+    "path": "/dj-10/",
+    "keywords": "dj radio mixer tracks music playlist local files",
+    "help": "Open DJ, import your own audio files and build stations. Use playback, volume, seek, queue, favorites, logs, party and session-local chat. No live shared radio or external catalog is included."
+  },
+  {
+    "category": "",
+    "title": "Games",
+    "path": "/games/",
+    "keywords": "games arcade play puzzle kart roll run doodle balls benchmark one stroke pull up",
+    "help": "Choose an arcade game and follow its controls."
+  },
+  {
+    "category": "11",
+    "title": "Walk 11",
+    "path": "/walk-11/",
+    "keywords": "evening walk relaxing stroll scenic",
+    "help": "Open Walk for a quiet virtual stroll."
+  },
+  {
+    "category": "12",
+    "title": "Debate 12",
+    "path": "/debate-12/",
+    "keywords": "debate argument compare reasoning discussion",
+    "help": "Open Debate, enter a topic and compare the two positions."
+  },
+  {
+    "category": "13",
+    "title": "ThinkGame 13",
+    "path": "/thinkgame-13/",
+    "keywords": "think game daily puzzle trivia survey memory",
+    "help": "Choose one of four modes, a date and Start daily game. Answer seven questions or use untimed practice. Daily scores stay local; popularity weights are FJ editorial estimates, not live survey data."
+  },
+  {
+    "category": "14",
+    "title": "Find playlist 14",
+    "path": "/playlist/",
+    "keywords": "spotify search playlist finder music mood genre",
+    "help": "Choose genre and mood, browse search ideas or search Spotify, save favorites, add your own valid Spotify playlist links and revisit most-opened entries."
+  },
+  {
+    "category": "14",
+    "title": "School 14",
+    "path": "/school/",
+    "keywords": "school courses class learning certification education free",
+    "help": "Search subjects, providers and levels in the curated directory. Save courses, track progress, add your own links and create a weekly study plan with focus timer. Open Class Central for wider discovery; providers control enrollment and fees."
+  },
+  {
+    "category": "",
+    "title": "Bored",
+    "path": "/bored/",
+    "keywords": "bored random ideas activities games websites",
+    "help": "Choose a random activity or explore the suggestions."
+  },
+  {
+    "category": "16",
+    "title": "Piano 16",
+    "path": "/piano-16/",
+    "keywords": "piano keys chord practice note keyboard",
+    "help": "Open Piano for a visual keyboard and practice."
+  },
+  {
+    "category": "17",
+    "title": "TV 17",
+    "path": "/tv-17/",
+    "keywords": "tv retro channels nostalgia television video",
+    "help": "Browse retro-inspired channels and source links."
+  },
+  {
+    "category": "18",
+    "title": "Help 18",
+    "path": "/help-18/",
+    "keywords": "help magic todo task breakdown tone compiler chef neurodivergent checklist estimate",
+    "help": "Choose one of nine local helpers for task breakdown, tone, focus, explanation, decision-making, estimates, brain dumps or recipes. Optional AI uses a copied prompt only when you choose."
+  },
+  {
+    "category": "",
+    "title": "Shop",
+    "path": "https://fj-studio-commerce.jimyass.workers.dev/shop/",
+    "keywords": "shop storefront checkout purchase catalogue products",
+    "help": "Browse, search, like, save and share real FJ services. Open Studio or Museum for their existing secure checkout; use Custom website for a quote. Create a digital garment mock-up locally; physical printing is not offered."
+  },
+  {
+    "category": "Games",
+    "title": "Roll Run",
+    "path": "/games/#roll",
+    "keywords": "roll run marble obstacle track physics",
+    "help": "Select a track, press Start, and use the movement controls to reach the finish. Pause or restart any time."
+  },
+  {
+    "category": "Games",
+    "title": "Daily Doodle",
+    "path": "/games/#doodle",
+    "keywords": "doodlebomb draw daily drawing art",
+    "help": "Select Draw, use the canvas to respond to the daily prompt, then choose Done to save your drawing locally."
+  },
+  {
+    "category": "Games",
+    "title": "Ocean Dive",
+    "path": "/games/#depth",
+    "keywords": "balls deep ocean dive obstacle reef arcade",
+    "help": "Start and flip direction to avoid reefs. Try to beat your best distance saved on your device."
+  },
+  {
+    "category": "Games",
+    "title": "Cognitive Benchmark",
+    "path": "/games/#benchmark",
+    "keywords": "reaction memory aim typing attention cognitive tests",
+    "help": "Select a test, start the challenge and follow its instructions. Personal bests stay on your device; scores are not a clinical assessment."
+  },
+  {
+    "category": "Games",
+    "title": "Karting",
+    "path": "/games/#kart",
+    "keywords": "kart racing time trial grand prix",
+    "help": "Choose Time trial or Grand prix. Use gas, brake and steering to complete three laps."
+  },
+  {
+    "category": "Games",
+    "title": "One Stroke",
+    "path": "/games/#stroke",
+    "keywords": "one stroke one button hold jump obstacle",
+    "help": "Hold the action input to rise and release to fall. Avoid obstacles and improve your local best."
+  },
+  {
+    "category": "Games",
+    "title": "Timing",
+    "path": "/games/#timing",
+    "keywords": "pull up timing rhythm precision stop",
+    "help": "Press Stop at the target. Complete ten rounds to get your score."
+  },
+  {
+    "category": "Games",
+    "title": "Discover games",
+    "path": "/games/#discovery",
+    "keywords": "mega viral games browse like share random game links",
+    "help": "Browse the original game library, like and share games, or add your own HTTPS game link. Saved links remain local."
+  },
+  {
+    "category": "Games",
+    "title": "Game Lab",
+    "path": "/games/#lab",
+    "keywords": "game builder create memory match puzzle",
+    "help": "Name a memory game, select pair count, then build and play it instantly."
+  },
+  {
+    "category": "Games",
+    "title": "Silent story",
+    "path": "/games/#cinema",
+    "keywords": "javier milei economics story original visual silent",
+    "help": "Play or manually advance an original silent story about markets, institutions and policy. The referenced music and video are not included."
+  },
+  {
+    "category": "Help",
+    "title": "Task breakdown",
+    "path": "/help-18/#todo",
+    "keywords": "magic todo magic to do overwhelm adhd task breakdown taskmaster",
+    "help": "Describe the task, select Quick, Standard or Tiny steps, then make a checklist. Break any item down further or mark it complete. Lists stay on this device."
+  },
+  {
+    "category": "Help",
+    "title": "Tone editor",
+    "path": "/help-18/#formal",
+    "keywords": "formalizer tone editor rewrite formal professional friendly direct casual",
+    "help": "Paste text, select a writing style and Run. The private rule-based result can be copied or used as a starting point for FJ Bot."
+  },
+  {
+    "category": "Help",
+    "title": "Tone check",
+    "path": "/help-18/#judge",
+    "keywords": "judge tone check harsh urgent warm message",
+    "help": "Paste a message to highlight cues that may sound warm, urgent or harsh. It cannot determine another person’s intentions."
+  },
+  {
+    "category": "Help",
+    "title": "Task focus",
+    "path": "/help-18/#focus",
+    "keywords": "task focus one task at time overwhelm checklist",
+    "help": "Enter one task per line. Start focus and use Done or Skip to work through one action at a time."
+  },
+  {
+    "category": "Help",
+    "title": "Explain",
+    "path": "/help-18/#explain",
+    "keywords": "professor explain topic learning research guide",
+    "help": "Type a question for an accessible explanation or research guide. For a tailored answer copy the prompt to FJ Bot."
+  },
+  {
+    "category": "Help",
+    "title": "Decision helper",
+    "path": "/help-18/#decide",
+    "keywords": "consultant compare options decide priorities decision",
+    "help": "Describe the decision, list your options and what matters. Adjust fit, ease and reversibility scores to evaluate the options."
+  },
+  {
+    "category": "Help",
+    "title": "Time estimate",
+    "path": "/help-18/#estimate",
+    "keywords": "estimator duration time planning gentle pace",
+    "help": "List tasks and choose a pace to see a rough time range with buffers. Edit as needed."
+  },
+  {
+    "category": "Help",
+    "title": "Brain dump",
+    "path": "/help-18/#compile",
+    "keywords": "compiler organize thoughts tasks brain dump checklist",
+    "help": "Write what is on your mind and make a checklist. Mark, expand or remove individual actions privately."
+  },
+  {
+    "category": "Help",
+    "title": "Cook",
+    "path": "/help-18/#chef",
+    "keywords": "chef recipe ingredients servings cook food",
+    "help": "Enter available ingredients, select servings and Run for a simple recipe suggestion. Check dietary needs and food safety."
   },
   {
     "category": "02",
@@ -862,11 +1079,424 @@ export const catalog = [
     "help": "Estimate rows and plants in a rectangular bed from center-to-center spacing. Enter Bed length m, Bed width m, Plant spacing cm, Row spacing cm. Review the result before sharing it."
   },
   {
-    "category": "Shop",
-    "title": "Shop",
-    "path": "https://fj-studio-commerce.jimyass.workers.dev/shop/",
-    "keywords": "shop browse offers like save basket history design garment mockup",
-    "help": "Browse FJ service offers, like or save them, switch to Create to design a mock-up, or open the listed service to use its existing checkout. No physical garments are sold."
+    "category": "Images",
+    "title": "Image resizer",
+    "path": "/services/#image-resizer",
+    "keywords": "image resizer Image resizer Images",
+    "help": "Set exact dimensions or preserve the aspect ratio. Enter Image, Width, Height (0 = automatic), Format, Quality. Review the result before sharing it."
+  },
+  {
+    "category": "Images",
+    "title": "Image upscaler",
+    "path": "/services/#image-upscale",
+    "keywords": "image upscale Image upscaler Images",
+    "help": "Smooth 2–8× enlargement; interpolation, not generative AI. Enter Image, Scale. Review the result before sharing it."
+  },
+  {
+    "category": "Images",
+    "title": "Background remover",
+    "path": "/services/#background-key",
+    "keywords": "background key Background remover Images",
+    "help": "Remove a chosen color with tolerance; best for solid backgrounds. Enter Image, Background color, Tolerance. Review the result before sharing it."
+  },
+  {
+    "category": "Images",
+    "title": "HEIC to JPG",
+    "path": "/services/#heic-jpg",
+    "keywords": "heic jpg HEIC to JPG Images",
+    "help": "Convert your own iPhone photos locally; first image from each file. Enter HEIC / HEIF photos, Quality. Review the result before sharing it."
+  },
+  {
+    "category": "Images",
+    "title": "WebP to PNG",
+    "path": "/services/#webp-png",
+    "keywords": "webp png WebP to PNG Images",
+    "help": "Lossless PNG files from WebP images. Enter WebP images. Review the result before sharing it."
+  },
+  {
+    "category": "Pixel art",
+    "title": "Image to pixel art",
+    "path": "/services/#pixel-convert",
+    "keywords": "pixel convert Image to pixel art Pixel art",
+    "help": "Downsample to a small pixel grid and export crisp PNG. Enter Image, Grid edge, Display scale. Review the result before sharing it."
+  },
+  {
+    "category": "Images",
+    "title": "Image crop",
+    "path": "/services/#image-crop",
+    "keywords": "image crop Image crop Images",
+    "help": "Crop by pixel coordinates and dimensions. Enter Image, Left, Top, Width, Height. Review the result before sharing it."
+  },
+  {
+    "category": "Images",
+    "title": "Rotate and mirror",
+    "path": "/services/#image-rotate",
+    "keywords": "image rotate Rotate and mirror Images",
+    "help": "Rotate and flip an image without upload. Enter Image, Rotation, Mirror. Review the result before sharing it."
+  },
+  {
+    "category": "Images",
+    "title": "Image compressor",
+    "path": "/services/#image-compress",
+    "keywords": "image compress Image compressor Images",
+    "help": "Choose JPEG/WebP quality and preview the download size. Enter Image, Format, Quality. Review the result before sharing it."
+  },
+  {
+    "category": "Images",
+    "title": "Watermark image",
+    "path": "/services/#image-watermark",
+    "keywords": "image watermark Watermark image Images",
+    "help": "Place your own text over an image. Enter Image, Watermark, Text color, Opacity, Text size. Review the result before sharing it."
+  },
+  {
+    "category": "Images",
+    "title": "Photo collage",
+    "path": "/services/#image-collage",
+    "keywords": "image collage Photo collage Images",
+    "help": "Arrange your photos in a clean contact-sheet grid. Enter Photos, Columns, Tile size, Background. Review the result before sharing it."
+  },
+  {
+    "category": "Images",
+    "title": "Image adjustments",
+    "path": "/services/#image-adjust",
+    "keywords": "image adjust Image adjustments Images",
+    "help": "Adjust brightness, contrast and saturation. Enter Image, Brightness %, Contrast %, Saturation %. Review the result before sharing it."
+  },
+  {
+    "category": "Pixel art",
+    "title": "Pixel palette generator",
+    "path": "/services/#palette-extract",
+    "keywords": "palette extract Pixel palette generator Pixel art",
+    "help": "Extract dominant sampled colors and download CSS and GPL palette files. Enter Image, Colors. Review the result before sharing it."
+  },
+  {
+    "category": "Pixel art",
+    "title": "Pixel text generator",
+    "path": "/services/#pixel-text",
+    "keywords": "pixel text Pixel text generator Pixel art",
+    "help": "Render a pixelated transparent title or logo. Enter Text, Base text size, Scale, Text color. Review the result before sharing it."
+  },
+  {
+    "category": "Pixel art",
+    "title": "Pixel profile picture",
+    "path": "/services/#pixel-profile",
+    "keywords": "pixel profile Pixel profile picture Pixel art",
+    "help": "Square portrait with circular preview and five sizes. Enter Image, Grid, Crop. Review the result before sharing it."
+  },
+  {
+    "category": "Images",
+    "title": "Album cover maker",
+    "path": "/services/#cover-art",
+    "keywords": "cover art Album cover maker Images",
+    "help": "Design original album artwork with optional photo and typography. Enter Your photo (optional), Title, Artist, Background, Typography, Size. Review the result before sharing it."
+  },
+  {
+    "category": "PDF & documents",
+    "title": "PDF merge",
+    "path": "/services/#pdf-merge",
+    "keywords": "pdf merge PDF merge PDF & documents",
+    "help": "Combine PDFs in the selected order, preserving pages. Enter PDF documents. Review the result before sharing it."
+  },
+  {
+    "category": "PDF & documents",
+    "title": "PDF page extractor",
+    "path": "/services/#pdf-split",
+    "keywords": "pdf split PDF page extractor PDF & documents",
+    "help": "Create a PDF from selected page ranges. Enter PDF, Pages. Review the result before sharing it."
+  },
+  {
+    "category": "PDF & documents",
+    "title": "PDF rotator",
+    "path": "/services/#pdf-rotate",
+    "keywords": "pdf rotate PDF rotator PDF & documents",
+    "help": "Rotate chosen pages, or all pages. Enter PDF, Pages (all or range), Angle. Review the result before sharing it."
+  },
+  {
+    "category": "PDF & documents",
+    "title": "PDF text extractor",
+    "path": "/services/#pdf-text",
+    "keywords": "pdf text PDF text extractor PDF & documents",
+    "help": "Read embedded text without OCR; up to 100 pages. Enter PDF. Review the result before sharing it."
+  },
+  {
+    "category": "PDF & documents",
+    "title": "Scan OCR",
+    "path": "/services/#pdf-ocr",
+    "keywords": "pdf ocr Scan OCR PDF & documents",
+    "help": "English OCR for images or scanned PDFs; searchable PDF and text. Enter Scan or PDF. Review the result before sharing it."
+  },
+  {
+    "category": "PDF & documents",
+    "title": "Text to PDF",
+    "path": "/services/#text-pdf",
+    "keywords": "text pdf Text to PDF PDF & documents",
+    "help": "Turn plain text into a paginated PDF. Enter Text, Font size. Review the result before sharing it."
+  },
+  {
+    "category": "Video & GIF",
+    "title": "Video converter",
+    "path": "/services/#video-convert",
+    "keywords": "video convert Video converter Video & GIF",
+    "help": "Trim and convert your own video to browser-supported WebM or MP4. Enter Video, Start seconds, End seconds (0 = automatic), Output width, Video bitrate kb/s, Format. Review the result before sharing it."
+  },
+  {
+    "category": "Video & GIF",
+    "title": "Video compressor",
+    "path": "/services/#video-compress",
+    "keywords": "video compress Video compressor Video & GIF",
+    "help": "Choose a smaller resolution and bitrate. Clips up to 60 seconds. Enter Video, Width, Bitrate kb/s, Clip seconds, Format. Review the result before sharing it."
+  },
+  {
+    "category": "Video & GIF",
+    "title": "Mute video",
+    "path": "/services/#video-mute",
+    "keywords": "video mute Mute video Video & GIF",
+    "help": "Remove audio from an uploaded clip. Enter Video, Start seconds, End seconds, Width. Review the result before sharing it."
+  },
+  {
+    "category": "Video & GIF",
+    "title": "Video thumbnail",
+    "path": "/services/#video-thumbnail",
+    "keywords": "video thumbnail Video thumbnail Video & GIF",
+    "help": "Save a frame at your chosen timestamp. Enter Video, Seconds. Review the result before sharing it."
+  },
+  {
+    "category": "Video & GIF",
+    "title": "Subtitle editor",
+    "path": "/services/#subtitle-editor",
+    "keywords": "subtitle editor Subtitle editor Video & GIF",
+    "help": "Convert your transcript into timed SRT and VTT captions; no automated speech transcription. Enter One caption per line, Seconds per line, Start seconds. Review the result before sharing it."
+  },
+  {
+    "category": "Video & GIF",
+    "title": "GIF maker",
+    "path": "/services/#gif-maker",
+    "keywords": "gif maker GIF maker Video & GIF",
+    "help": "Animate your uploaded images with custom speed. Enter Animation frames, Width, Height, Frame delay ms. Review the result before sharing it."
+  },
+  {
+    "category": "Video & GIF",
+    "title": "Video to GIF",
+    "path": "/services/#video-gif",
+    "keywords": "video gif Video to GIF Video & GIF",
+    "help": "Capture up to 30 frames from your own video. Enter Video, Start seconds, Length seconds, Frames per second, Width. Review the result before sharing it."
+  },
+  {
+    "category": "Video & GIF",
+    "title": "GIF resizer & optimizer",
+    "path": "/services/#gif-resize",
+    "keywords": "gif resize GIF resizer & optimizer Video & GIF",
+    "help": "Re-encode animation with smaller dimensions, palette and frame rate. Enter GIF, Width, Frame delay ms, Colors. Review the result before sharing it."
+  },
+  {
+    "category": "Video & GIF",
+    "title": "GIF frame extractor",
+    "path": "/services/#gif-frames",
+    "keywords": "gif frames GIF frame extractor Video & GIF",
+    "help": "Export every decoded frame as PNG in a ZIP. Enter GIF. Review the result before sharing it."
+  },
+  {
+    "category": "Media imports",
+    "title": "Authorized video import",
+    "path": "/services/#media-import",
+    "keywords": "media import Authorized video import Media imports",
+    "help": "Process your own export; no scraping, bypassing restrictions, or downloading other people’s work. Enter Source, Your downloaded video or account export. Review the result before sharing it."
+  },
+  {
+    "category": "Audio editing",
+    "title": "MP3 / WAV converter",
+    "path": "/services/#mp3-convert",
+    "keywords": "mp3 convert MP3 / WAV converter Audio editing",
+    "help": "Trim and convert uploaded audio. Original is unchanged. Enter Audio or video, Start seconds, End seconds (0 = entire file), Format, MP3 bitrate kb/s. Review the result before sharing it."
+  },
+  {
+    "category": "Video & GIF",
+    "title": "Video audio extractor",
+    "path": "/services/#mp4-mp3",
+    "keywords": "mp4 mp3 Video audio extractor Video & GIF",
+    "help": "Extract existing audio from a supported uploaded video. Enter Video, Start seconds, End seconds (0 = entire file), Format, MP3 bitrate kb/s. Review the result before sharing it."
+  },
+  {
+    "category": "Audio editing",
+    "title": "Audio mastering",
+    "path": "/services/#audio-master",
+    "keywords": "audio master Audio mastering Audio editing",
+    "help": "Apply peak normalization and a simple soft compressor to your existing mix. Enter Audio or video, Target peak dBFS, Compression %. Review the result before sharing it."
+  },
+  {
+    "category": "Audio editing",
+    "title": "Stereo center remover",
+    "path": "/services/#vocal-center",
+    "keywords": "vocal center Stereo center remover Audio editing",
+    "help": "Classic stereo center cancellation; not AI isolation, results depend on the mix. Enter Audio or video. Review the result before sharing it."
+  },
+  {
+    "category": "Audio editing",
+    "title": "Audio frequency splitter",
+    "path": "/services/#band-split",
+    "keywords": "band split Audio frequency splitter Audio editing",
+    "help": "Split existing audio into low, mid and high frequency bands, not isolated instruments. Enter Audio or video, Low crossover Hz, High crossover Hz. Review the result before sharing it."
+  },
+  {
+    "category": "Audio editing",
+    "title": "Noise reducer",
+    "path": "/services/#noise-gate",
+    "keywords": "noise gate Noise reducer Audio editing",
+    "help": "Reduce rumble and quiet noise with a high-pass filter and noise gate. Enter Audio or video, High-pass Hz, Noise threshold dB. Review the result before sharing it."
+  },
+  {
+    "category": "Audio editing",
+    "title": "Audio trim",
+    "path": "/services/#audio-trim",
+    "keywords": "audio trim Audio trim Audio editing",
+    "help": "Extract an exact segment into PCM WAV. Enter Audio or video, Start seconds, End seconds. Review the result before sharing it."
+  },
+  {
+    "category": "Audio editing",
+    "title": "Fade audio",
+    "path": "/services/#audio-fade",
+    "keywords": "audio fade Fade audio Audio editing",
+    "help": "Apply a smooth fade in and out to existing audio. Enter Audio or video, Fade in seconds, Fade out seconds. Review the result before sharing it."
+  },
+  {
+    "category": "Audio editing",
+    "title": "Stereo to mono",
+    "path": "/services/#audio-mono",
+    "keywords": "audio mono Stereo to mono Audio editing",
+    "help": "Downmix uploaded audio to one channel. Enter Audio or video. Review the result before sharing it."
+  },
+  {
+    "category": "Audio editing",
+    "title": "Audio gain",
+    "path": "/services/#audio-gain",
+    "keywords": "audio gain Audio gain Audio editing",
+    "help": "Raise or lower the existing signal, with clip protection. Enter Audio or video, Gain dB. Review the result before sharing it."
+  },
+  {
+    "category": "Audio editing",
+    "title": "Audio waveform artwork",
+    "path": "/services/#audio-waveform",
+    "keywords": "audio waveform Audio waveform artwork Audio editing",
+    "help": "Create silent pixel-style artwork from your uploaded audio. Enter Audio or video, Width, Height, Wave color, Background. Review the result before sharing it."
+  },
+  {
+    "category": "Audio editing",
+    "title": "Audio file analyzer",
+    "path": "/services/#audio-info",
+    "keywords": "audio info Audio file analyzer Audio editing",
+    "help": "Inspect decoded duration, sample rate, channels and peak/RMS levels. Enter Audio or video. Review the result before sharing it."
+  },
+  {
+    "category": "Audio editing",
+    "title": "Tempo & pitch-class estimate",
+    "path": "/services/#tempo-key",
+    "keywords": "tempo key Tempo & pitch-class estimate Audio editing",
+    "help": "Estimate tempo by onset correlation and dominant pitch class; not a guaranteed musical key. Enter Audio or video. Review the result before sharing it."
+  },
+  {
+    "category": "Pixel art",
+    "title": "Pixel character creator",
+    "path": "/services/#pixel-character",
+    "keywords": "pixel character Pixel character creator Pixel art",
+    "help": "Customize an original four-direction walking sprite sheet. Enter Hair, Skin, Shirt, Trousers, Scale. Review the result before sharing it."
+  },
+  {
+    "category": "Game dev",
+    "title": "Sprite sheet lab",
+    "path": "/services/#sprite-slice",
+    "keywords": "sprite slice Sprite sheet lab Game dev",
+    "help": "Slice a grid into individual frames, atlas JSON and animated preview. Enter Image, Frame width, Frame height, Delay ms. Review the result before sharing it."
+  },
+  {
+    "category": "Game dev",
+    "title": "Sprite sheet packer",
+    "path": "/services/#sprite-pack",
+    "keywords": "sprite pack Sprite sheet packer Game dev",
+    "help": "Pack separate frame PNGs into a texture and coordinate atlas. Enter Animation frames, Tile width, Tile height, Columns. Review the result before sharing it."
+  },
+  {
+    "category": "Game dev",
+    "title": "Dungeon generator",
+    "path": "/services/#dungeon-gen",
+    "keywords": "dungeon gen Dungeon generator Game dev",
+    "help": "Generate connected rooms, start and exit; seeded reproducibility. Enter Map width, Map height, Rooms, Seed. Review the result before sharing it."
+  },
+  {
+    "category": "Game dev",
+    "title": "Fantasy name forge",
+    "path": "/services/#fantasy-name",
+    "keywords": "fantasy name Fantasy name forge Game dev",
+    "help": "Generate original names with seed and style. Enter Style, Count, Seed. Review the result before sharing it."
+  },
+  {
+    "category": "Game dev",
+    "title": "Seamless tile preview",
+    "path": "/services/#tile-repeat",
+    "keywords": "tile repeat Seamless tile preview Game dev",
+    "help": "Repeat one tile across a grid and inspect seams in the output. Enter Image, Columns, Rows, Tile edge. Review the result before sharing it."
+  },
+  {
+    "category": "Pixel art",
+    "title": "Sprite outline",
+    "path": "/services/#sprite-outline",
+    "keywords": "sprite outline Sprite outline Pixel art",
+    "help": "Add an outline around opaque pixels in a transparent sprite. Enter Image, Outline color, Thickness px. Review the result before sharing it."
+  },
+  {
+    "category": "Pixel art",
+    "title": "Pixel art studio",
+    "path": "/services/#pixel-studio",
+    "keywords": "pixel studio Pixel art studio Pixel art",
+    "help": "Draw two layers, animate frames, export PNG, GIF or a sprite sheet. Open the tool and follow its controls. Review the result before sharing it."
+  },
+  {
+    "category": "Game dev",
+    "title": "Tileset tester",
+    "path": "/services/#tileset-painter",
+    "keywords": "tileset painter Tileset tester Game dev",
+    "help": "Load a tileset, choose a tile and paint a test map. Open the tool and follow its controls. Review the result before sharing it."
+  },
+  {
+    "category": "Images",
+    "title": "Image converter",
+    "path": "/services/#toolbox-image",
+    "keywords": "toolbox image Image converter Images",
+    "help": "Convert supported images to PNG, JPEG or WebP. Open the tool and follow its controls. Review the result before sharing it."
+  },
+  {
+    "category": "Images",
+    "title": "HD icon maker",
+    "path": "/services/#toolbox-icon",
+    "keywords": "toolbox icon HD icon maker Images",
+    "help": "Crop square or circular icons. Open the tool and follow its controls. Review the result before sharing it."
+  },
+  {
+    "category": "PDF & documents",
+    "title": "Images to PDF",
+    "path": "/services/#toolbox-pdf",
+    "keywords": "toolbox pdf Images to PDF PDF & documents",
+    "help": "Combine photos into a PDF. Open the tool and follow its controls. Review the result before sharing it."
+  },
+  {
+    "category": "PDF & documents",
+    "title": "PDF to images",
+    "path": "/services/#toolbox-extract",
+    "keywords": "toolbox extract PDF to images PDF & documents",
+    "help": "Render PDF pages as PNG. Open the tool and follow its controls. Review the result before sharing it."
+  },
+  {
+    "category": "Design & practical",
+    "title": "QR code maker",
+    "path": "/services/#toolbox-qr",
+    "keywords": "toolbox qr QR code maker Design & practical",
+    "help": "Create downloadable QR codes. Open the tool and follow its controls. Review the result before sharing it."
+  },
+  {
+    "category": "Data & text",
+    "title": "Text transform & word counter",
+    "path": "/services/#toolbox-text",
+    "keywords": "toolbox text Text transform & word counter Data & text",
+    "help": "Count, normalize and format text. Open the tool and follow its controls. Review the result before sharing it."
   },
   {
     "category": "Help",

@@ -36,7 +36,7 @@ jobs:
             index.html meet.html gods.html notes.html random.html qr.html pip.html coin-toss.html ground-zero.html \
             app.js private-page.js notes.js pip.js ground-zero.js coin-toss.js equb-08.js equb-08.css note-crypto.mjs random.js qr-client.js qr-tech.js qr-url.js qr-ux.css destinations.js \
             jim-yass-06.js jim-yass-06.css jim-yass-06-audio.js jim-yass-06-entry.js jim-yass-06-entry.css \
-            firebase-config.js styles.css fj.css fj-shell.mjs fj-dialog.mjs fj-dialog.css fj-hub.css equb-planner.mjs favicon.svg qr.png random-qr.png; do
+            firebase-config.js styles.css fj.css fj-shell.mjs fj-dialog.mjs fj-dialog.css fj-hub.css fj-home.css fj-home.mjs equb-planner.mjs favicon.svg qr.png random-qr.png; do
             test -f "$file"
             cp -- "$file" dist/
           done
@@ -67,12 +67,29 @@ jobs:
           cp -- equb-08/index.html dist/equb-08/index.html
           sed -i '/<head>/a\  <base href="/">' dist/equb-08/index.html
           mkdir -p dist/services
-          cp -- services/index.html services/services.css services/services.mjs services/catalog.mjs services/extra.mjs dist/services/
+          cp -- services/index.html services/services.css services/services.mjs services/catalog.mjs services/extra.mjs services/creative.mjs dist/services/
+          mkdir -p dist/services/vendor
+          for file in eng.traineddata.gz fflate-LICENSE.txt fflate.mjs gifenc-LICENSE.txt gifenc.mjs heic2any-LICENSE.txt heic2any.min.js lame-LICENSE.txt lame.min.js ocr-engine-LICENSE.txt ocr-engine.min.js pdf-lib-LICENSE.txt pdf-lib.mjs tesseract-LICENSE.txt tesseract-core-LICENSE.txt tesseract-core-lstm.wasm.js tesseract.mjs LGPL-2.1.txt NOTICES.txt; do
+            cp -- "services/vendor/$file" "dist/services/vendor/$file"
+          done
           mkdir -p dist/museum
           cp -- museum/index.html museum/museum.css museum/museum.js museum/posters.html museum/posters.css museum/posters.js museum/silent-keynote.svg dist/museum/
           mkdir -p dist/museum/assets
           for image in distracted-remix.jpg doge-example.jpg drake-remix.jpg grumpy-cat.jpg ice-bucket.jpg keep-calm.jpg moo-deng.jpg rick-astley.jpg lolcat.jpg orly-owl.jpg psy.jpg dancing-baby-concept.jpg hampsterdance-concept.jpg all-your-base-concept.jpg nyan-creator.jpg harlem-shake.jpg this-is-fine-concept.jpg dress-concept.jpg woman-cat-concept.jpg bernie-mittens-concept.jpg barbenheimer.jpg demure-concept.jpg night-city.svg; do
             cp -- "museum/assets/$image" "dist/museum/assets/$image"
+          done
+          mkdir -p dist/games dist/walk-11 dist/debate-12 dist/thinkgame-13 dist/school dist/help-18
+          cp -- games/index.html games/arcade.css games/arcade.mjs dist/games/
+          cp -- walk-11/index.html walk-11/walk.css walk-11/walk.mjs dist/walk-11/
+          cp -- debate-12/index.html debate-12/debate.css debate-12/debate.mjs dist/debate-12/
+          cp -- thinkgame-13/index.html thinkgame-13/game.mjs thinkgame-13/game-core.mjs dist/thinkgame-13/
+          cp -- school/index.html school/school.mjs school/catalog.mjs dist/school/
+          cp -- help-18/index.html help-18/learning.css help-18/help.mjs help-18/core.mjs dist/help-18/
+          mkdir -p dist/entertainment
+          cp -- entertainment/core.mjs entertainment/entertainment.css dist/entertainment/
+          for route in bored dj-10 piano-16 playlist tv-17; do
+            mkdir -p "dist/$route"
+            cp -- "$route/index.html" "$route/app.mjs" "dist/$route/"
           done
           mkdir -p dist/guide
           cp -- guide/index.html guide/guide.css guide/guide.mjs dist/guide/

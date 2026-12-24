@@ -4,7 +4,7 @@ const host='https://fj-studio-commerce.jimyass.workers.dev',root=path.join(__dir
 const mime={'.html':'text/html;charset=utf-8','.js':'text/javascript;charset=utf-8','.mjs':'text/javascript;charset=utf-8','.css':'text/css;charset=utf-8','.svg':'image/svg+xml','.json':'application/json','.jpg':'image/jpeg'};
 (async()=>{const browser=await chromium.launch({...(process.env.FJ_CHROME_PATH?{executablePath:process.env.FJ_CHROME_PATH}:{channel:'chrome'}),headless:true,args:['--no-sandbox']});try{
 for(const viewport of [{width:320,height:780},{width:390,height:844},{width:1280,height:800}]){
- const ctxt=await browser.newContext({viewport,serviceWorkers:'block'});const page=await ctxt.newPage();let writes=0,ai=0;const errors=[],dialogs=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>{dialogs.push(d.type());d.dismiss()});
+ const ctxt=await browser.newContext({viewport});const page=await ctxt.newPage();let writes=0,ai=0;const errors=[],dialogs=[];page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>{dialogs.push(d.type());d.dismiss()});
  await page.route('**/*',async r=>{const u=new URL(r.request().url()),p=u.pathname,j=x=>r.fulfill({contentType:'application/json',body:JSON.stringify(x)});
  if(u.hostname==='www.gstatic.com'&&p.includes('firebase-app'))return r.fulfill({contentType:mime['.mjs'],body:'export const getApps=()=>[];export const initializeApp=x=>x;export const getApp=()=>({});'});
  if(u.hostname==='www.gstatic.com'&&p.includes('firebase-auth'))return r.fulfill({contentType:mime['.mjs'],body:"export const getAuth=()=>({});export const onAuthStateChanged=(a,cb)=>{queueMicrotask(()=>cb({uid:'synthetic',emailVerified:true,getIdToken:async()=> 'synthetic-only'}));return ()=>{}};"});

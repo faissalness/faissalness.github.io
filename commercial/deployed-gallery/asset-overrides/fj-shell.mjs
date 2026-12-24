@@ -1,4 +1,4 @@
-import {directory,findGuide,routes,localChoice} from './guide/guide.mjs';
+import {directory,findGuide,routes,localChoice,canonicalProjectHref} from './guide/guide.mjs';
 const icons={
  cup:'M3 9h14v6a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6zM17 10h2a3 3 0 0 1 0 6h-2M6 3v2m4-2v2m4-2v2',
  bot:'M5 6h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V8a2 2 0 0 1 2-2ZM12 2v4M8 11v3m8-3v3',
@@ -15,13 +15,13 @@ const $=id=>document.getElementById(id);
 const node=(tag,txt,cls)=>{const n=document.createElement(tag);if(txt)n.textContent=txt;if(cls)n.className=cls;return n};
 function icon(name){const el=node('span');el.dataset.fjIcon=name;return el;}
 function paint(el){const path=icons[el.dataset.fjIcon];if(path)el.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';}
-const canonicalHref=raw=>{try{const u=new URL(raw,location.origin);if(u.origin!==location.origin)return raw;const legacy=["/meet/","/gods/","/notes/","/pip/","/qr/","/jim-yass-06/","/coin-toss-07/","/vip-09/","/ground-zero/","/equb-08/","/toolbox/","/services/","/guide/","/museum/posters.html"].find(p=>u.pathname===p||(!p.endsWith('.html')&&u.pathname===p.slice(0,-1)));return legacy?'https://faissalness.github.io'+legacy+u.search+u.hash:raw}catch{return raw}};
 const base=location.pathname.replace(/index\.html$/,'');
 const active=directory.find(x=>x[2]===base)?.[2]||'';
 const top=node('div',null,'fj-bar');
-top.innerHTML='<div class="fj-row"><a class="fj-logo" aria-label="FJ home" href="/">FJ<span>.</span></a><div class="fj-products"><a href="/services/">Services</a><a href="/studio/">Studio</a><a href="/equb-08/">Equb</a><a href="/museum/">Museum</a></div><button class="fj-menu" data-fj-open="menu" aria-label="Products and services"><span data-fj-icon="menu"></span>Menu</button><button class="fj-bot" data-fj-open="bot"><span data-fj-icon="bot"></span>FJ Bot</button><a class="fj-account" href="/#account-access" aria-label="Account" title="Account"><span data-fj-icon="account"></span></a></div>';
+top.innerHTML='<div class="fj-row"><a class="fj-logo" aria-label="FJ home" href="/">FJ<span>.</span></a><div class="fj-products"><a href="/services/">Services</a><a href="https://fj-studio-commerce.jimyass.workers.dev/studio/">Studio</a><a href="/equb-08/">Equb</a><a href="/museum/">Museum</a></div><button class="fj-menu" data-fj-open="menu" aria-label="Products and services"><span data-fj-icon="menu"></span>Menu</button><button class="fj-bot" data-fj-open="bot"><span data-fj-icon="bot"></span>FJ Bot</button><a class="fj-account" href="/#account-access" aria-label="Account" title="Account"><span data-fj-icon="account"></span></a></div>';
 top.setAttribute('role','navigation');top.setAttribute('aria-label','FJ products');
-document.body.prepend(top);for(const a of top.querySelectorAll('a[href]'))a.href=canonicalHref(a.getAttribute('href'));
+document.body.prepend(top);
+for(const a of top.querySelectorAll('a[href]'))a.href=canonicalProjectHref(a.getAttribute('href'),location.origin);
 document.body.classList.add('fj-unified');
 for(const [path,cls] of Object.entries({'/guide/':'fj-directory','/services/':'fj-service','/toolbox/':'fj-files'}))if(base===path)document.body.classList.add(cls);
 for(const a of top.querySelectorAll('a'))if(a.pathname===base&&!a.hash)a.setAttribute('aria-current','page');
@@ -29,8 +29,9 @@ const legacy=document.querySelector('body > .topbar');
 if(legacy){legacy.classList.add('fj-account-tools');if($('owner-open'))$('owner-open').textContent='Review';}
 const modal=node('dialog',null,'fj-modal');
 modal.setAttribute('aria-labelledby','fj-panel-title');
-modal.innerHTML='<div class="fj-modal-inner"><div class="fj-head"><h2 id="fj-panel-title">FJ Bot</h2><button id="fj-close" aria-label="Close"><span data-fj-icon="close"></span></button></div><p id="fj-intro"></p><form id="fj-ask"><input id="fj-query" autocomplete="off" maxlength="240" placeholder="Find a task" aria-label="Find a task"><button id="fj-go">Ask</button></form><div id="fj-chips"></div><div id="fj-answers" aria-live="polite"></div><div id="fj-foot"><label id="fj-enable" hidden><input id="fj-ai" type="checkbox"> Use on-device AI to match tasks</label><a href="/guide/">Open help directory</a><button id="fj-clear">Clear chat</button></div></div>';
+modal.innerHTML='<div class="fj-modal-inner"><div class="fj-head"><h2 id="fj-panel-title">FJ Bot</h2><button id="fj-close" aria-label="Close"><span data-fj-icon="close"></span></button></div><p id="fj-intro"></p><form id="fj-ask"><input id="fj-query" autocomplete="off" maxlength="240" placeholder="Find a task" aria-label="Find a task"><button id="fj-go">Ask</button></form><div id="fj-chips"></div><div id="fj-answers" aria-live="polite"></div><div id="fj-foot"><label id="fj-enable" hidden><input id="fj-ai" type="checkbox"> Use on-device AI to match tasks</label><a href="https://fj-studio-commerce.jimyass.workers.dev/bot/">Full FJ Bot</a><a href="/guide/">Help directory</a><button id="fj-clear">Clear chat</button></div></div>';
 document.body.append(modal);
+for(const a of modal.querySelectorAll('a[href]'))a.href=canonicalProjectHref(a.getAttribute('href'),location.origin);
 const supportURL='https://buymeacoffee.com/uniqueid'; // Only a verified public profile may be configured.
 if(supportURL&&/^https:\/\/(?:www\.)?buymeacoffee\.com\/[a-z0-9_-]+\/?$/i.test(supportURL)){
  const support=node('a',null,'fj-support');
@@ -52,7 +53,7 @@ let items=directory,serviceList=[],mode='menu',group='Products',context=active,t
 const results=$('fj-answers'),q=$('fj-query'),chips=$('fj-chips');
 const stored='fj.pins.1';let pins=[];
 try{const prior=JSON.parse(localStorage.getItem(stored));if(Array.isArray(prior))pins=prior.filter(x=>typeof x==='string').slice(0,20);}catch{}
-const link=item=>{const a=node('a',item[1]);a.href=canonicalHref(item[2]);return a};
+const link=item=>{const a=node('a',item[1]);a.href=canonicalProjectHref(item[2],location.origin);return a};
 function pinboard(){
  if(!$('fj-pins'))return;
  const box=$('fj-pins').querySelector('div');box.replaceChildren();
@@ -69,7 +70,7 @@ function row(item,detail=false){
  if(detail)a.append(node('span',item[4]));
  box.append(a,star);return box;
 }
-const families={'Create':['Studio','Toolbox','Poster maker','Launch checklist'],'Community':['Equb','PIP + Notes','Notes','VIP','JimYass'],'Discover':['Museum MEME','CoinToss','QR-tech','Meet me','To the gods']};
+const families={'Create':['Publish website','Custom website quote','Studio','Poster maker','Launch checklist'],'Community':['Equb','PIP + Notes','Notes','VIP','JimYass'],'Play':['Games','DJ 10','Walk 11','ThinkGame 13','Piano 16','TV 17','Bored'],'Learn & discover':['School 14','Help 18','Debate 12','Find playlist 14','Museum MEME','CoinToss','QR-tech','Meet me','To the gods'],'Shop':['Shop']};
 function showMenu(){
  results.replaceChildren();chips.replaceChildren();
  const groups=['Products','Pinned',...new Set(serviceList.map(t=>t.category))];
@@ -120,7 +121,7 @@ function openPanel(next,initial=''){
  ticket++;mode=next;group='Products';context=active;q.value='';results.replaceChildren();
  const bot=mode==='bot';
  $('fj-panel-title').textContent=bot?'FJ Bot':'Products & services';
- $('fj-intro').textContent=bot?'Local assistant · Ask about a task or feature. I use the public catalog and cannot see your private data.':'Browse by category or search all tools. Star a favorite to pin it on this device.';
+ $('fj-intro').textContent=bot?'Ask about FJ tools. For general questions, open the full FJ Bot.':'Find a tool. Star a favorite to pin it.';
  $('fj-go').textContent=bot?'Ask':'Open';$('fj-clear').hidden=!bot;$('fj-enable').hidden=true;
  if(!modal.open)modal.showModal();q.focus();
  if(bot){
@@ -152,7 +153,7 @@ function checklist(){
   const it=items.find(x=>x[1]===target||x[2]==='/services/#'+target);
   if(!it)continue;
   const el=node('div',null,'fj-step'),label=node('label'),check=node('input'),a=link(it);
-  check.type='checkbox';check.onchange=update;label.append(check,node('span',task));a.target='_blank';a.rel='noopener';
+  check.type='checkbox';check.onchange=update;label.append(check,node('span',task));
   el.append(label,a);box.append(el);
  }
  update();
@@ -162,7 +163,7 @@ function checklist(){
  };
 }
 if($('fj-project'))$('fj-project').onchange=checklist;
+function showChecklistHash(){if(['#fj-project','#fj-checklist','#fj-flow'].includes(location.hash)&&$('fj-checklist'))$('fj-checklist').open=true;}
+showChecklistHash();addEventListener('hashchange',showChecklistHash);
 pinboard();
-import('./services/catalog.mjs').then(({tools})=>{serviceList=tools;items=routes(tools);pinboard();checklist();if(modal.open&&mode==='menu')showMenu()}).catch(()=>{if($('fj-steps'))$('fj-steps').textContent='Checklist unavailable. Open Services to try the tools.'});
-
-
+Promise.all([import('./services/catalog.mjs'),import('./services/creative.mjs')]).then(([{tools},{creativeTools,toolboxTools}])=>{serviceList=[...tools,...creativeTools,...toolboxTools];items=routes(serviceList);pinboard();checklist();if(modal.open&&mode==='menu')showMenu()}).catch(()=>{if($('fj-steps'))$('fj-steps').textContent='Checklist unavailable. Open Services to try the tools.'});

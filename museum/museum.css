@@ -62,3 +62,7 @@ body:has(.museum-main){background:#070b13 url('assets/night-city.svg') center bo
 body:has(.museum-main) .museum-main {position:relative;}
 body:has(.museum-main) .licensed-card,body:has(.museum-main) .original-card,body:has(.museum-main) .rent-frame,body:has(.museum-main) .exhibit {background:#0c1421f5;box-shadow:0 6px 25px #04070b65;}
 @media(prefers-reduced-motion:reduce){body:has(.museum-main){background-attachment:scroll}}
+/* Override the universal solid backdrop only on the museum. */
+body.fj-unified:has(.museum-main){background:#070b13 url('assets/night-city.svg') center top / cover fixed no-repeat!important;}
+body.fj-unified .museum-tabs button[aria-selected="true"]{background:#253849!important;color:#ecfffa!important;border-color:#62978c!important;}
+@media(max-width:600px){body.fj-unified:has(.museum-main){background-size:auto 100vh!important;background-position:center top!important;}}
