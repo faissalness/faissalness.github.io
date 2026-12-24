@@ -1,3 +1,4 @@
+import {starterRoute,starterWebhook} from './starter.mjs';
 import {checkoutEnv,configuredSeller} from './checkout-profile.mjs';
 import {museumRoute,museumReconcilePending} from './museum.mjs';
 import {handleCustomSites,purgeExpiredCustomSites} from './custom-sites.mjs';
@@ -32,6 +33,8 @@ export function makeWorker({authenticate=verifyFirebaseIdToken}={}){
     // Only the two AI endpoints run their own narrowly scoped Help CORS policy.
     if(path==='/bot/status'||path==='/bot/ask')return await handleBot(req,env,{verifyFirebaseIdToken:authenticate});
     const origin=req.headers.get('Origin');if(origin&&origin!==env.COMMERCE_ORIGIN)throw error(403,'Origin not allowed');
+    if(path==='/starter/webhook')return await starterWebhook(req,env);
+    if(['/starter/status','/starter/checkout','/starter/order','/starter/download','/starter/ledger'].includes(path))return await starterRoute(req,env,await identity(req));
     const canonical=["/meet/","/gods/","/notes/","/pip/","/qr/","/jim-yass-06/","/coin-toss-07/","/vip-09/","/ground-zero/","/equb-08/","/toolbox/","/services/","/guide/","/games/","/walk-11/","/debate-12/","/dj-10/","/playlist/","/school/","/thinkgame-13/","/bored/","/piano-16/","/tv-17/","/help-18/","/museum/posters.html"].find(p=>path===p||(!p.endsWith('.html')&&path===p.slice(0,-1)));if(canonical)return Response.redirect('https://faissalness.github.io'+canonical,302);
     if(path==='/custom'||path==='/custom/')return Response.redirect(env.COMMERCE_ORIGIN+'/custom-sites/',302);
     if(path==='/museum/spaces'||path==='/museum/exhibits'||path==='/museum/my-rentals'||path==='/museum/reserve'||path==='/museum/submission'||path==='/museum/checkout'||path==='/museum/withdraw'||path.startsWith('/museum/orders/')||path.startsWith('/museum/image/')||path.startsWith('/museum/exhibit-image/')||path.startsWith('/museum/owner/'))

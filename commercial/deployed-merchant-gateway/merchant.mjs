@@ -9,9 +9,9 @@ const SESSION=/^cs_live_[A-Za-z0-9_-]{8,240}$/;
 const INTENT=/^pi_[A-Za-z0-9]{8,240}$/;
 const CHARGE=/^ch_[A-Za-z0-9]{8,240}$/;
 const SUB=/^sub_[A-Za-z0-9]{8,240}$/,INVOICE=/^in_[A-Za-z0-9]{8,240}$/,PRICE=/^price_[A-Za-z0-9]{8,240}$/,SUBITEM=/^si_[A-Za-z0-9]{8,240}$/;
-const CATALOG=Object.freeze({studio_annual_page:{amount:1000,mode:"subscription",label:"FJ Studio additional page - USD 10 annually until cancelled"},museum_slot_rental:{amount:500,mode:"payment",label:"FJ Museum 30-day display rental"}});
+const CATALOG=Object.freeze({studio_annual_page:{amount:1000,mode:"subscription",label:"FJ Studio additional page - USD 10 annually until cancelled"},museum_slot_rental:{amount:500,mode:"payment",label:"FJ Museum 30-day display rental"},starter_pack:{amount:700,mode:"payment",label:"FJ Small Business Website Starter Pack"}});
 function itemFor(sku){return typeof sku==="string"&&Object.hasOwn(CATALOG,sku)?CATALOG[sku]:null}
-function salesEnabled(env,sku){return env.FJ_MERCHANT_CHECKOUT_ENABLED==="true"&&(sku!=="museum_slot_rental"||env.FJ_MERCHANT_MUSEUM_ENABLED==="true")}
+function salesEnabled(env,sku){return env.FJ_MERCHANT_CHECKOUT_ENABLED==="true"&&(sku!=="museum_slot_rental"||env.FJ_MERCHANT_MUSEUM_ENABLED==="true")&&(sku!=="starter_pack"||env.FJ_MERCHANT_STARTER_ENABLED==="true")}
 const json=(body,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
 const only=(o,keys)=>o && typeof o==="object"&&!Array.isArray(o)&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k));
 function readyAccount(a,env,sku){
@@ -144,11 +144,11 @@ export async function privateMerchantRequest(request,env,api){
   if(op==="ready")return json(a);
   if(op==="create"){
    if(!a.checkoutAllowed)return json({error:"Checkout unavailable"},503);
-   const returnUrl=COMMERCE+"/order?id="+encodeURIComponent(b.orderId);
+   const returnUrl=COMMERCE+(b.sku==="starter_pack"?"/starter-pack/?order=":"/order?id=")+encodeURIComponent(b.orderId);
    const {amount,label}=itemFor(b.sku);
    const fields={mode:itemFor(b.sku).mode,billing_address_collection:"required","payment_method_types[0]":"card","line_items[0][price_data][currency]":"usd","line_items[0][price_data][unit_amount]":String(amount),"line_items[0][price_data][product_data][name]":label,"line_items[0][quantity]":"1",client_reference_id:b.orderId,success_url:returnUrl,cancel_url:returnUrl,expires_at:String(b.expiresAt),"metadata[fj_order_id]":b.orderId,"metadata[fj_product]":b.sku,"metadata[fj_site_id]":b.siteId,"metadata[fj_owner_ref]":b.ownerRef};
    if(b.sku==="studio_annual_page"){fields["line_items[0][price_data][recurring][interval]"]="year";fields["line_items[0][price_data][recurring][interval_count]"]="1";for(const [k,v] of Object.entries({fj_order_id:b.orderId,fj_product:b.sku,fj_site_id:b.siteId,fj_owner_ref:b.ownerRef}))fields["subscription_data[metadata]["+k+"]"]=v;}
-   fields["custom_text[submit][message]"]=b.sku==="studio_annual_page"?"USD 10 today and every year until cancelled. Manage renewal from your FJ order.":"USD 5 one-time for a 30-day Museum rental. No automatic renewal.";
+   fields["custom_text[submit][message]"]=b.sku==="studio_annual_page"?"USD 10 today and every year until cancelled. Manage renewal from your FJ order." :b.sku==="starter_pack"?"USD 7 one-time digital download. No subscription or hosting.":"USD 5 one-time for a 30-day Museum rental. No automatic renewal.";
    const s=await api("checkout/sessions",fields,"fj-merchant-"+b.orderId);
    matchSession(s,b);
    if(s.expires_at!==b.expiresAt||s.status!=="open"||s.payment_status!=="unpaid")throw Error("Provider session requires reconciliation");
@@ -157,7 +157,7 @@ export async function privateMerchantRequest(request,env,api){
   // Existing orders must remain reconcilable even if new checkout is disabled.
   // Read only; the paid status is verified against the linked intent + charge,
   // not merely payment_status or a browser redirect.
-  const s=await api("checkout/sessions/"+b.sessionId+(b.sku==="museum_slot_rental"?"?expand%5B%5D=payment_intent.latest_charge":""));
+  const s=await api("checkout/sessions/"+b.sessionId+(itemFor(b.sku).mode==="payment"?"?expand%5B%5D=payment_intent.latest_charge":""));
   matchSession(s,b);if(b.sku==="studio_annual_page")return json(await annualRead(api,s,b,a.accountReady,op==="cancel"));
   return json(normalized(s,b,a.accountReady,false));
  }catch{return json({error:"Merchant service unavailable or provider status requires review"},503);}

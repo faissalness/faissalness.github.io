@@ -5,6 +5,9 @@ compatibility_date = "2024-09-23"
 compatibility_flags = ["enable_request_signal"]
 workers_dev = true
 [vars]
+STARTER_ENABLED = "false"
+STARTER_TERMS_REVIEWED = "false"
+# STARTER_WEBHOOK_SECRET via secret binding only.
 PAID_TERMS_REVIEWED = "false"
 PAID_TAX_REVIEWED = "false"
 PAID_TAX_REPORTING_ACCEPTED = "false"
@@ -56,7 +59,7 @@ entrypoint = "MerchantService"
 crons = ["0 * * * *"]
 [assets]
 directory = "./assets"
-run_worker_first = ["/meet","/meet/","/gods","/gods/","/notes","/notes/","/pip","/pip/","/qr","/qr/","/jim-yass-06","/jim-yass-06/","/coin-toss-07","/coin-toss-07/","/vip-09","/vip-09/","/ground-zero","/ground-zero/","/equb-08","/equb-08/","/toolbox","/toolbox/","/services","/services/","/guide","/guide/","/museum/posters.html","/custom","/custom/","/bot/status","/bot/ask","/museum/spaces","/museum/exhibits","/museum/my-rentals","/museum/reserve","/museum/submission","/museum/checkout","/museum/withdraw","/museum/orders/*","/museum/image/*","/museum/exhibit-image/*","/museum/owner/*","/custom-sites/status","/custom-sites/request","/custom-sites/requests","/custom-sites/requests/*","/orders","/orders/*","/studio/status","/studio/publish","/catalog","/quote","/checkout","/webhook"]
+run_worker_first = ["/starter/*","/meet","/meet/","/gods","/gods/","/notes","/notes/","/pip","/pip/","/qr","/qr/","/jim-yass-06","/jim-yass-06/","/coin-toss-07","/coin-toss-07/","/vip-09","/vip-09/","/ground-zero","/ground-zero/","/equb-08","/equb-08/","/toolbox","/toolbox/","/services","/services/","/guide","/guide/","/museum/posters.html","/custom","/custom/","/bot/status","/bot/ask","/museum/spaces","/museum/exhibits","/museum/my-rentals","/museum/reserve","/museum/submission","/museum/checkout","/museum/withdraw","/museum/orders/*","/museum/image/*","/museum/exhibit-image/*","/museum/owner/*","/custom-sites/status","/custom-sites/request","/custom-sites/requests","/custom-sites/requests/*","/orders","/orders/*","/studio/status","/studio/publish","/catalog","/quote","/checkout","/webhook"]
 
 [ai]
 binding = "AI"

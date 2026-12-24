@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import {readFileSync} from 'node:fs';import {starterRoute,starterWebhook} from './starter.mjs';import encoded from './starter-private.mjs';
+const db=new DatabaseSync(':memory:');db.exec(readFileSync(new URL('./migrations/0011_starter_pack.sql',import.meta.url),'utf8'));let created=0,mode='open',refund=false,wrong=false,s;
+const env={COMMERCE_ORIGIN:'https://fj-studio-commerce.jimyass.workers.dev',COMMERCE_DB:{prepare:q=>({bind:(...a)=>({first:async()=>db.prepare(q).get(...a),run:async()=>db.prepare(q).run(...a),all:async()=>({results:db.prepare(q).all(...a)})})})},STARTER_ENABLED:'true',STARTER_TERMS_REVIEWED:'true',CHECKOUT_ENABLED:'true',MERCHANT_REVIEWED:'true',FJ_CHECKOUT_SELLER_APPROVED:'true',PAID_SELLER_NAME:'FJ',PAID_SELLER_CONTACT:'fj.ethio@gmail.com',FJ_CHECKOUT_SELLER_ADDRESS:'Synthetic test address only',PAID_TAX_REPORTING_ACCEPTED:'true',STARTER_WEBHOOK_SECRET:'test-webhook',VIP_STRIPE:{fetch:async r=>{
+const b=await r.json();assert.equal(b.sku,'starter_pack');if(b.op==='ready')return Response.json({checkoutAllowed:true,accountReady:true,livemode:true,charges_enabled:true,payouts_enabled:true,details_submitted:true,card_payments_active:true});if(b.op==='create'){created++;s={id:'cs_live_test123456789',livemode:true,mode:'payment',currency:'usd',amount_total:700,client_reference_id:b.orderId,metadata:{fj_order_id:b.orderId,fj_site_id:b.siteId,fj_product:b.sku,fj_owner_ref:b.ownerRef},expires_at:b.expiresAt,url:'https://checkout.stripe.com/c/pay/cs_live_test123456789'};}return Response.json({...s,amount_total:wrong?1:700,status:mode==='paid'?'complete':'open',payment_status:mode==='paid'?'paid':'unpaid',paymentVerified:mode==='paid',refunded:refund,disputed:false,billingCountry:'SE'})}}};
+const user={sub:'buyer',email_verified:true},req=(path,body)=>new Request(env.COMMERCE_ORIGIN+'/starter/'+path,{method:body?'POST':'GET',body:body?JSON.stringify(body):undefined}),route=(path,body,u=user)=>starterRoute(req(path,body),env,u);
+if(!encoded){
+ await assert.rejects(()=>route('status',null,{}),e=>e.status===401);
+ await assert.rejects(()=>route('download'),e=>e.status===404);
+ const status=await(await route('status')).json();assert.equal(status.ready,false);assert.equal(status.terms,null);assert.equal(status.price,700);
+ await assert.rejects(()=>route('checkout',{accepted:true,termsVersion:'synthetic'}),e=>e.status===503);
+ assert.equal(created,0);assert.equal(db.prepare('SELECT count(*) n FROM starter_orders').get().n,0);
+ console.log('PASS public empty-stub fail-closed coverage: unavailable, no order, no provider call, no download. Positive payment and exact ZIP fulfillment checks require approved payload in isolated non-Git deployment scratch.');
+}else{
+await assert.rejects(()=>route('status',null,{}),e=>e.status===401);const status=await(await route('status')).json();assert(status.ready);assert.equal(status.price,700);await assert.rejects(()=>route('checkout',{accepted:true,termsVersion:'old'}),e=>e.status===400);
+const d={accepted:true,termsVersion:status.terms.version};env.STARTER_ENABLED='false';await assert.rejects(()=>route('checkout',d),e=>e.status===503);env.STARTER_ENABLED='true';
+let order=(await(await route('checkout',d)).json()).order;assert.equal(created,1);assert.equal(order.status,'pending');await route('checkout',d);assert.equal(created,1);
+await assert.rejects(()=>route('download'),e=>e.status===403);await assert.rejects(()=>route('download',null,{sub:'other',email_verified:true}),e=>e.status===404);
+const evt=JSON.stringify({livemode:true,type:'checkout.session.completed',data:{object:{id:s.id,metadata:s.metadata}}});assert.equal((await starterWebhook(new Request(env.COMMERCE_ORIGIN+'/starter/webhook',{method:'POST',body:evt}),env)).status,401);
+const t=Math.floor(Date.now()/1000),key=await crypto.subtle.importKey('raw',new TextEncoder().encode(env.STARTER_WEBHOOK_SECRET),{name:'HMAC',hash:'SHA-256'},false,['sign']);const sig=Buffer.from(await crypto.subtle.sign('HMAC',key,new TextEncoder().encode(t+'.'+evt))).toString('hex');const hook=()=>starterWebhook(new Request(env.COMMERCE_ORIGIN+'/starter/webhook',{method:'POST',headers:{'Stripe-Signature':'t='+t+',v1='+sig},body:evt}),env);
+assert.equal((await hook()).status,200);assert.equal(db.prepare('SELECT status FROM starter_orders').get().status,'pending');
+mode='paid';wrong=true;await assert.rejects(()=>route('download'),e=>e.status===409);wrong=false;
+await hook();await hook();assert.equal(db.prepare('SELECT count(*) n FROM starter_orders').get().n,1);
+const result=await route('download');assert.equal(result.headers.get('Content-Type'),'application/zip');assert.equal((await result.arrayBuffer()).byteLength,26389);
+refund=true;await assert.rejects(()=>route('download'),e=>e.status===403);assert.equal(db.prepare('SELECT status FROM starter_orders').get().status,'review');console.log('PASS auth, terms, disabled gate, fixed price, idempotency, cross-user denial, forged/matching signed webhook, unverified/mismatched payment denial, exact ZIP download, refund denial');
+}
