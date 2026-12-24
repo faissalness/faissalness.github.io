@@ -1509,8 +1509,8 @@ export const catalog = [
     "category": "Help",
     "title": "FJ general AI",
     "path": "https://fj-studio-commerce.jimyass.workers.dev/bot/",
-    "keywords": "general ai multi turn chat conversation wikipedia research sources nemotron openrouter workers cloud answer",
-    "help": "Select Chat or General AI, sign in with a verified email and consent to send the prompt. Chat uses bounded recent context, grounded public FJ catalog entries, and optional Wikipedia source research. Site help works locally without AI. Free quota is shared; no private account access, arbitrary website browsing or external actions."
+    "keywords": "general ai multi turn chat conversation deep gpt oss reasoning wikipedia research sources nemotron openrouter workers cloud answer",
+    "help": "Select Chat or General AI, sign in with a verified email and consent to send the prompt. Chat uses bounded recent context, grounded public FJ catalog entries, and optional Wikipedia source research. Deep Chat uses two free quota units and a shorter context. Site help works locally without AI. Free quota is shared; no private account access, arbitrary website browsing or external actions."
   },
   {
     "category": "Help",
