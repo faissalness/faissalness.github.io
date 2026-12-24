@@ -1,7 +1,7 @@
 export function canonicalProjectHref(path,origin){
  if(origin!=="https://fj-studio-commerce.jimyass.workers.dev"||typeof path!=="string"||!path.startsWith("/")||path.startsWith("//"))return path;
  const route=path.split(/[?#]/,1)[0].replace(/\/$/,"");
- if(/^\/(?:services|toolbox|guide|equb-08|meet|gods|notes|pip|qr|jim-yass-06|coin-toss-07|vip-09|ground-zero|games|walk-11|debate-12|dj-10|playlist|school|thinkgame-13|bored|piano-16|tv-17|help-18|shop)(?:\/|$)/.test(route)||route==="/museum/posters.html"||path==="/#fj-project")return "https://faissalness.github.io"+path;
+ if(/^\/(?:services|toolbox|guide|equb-08|meet|gods|notes|pip|qr|jim-yass-06|coin-toss-07|vip-09|ground-zero|games|walk-11|debate-12|dj-10|playlist|school|thinkgame-13|bored|piano-16|tv-17|help-18)(?:\/|$)/.test(route)||route==="/museum/posters.html"||path==="/#fj-project")return "https://faissalness.github.io"+path;
  return path;
 }
 export const directory=[
@@ -34,7 +34,7 @@ export const directory=[
 ['16','Piano 16','/piano-16/','piano keys chord practice note keyboard','Open Piano for a visual keyboard and practice.'],
 ['17','TV 17','/tv-17/','tv retro channels nostalgia television video','Browse retro-inspired channels and source links.'],
 ['18','Help 18','/help-18/','help magic todo task breakdown tone compiler chef neurodivergent checklist estimate','Select a help tool and enter your task or text.'],
-['','Shop','/shop/','shop storefront checkout purchase catalogue products','Browse FJ offers. Review the price and checkout details before purchasing.'],
+['','Shop','https://fj-studio-commerce.jimyass.workers.dev/shop/','shop storefront checkout purchase catalogue products','Browse FJ offers. Review the price and checkout details before purchasing.'],
 ['02','To the gods','/gods/','gods inspiration gallery','The inspiration frequency is accessible subject to existing site access rules.']
 ];
 

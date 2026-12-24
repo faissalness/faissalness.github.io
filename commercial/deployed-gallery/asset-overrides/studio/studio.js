@@ -208,5 +208,3 @@ if(typeof document!=="undefined"){
  $("copy-published").addEventListener('click',async()=>{if($("published-link").hidden)return;try{await navigator.clipboard.writeText($("published-link").href);renderPublish('Public URL copied.')}catch{renderPublish('Copy the verified public URL using the link.')}});
  sync();refreshPublish();
 }
-
-

@@ -71,7 +71,7 @@ jobs:
           mkdir -p dist/museum
           cp -- museum/index.html museum/museum.css museum/museum.js museum/posters.html museum/posters.css museum/posters.js museum/silent-keynote.svg dist/museum/
           mkdir -p dist/museum/assets
-          for image in distracted-remix.jpg doge-example.jpg drake-remix.jpg grumpy-cat.jpg ice-bucket.jpg keep-calm.jpg moo-deng.jpg rick-astley.jpg lolcat.jpg orly-owl.jpg psy.jpg dancing-baby-concept.jpg hampsterdance-concept.jpg all-your-base-concept.jpg nyan-creator.jpg harlem-shake.jpg this-is-fine-concept.jpg dress-concept.jpg woman-cat-concept.jpg bernie-mittens-concept.jpg barbenheimer.jpg demure-concept.jpg; do
+          for image in distracted-remix.jpg doge-example.jpg drake-remix.jpg grumpy-cat.jpg ice-bucket.jpg keep-calm.jpg moo-deng.jpg rick-astley.jpg lolcat.jpg orly-owl.jpg psy.jpg dancing-baby-concept.jpg hampsterdance-concept.jpg all-your-base-concept.jpg nyan-creator.jpg harlem-shake.jpg this-is-fine-concept.jpg dress-concept.jpg woman-cat-concept.jpg bernie-mittens-concept.jpg barbenheimer.jpg demure-concept.jpg night-city.svg; do
             cp -- "museum/assets/$image" "dist/museum/assets/$image"
           done
           mkdir -p dist/guide
