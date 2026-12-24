@@ -3,3 +3,10 @@
 body.fj-unified main .hero{padding:18px 0 15px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
 body.fj-unified main .hero h1{font-size:clamp(1.9rem,4vw,2.7rem);line-height:1.1;letter-spacing:-.05em;margin:0}body.fj-unified main .hero p{font-size:.86rem;margin:0;color:var(--muted)}#tabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin-bottom:12px}#tabs button{padding:10px 6px;font-size:.84rem;min-width:0}#workspace{padding:clamp(14px,2.5vw,25px);border-radius:16px}.panehead{align-items:center}.panehead h2{font-size:clamp(1.5rem,3vw,2rem)}.panehead p{font-size:.9rem;margin:5px 0 12px}.number{font-size:1.5rem}.drop{padding:15px 10px;gap:5px;min-height:110px}.dropicon{font-size:1.6rem}.selected:empty{padding:0}#settings,#text-settings{margin:10px 0;gap:8px}#settings label,#text-settings label{flex:1 1 124px}.actions{margin-top:12px}.privacy{margin:14px 0;color:var(--muted);font-size:.84rem}.privacy summary{cursor:pointer;font-weight:650}.privacy p{margin:6px 0}#entry{min-height:115px;height:115px}#status{margin:8px 0;min-height:20px}
 @media(max-width:700px){body.fj-unified main .hero{padding:10px 0;gap:8px}#tabs{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}#tabs button{font-size:.76rem;min-height:41px;padding:7px 4px}#workspace{padding:14px}#settings select{padding:8px}.drop{min-height:98px}.number{font-size:1.2rem}}
+
+/* Same-origin embedded workspace inside Services; standalone route remains available. */
+html.fj-toolbox-embed,html.fj-toolbox-embed body{background:#121621!important;min-height:0!important;margin:0!important}
+html.fj-toolbox-embed .fj-bar,html.fj-toolbox-embed body>header,html.fj-toolbox-embed .hero,html.fj-toolbox-embed #tabs,html.fj-toolbox-embed .panehead,html.fj-toolbox-embed footer,html.fj-toolbox-embed .privacy{display:none!important}
+html.fj-toolbox-embed main{padding:0!important;margin:0!important;max-width:none!important}
+html.fj-toolbox-embed #workspace{border:0!important;box-shadow:none!important;border-radius:12px!important;background:transparent!important;padding:4px!important;min-height:0!important}
+html.fj-toolbox-embed .drop{padding:20px!important}

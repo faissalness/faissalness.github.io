@@ -46,3 +46,10 @@ $('clear').addEventListener('click',()=>setMode(mode));
 $('run').addEventListener('click',async()=>{if(working)return;cleanup();if(!['text','qr'].includes(mode)&&!files.length){status('Select a file first.',true);return}working=true;$('run').disabled=true;$('clear').disabled=true;$('files').disabled=true;document.querySelectorAll('#tabs button').forEach(b=>b.disabled=true);status('Processing locally…');try{await ({image:convert,icon:icons,pdf:makePdf,extract,qr,text:textTool})[mode]();status('Done. Your results are ready to download.')}catch(e){status((e?.message||'Unable to process file.')+($('results').children.length?' Completed outputs remain available.':''),true)}finally{working=false;$('run').disabled=false;$('clear').disabled=false;$('files').disabled=false;document.querySelectorAll('#tabs button').forEach(b=>b.disabled=false)}});
 const initial=location.hash.slice(1);setMode(Object.hasOwn(modes,initial)?initial:'image');
 window.addEventListener('hashchange',()=>{const next=location.hash.slice(1);if(Object.hasOwn(modes,next))setMode(next)});
+
+// Integrated Services mode: the same mature file tool, without duplicate navigation.
+if(new URLSearchParams(location.search).get('embed')==='1'&&window.parent!==window){
+ document.documentElement.classList.add('fj-toolbox-embed');
+ const resize=()=>window.parent.postMessage({type:'fj-toolbox-height',height:Math.ceil(document.querySelector('main').scrollHeight+8)},location.origin);
+ new ResizeObserver(resize).observe(document.querySelector('main'));window.addEventListener('load',resize);resize();
+}

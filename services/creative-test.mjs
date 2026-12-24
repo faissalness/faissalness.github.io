@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {tools} from './catalog.mjs';
+import {creativeTools,toolboxTools,pageRange,timecode,captionFiles,wavBytes,dungeonMap,seeded,hexColor} from './creative.mjs';
+const catalog=[...tools,...creativeTools,...toolboxTools];
+assert.equal(catalog.length,164);
+assert.equal(new Set(catalog.map(t=>t.id)).size,catalog.length);
+assert(creativeTools.every(t=>typeof t.fn==='function'||typeof t.mount==='function'));
+assert.deepEqual(pageRange('1,3-4,3',4),[0,2,3]);assert.throws(()=>pageRange('0',2));assert.throws(()=>pageRange('1-5',3));
+assert.equal(timecode(3661.123),'01:01:01,123');assert.match(captionFiles('Hello\nWorld',3).vtt,/00:00:03.000 --> 00:00:06.000/);
+const silence=wavBytes([new Float32Array(16)],44100);assert.equal(silence.byteLength,76);assert.equal(new TextDecoder().decode(silence.slice(0,4)),'RIFF');
+assert.equal(hexColor(0,127.6,256),'#0080ff');
+assert.deepEqual(dungeonMap(24,18,8,'sample'),dungeonMap(24,18,8,'sample'));
+const m=dungeonMap(32,24,12,'fj'),initial=m.rooms[0],queue=[[initial.cx,initial.cy]],visited=new Set();while(queue.length){let [x,y]=queue.shift(),k=x+','+y;if(visited.has(k)||!m.tiles[y]?.[x])continue;visited.add(k);queue.push([x+1,y],[x-1,y],[x,y+1],[x,y-1])}assert.equal(visited.size,m.tiles.flat().filter(x=>x>0).length);
+let a=seeded('demo'),b=seeded('demo');assert.equal(a(),b());
+console.log('PASS 164 unique entries, field/action registry, PDF ranges, caption formats, silent WAV headers, seeded generation and dungeon connectivity');
