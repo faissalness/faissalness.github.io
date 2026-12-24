@@ -1,3 +1,32 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#080808"><title>FJ Bot</title><link rel="stylesheet" href="/bot/bot.css"></head>
-<body><header><a href="/">FJ.</a><span>BOT / PUBLIC GUIDE</span><a href="https://faissalness.github.io/">FJ tools</a></header><main><h1>Ask FJ.</h1><div class="panel"><form id="ask"><label for="question">Your question</label><fieldset class="modes"><legend>Choose mode</legend><label><input type="radio" name="mode" value="site" checked> Site help</label><label><input type="radio" name="mode" value="general"> General AI</label></fieldset><div class="field"><input id="question" maxlength="160" placeholder="How can I price my menu?" required><button>Ask FJ</button></div><div id="ai-control"></div><p id="status" role="status">Ready to help.</p></form><div class="examples"><p>Try:</p><button data-question="Build a website">Create a website</button><button data-question="Convert images to PDF">Convert files</button><button data-question="Calculate restaurant menu food cost">Price a menu</button><button data-question="Make a quote draft">Draft a quote</button></div><section id="answer" aria-live="polite"></section></div><footer>FJ Bot · Site help works locally. General AI requires consent and verified sign-in; it has no live web search. <a href="https://buymeacoffee.com/uniqueid" rel="noopener noreferrer" title="Voluntary support, not a purchase">Buy Me a Coffee</a></footer></main><script type="module" src="/bot/bot-ui.mjs"></script></body></html>
-
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#080808"><title>FJ Bot</title>
+<link rel="stylesheet" href="/bot/bot.css">
+</head>
+<body>
+<div class="app">
+<aside id="sidebar" aria-label="Chat history">
+<div class="sidebar-head"><a class="brand" href="/">FJ<span>.</span></a><button type="button" class="icon" id="close-history" aria-label="Close chat history">×</button></div>
+<button type="button" id="new-chat" class="new-chat"><span aria-hidden="true">+</span> New chat</button>
+<div class="history-heading">Chats on this device</div>
+<nav id="conversations" aria-label="Conversations"></nav>
+<div class="sidebar-bottom"><a href="https://faissalness.github.io/">FJ tools</a><a href="https://buymeacoffee.com/uniqueid" rel="noopener noreferrer">Buy Me a Coffee</a><details><summary>Privacy &amp; limits</summary><p>Chats are saved only in this browser. Cloud modes send the selected question and recent chat context to the AI provider with your consent. Avoid personal details. Free daily limits apply.</p></details></div>
+</aside>
+<main>
+<header class="topbar"><button type="button" id="show-history" class="icon" aria-label="Open chat history" aria-controls="sidebar" aria-expanded="false">☰</button><a class="top-brand" href="/">FJ.</a><span id="chat-title">New chat</span><button type="button" id="stop" hidden>Stop</button><button type="button" id="export" class="icon-text" title="Export this conversation">Export</button><button type="button" id="new-mobile" class="icon" aria-label="New chat">+</button></header>
+<div id="scroll" class="scroll"><div class="thread">
+<div id="welcome" class="welcome"><div class="orb" aria-hidden="true">FJ<span>.</span></div><h1>How can I help?</h1><p id="welcome-text">Find the right tool, or switch to Chat and ask anything.</p><div class="examples"><button data-question="Build a website">Create a website</button><button data-question="Convert images to PDF">Convert files</button><button data-question="Explain the difference between a molecule and an atom" data-example-mode="chat">Explain a concept</button><button data-question="Help me plan a study routine for the week" data-example-mode="chat">Plan my week</button></div></div>
+<section id="answer" aria-label="Conversation" aria-live="polite"></section>
+</div></div>
+<div class="composer-wrap"><form id="ask" class="composer">
+<fieldset class="modes"><legend class="sr-only">Choose mode</legend><label><input type="radio" name="mode" value="site" checked> Site help</label><label><input type="radio" name="mode" value="chat"> Chat</label><label><input type="radio" name="mode" value="general"> General AI</label></fieldset>
+<div class="compose-field"><label class="sr-only" for="question">Your question</label><textarea rows="2" id="question" maxlength="2000" placeholder="How can I price my menu?" required></textarea><button type="submit" class="send" aria-label="Send message" title="Send message">↑</button></div>
+<div class="composer-meta"><span id="status" role="status">Ready to help.</span></div>
+<div id="ai-control"></div><label id="research-control" hidden><input type="checkbox" id="research"> Research with Wikipedia (public search)</label>
+</form>
+<footer>FJ Bot can make mistakes. <a href="/studio/">Sign in</a> for free cloud AI. Local site help is always available.</footer></div>
+</main>
+</div>
+<script type="module" src="/bot/bot-ui.mjs"></script>
+</body></html>

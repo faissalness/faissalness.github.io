@@ -1,20 +1,51 @@
-// Optional remote matching; call only from explicit opt-in controls on the commercial host.
-const PRIVATE=/[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:\+?\d[\s().-]*){8,}|\b(?:sk_live_|sk_test_|eyJ[a-z0-9_-]+\.)/i;
+// Optional remote matching and chat; call only from explicit opt-in controls on the commercial host.
+const PRIVATE=/[\w.+-]+@[\w.-]+\.[a-z]{2,}|(?:\+?\d[\s().-]*){8,}|\b(?:sk_live_|sk_test_|eyJ[a-z0-9_-]+\.)|\b(?:password|pin|credentials|private key|recovery phrase|seed phrase|credit card|bank account|medical history|personnummer)\b/i;
+const encoder=new TextEncoder();
+const bytes=s=>encoder.encode(s).length;
 export function isCommercialOrigin(origin,expected){
  try{const u=new URL(expected);return u.protocol==='https:'&&u.origin===origin&&!u.hostname.endsWith('.github.io')}catch{return false}
 }
-export async function askRemote({question,topic='',mode='site',consent=false,user,expectedOrigin,fetcher=fetch,origin=globalThis.location?.origin}){
- if(!consent||!isCommercialOrigin(origin,expectedOrigin)||!user?.emailVerified||typeof user.getIdToken!=='function'||typeof question!=='string'||new TextEncoder().encode(question).length>480||PRIVATE.test(question))return null;
+export function questionIssue(question,mode='site'){
+ if(typeof question!=='string'||!question.trim())return 'Enter a question.';
+ if(bytes(question)>(mode==='chat'?2000:480))return 'This question is too long for the selected mode. Shorten it or use Chat.';
+ if(PRIVATE.test(question))return 'Remove personal details or credentials before sending to cloud AI.';
+ return null;
+}
+export function makePayload({question,topic='',mode='site',history=[],research=false}){
+ const base={question,topic,mode,consent:true};
+ if(mode!=='chat')return base;
+ base.history=Array.isArray(history)?history.filter(h=>['user','assistant'].includes(h?.role)&&typeof h?.content==='string'&&h.content.trim()&&!PRIVATE.test(h.content)&&bytes(h.content)<=2000).slice(-6).map(h=>({role:h.role,content:h.content})):[];
+ if(research)base.research=true;
+ while(base.history.length&&bytes(JSON.stringify(base))>8192)base.history.shift();
+ return base;
+}
+function deadline(ms,signal){
+ const timed=AbortSignal.timeout(ms);
+ return signal?AbortSignal.any([timed,signal]):timed;
+}
+const fail=(error)=>({ok:false,error});
+export async function askRemoteDetailed({question,topic='',mode='site',consent=false,user,expectedOrigin,history=[],research=false,signal,fetcher=fetch,origin=globalThis.location?.origin}){
+ if(!consent||!isCommercialOrigin(origin,expectedOrigin)||!user?.emailVerified||typeof user.getIdToken!=='function')return fail('Cloud AI needs verified sign-in and consent.');
+ const issue=questionIssue(question,mode);if(issue)return fail(issue);
+ if(!['site','general','chat'].includes(mode))return fail('Choose a supported mode.');
  try{
-  const status=await fetcher(origin+'/bot/status',{cache:'no-store',signal:AbortSignal.timeout(3000)}).then(r=>r.ok?r.json():null);
-  if(!status?.ready)return null;
+  const status=await fetcher(origin+'/bot/status',{cache:'no-store',signal:deadline(3000,signal)}).then(r=>r.ok?r.json():null);
+  if(!status?.ready)return fail('Cloud AI is currently unavailable. Try again later or use Site help.');
+  if(research&&status.research!==true&&status.features?.research!==true)return fail('Wikipedia research is unavailable. Switch it off and try again.');
   const token=await user.getIdToken();
-  const response=await fetcher(origin+'/bot/ask',{method:'POST',headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'},cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(25000),body:JSON.stringify({question,topic,mode,consent:true})});
-  if(!response.ok)return null;
+  const body=JSON.stringify(makePayload({question,topic,mode,history,research}));
+  const response=await fetcher(origin+'/bot/ask',{method:'POST',headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'},cache:'no-store',credentials:'omit',signal:deadline(25000,signal),body});
+  if(response.status===429)return fail('Free AI limit reached. Wait briefly or return tomorrow; Site help remains available.');
+  if(response.status===401||response.status===403)return fail('Sign in with a verified FJ account and try again.');
+  if(response.status===400)return fail('The request could not be accepted. Shorten it and remove private information.');
+  if(!response.ok)return fail('Cloud AI is currently unavailable. Try again later or use Site help.');
   const result=await response.json();
-  if(!['workers-ai','openrouter','local'].includes(result.source))return null;
-  return result;
- }catch{return null;}
+  if(!['workers-ai','openrouter','local'].includes(result.source)||typeof result.answer!=='string'||result.answer.length>20000||!result.answer.trim())return fail('Cloud AI returned an invalid answer. Try again.');
+  return {ok:true,result};
+ }catch{return fail(signal?.aborted?'Response stopped.':'Cloud AI is currently unavailable. Try again later or use Site help.')}
+}
+export async function askRemote(args){
+ const result=await askRemoteDetailed(args);return result.ok?result.result:null;
 }
 export async function aiRoute(args){
  const result=await askRemote(args);
@@ -26,7 +57,7 @@ export function createRemoteAIControl({expectedOrigin,origin=globalThis.location
  const checkbox=document.createElement('input');checkbox.type='checkbox';
  label.hidden=!isCommercialOrigin(origin,expectedOrigin);
  const detail=document.createElement('span');
- detail.textContent=' Use cloud AI. Your question may be processed by Cloudflare or OpenRouter/NVIDIA; providers may retain inputs. No account or draft data is sent. Do not enter personal information.';
+ detail.textContent='Cloud AI consent — questions and recent chat context may be processed by Cloudflare or OpenRouter/NVIDIA and retained. Do not send private information.';
  label.append(checkbox,detail);
- return {element:label,enabled:()=>!label.hidden&&checkbox.checked,reset:()=>{checkbox.checked=false}};
+ return {element:label,checkbox,enabled:()=>!label.hidden&&checkbox.checked,reset:()=>{checkbox.checked=false}};
 }

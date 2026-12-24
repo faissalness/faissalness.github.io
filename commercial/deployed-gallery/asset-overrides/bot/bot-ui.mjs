@@ -1,55 +1,217 @@
 import {catalog} from './public-catalog.mjs';
-import {aiRoute,askRemote,createRemoteAIControl} from './client.mjs';
+import {aiRoute,askRemoteDetailed,createRemoteAIControl,questionIssue} from './client.mjs';
+
 const COMMERCIAL_ORIGIN='https://fj-studio-commerce.jimyass.workers.dev';
+const STORAGE='fj.bot.chats.v1';
+const items=catalog.map(e=>[e.category,e.title,e.path,e.keywords,e.help]);
 const $=id=>document.getElementById(id);
+const element=(tag,text='',cls='')=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e};
+const btn=(text,action,cls='')=>{const b=element('button',text,cls);b.type='button';b.onclick=action;return b};
+const modes=['site','chat','general'];
 const control=createRemoteAIControl({expectedOrigin:COMMERCIAL_ORIGIN});
 control.element.hidden=true;$('ai-control').append(control.element);
-let user=null,serial=0;
-const items=catalog.map(e=>[e.category,e.title,e.path,e.keywords,e.help]);
+let user=null,cloudReady=false,researchReady=false,activeRun=null,openMenu=null;
+const uuid=()=>crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
+const fresh=()=>({id:uuid(),title:'New chat',mode:'site',updated:Date.now(),messages:[]});
+function safeURL(value){
+ if(typeof value!=='string'||!value.trim())return null;
+ try{const u=new URL(value,'https://faissalness.github.io');return ['https://faissalness.github.io',COMMERCIAL_ORIGIN,'https://en.wikipedia.org'].includes(u.origin)&&!u.username&&!u.password?u.href:null}catch{return null}
+}
+function normalizeMessage(m){
+ if(!m||!['user','assistant'].includes(m.role)||typeof m.content!=='string')return null;
+ return {role:m.role,content:m.content.slice(0,20000),mode:modes.includes(m.mode)?m.mode:'site',source:['local','workers-ai','openrouter'].includes(m.source)?m.source:null,error:!!m.error,research:!!m.research,links:Array.isArray(m.links)?m.links.filter(x=>typeof x?.title==='string'&&safeURL(x?.url)).slice(0,8).map(x=>({title:x.title.slice(0,180),url:safeURL(x.url)})):[]};
+}
+function load(){
+ try{const x=JSON.parse(localStorage.getItem(STORAGE)||'null');
+ if(!Array.isArray(x?.chats))return null;
+ const chats=x.chats.filter(c=>typeof c?.id==='string'&&typeof c.title==='string'&&Array.isArray(c.messages)).slice(0,24).map(c=>({id:c.id,title:c.title.slice(0,70),mode:modes.includes(c.mode)?c.mode:'site',updated:Number(c.updated)||Date.now(),messages:c.messages.map(normalizeMessage).filter(Boolean).slice(-60)}));
+ return chats.length?{chats,current:chats.some(c=>c.id===x.current)?x.current:chats[0].id}:null;
+ }catch{return null}
+}
+let saved=load(),chats=saved?.chats||[fresh()],current=saved?.current||chats[0].id;
+const active=()=>chats.find(c=>c.id===current);
+function persist(){
+ try{
+  const packed={chats:[...chats].sort((a,b)=>b.updated-a.updated).slice(0,24).map(c=>({...c,messages:c.messages.slice(-60)})),current};
+  // Keep the active chat. Prune oldest stored conversations if the browser quota is approached.
+  while(JSON.stringify(packed).length>1400000&&packed.chats.length>1){let i=packed.chats.findLastIndex(c=>c.id!==current);if(i<0)break;packed.chats.splice(i,1)}
+  localStorage.setItem(STORAGE,JSON.stringify(packed));
+ }catch{$('status').textContent='Browser storage is unavailable. Export this conversation before closing.'}
+}
+const status=s=>{$('status').textContent=s};
 const words=s=>new Set(s.toLowerCase().normalize('NFKC').match(/[\p{L}\p{N}]+/gu)||[]);
 const common=new Set(['how','to','the','can','i','my','of','a','an','what','and','with','do','would','for','it','is','want','make']);
 const local=question=>{
  const q=[...words(question)].filter(w=>!common.has(w));
- return items.map(x=>({x,score:q.reduce((sum,w)=>sum+(words(x[1]).has(w)?8:words(x[3]).has(w)?3:0),0)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,3).map(x=>x.x);
+ return items.map(x=>({x,score:q.reduce((sum,w)=>sum+(words(x[1]).has(w)?8:words(x[3]).has(w)?3:0),0)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,3).map(x=>x.x)
 };
-const element=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;return e};
-function display(items,cloud){
- $('answer').replaceChildren();if(!items.length){$('answer').append(element('p','No match yet. Try a tool name or a short task description.'));return;}
- $('answer').append(element('p',cloud?'AI-assisted match · instructions from public FJ catalog':'Local catalog match'));
- for(const item of items){const article=document.createElement('article'),a=element('a','Open '+item[1]);a.href=new URL(item[2],'https://faissalness.github.io').href;article.append(element('h2',item[1]),element('p',item[4]),a);$('answer').append(article)}
+function localMessage(matches,source='local'){
+ return {role:'assistant',content:matches.length?matches.map(m=>'**'+m[1]+'**\n'+m[4]).join('\n\n'):'No match yet. Try a tool name or a short task description.',mode:'site',source,links:matches.map(m=>({title:'Open '+m[1],url:safeURL(m[2])})).filter(x=>x.url)};
 }
-async function ask(question){
- const run=++serial;
- if(!question.trim())return;
- const mode=document.querySelector('[name="mode"]:checked').value;
- if(mode==='general'){
-   $('answer').replaceChildren();
-   if(!control.enabled()){ $('answer').append(element('p','General AI needs verified sign-in and cloud AI consent. Site help works without either.'));return; }
-   $('status').textContent='Checking free AI…';
-   const result=await askRemote({question,mode:'general',consent:true,user,expectedOrigin:COMMERCIAL_ORIGIN});
-   if(run!==serial)return;
-   $('status').textContent=result?'General AI · '+(result.source==='openrouter'?'Nemotron':'Workers AI'):'AI unavailable or daily limit reached.';
-   if(result?.answer){const article=document.createElement('article');article.append(element('p',result.answer));article.style.whiteSpace='pre-wrap';$('answer').append(article)}
-   return;
+// Render only known, harmless formatting. Model-supplied HTML and links stay plain text.
+function inline(parent,text){
+ const re=/(`[^`\n]+`|\*\*[^*\n]+\*\*|\*[^*\n]+\*)/g;
+ let at=0;
+ for(const match of text.matchAll(re)){
+  parent.append(document.createTextNode(text.slice(at,match.index)));
+  const t=match[0];parent.append(element(t.startsWith('`')?'code':t.startsWith('**')?'strong':'em',t.slice(t.startsWith('**')?2:1,t.endsWith('**')?-2:-1)));at=match.index+t.length
  }
- const matching=local(question);display(matching,false);
- // Avoid sending questions about credentials, protected accounts, payments, or personal matters.
- if(!control.enabled()||/password|pin\b|credentials|private key|recovery phrase|credit card|bank account|medical history/i.test(question))return;
- $('status').textContent='Checking an AI-assisted match…';
- const choice=await aiRoute({question,consent:true,user,expectedOrigin:COMMERCIAL_ORIGIN,items});
- if(run!==serial)return;
- $('status').textContent=choice?'AI-assisted match complete.':'Cloud match unavailable; showing the local result.';
- if(choice)display([choice,...matching.filter(x=>x!==choice).slice(0,2)],true);
+ parent.append(document.createTextNode(text.slice(at)));
 }
-$('ask').addEventListener('submit',e=>{e.preventDefault();ask($('question').value)});
-document.querySelectorAll('[data-question]').forEach(b=>b.onclick=()=>{document.querySelector('[name=mode][value=site]').checked=true;$('question').value=b.dataset.question;ask(b.dataset.question)});
+function format(parent,text){
+ let list=null,p=null,code=null;
+ for(const line of text.split('\n')){
+  if(line.trimStart().startsWith('```')){
+   if(code){code=null}else{const pre=element('pre');code=element('code');pre.append(code);parent.append(pre)}list=p=null;continue
+  }
+  if(code){code.textContent+=(code.textContent?'\n':'')+line;continue}
+  const heading=line.match(/^#{1,4}\s+(.+)/),item=line.match(/^\s*([-*]|\d+\.)\s+(.+)/);
+  if(!line.trim()){list=p=null;continue}
+  if(heading){const h=element(line.startsWith('###')?'h3':'h2');inline(h,heading[1]);parent.append(h);list=p=null;continue}
+  if(item){const type=/^\d/.test(item[1])?'OL':'UL';if(list?.tagName!==type){list=element(type.toLowerCase());parent.append(list)}const li=element('li');inline(li,item[2]);list.append(li);p=null;continue}
+  list=null;if(!p){p=element('p');parent.append(p)}else p.append(element('br'));inline(p,line)
+ }
+}
+function sourceName(m){return m.source==='workers-ai'?'Workers AI':m.source==='openrouter'?'Nemotron':m.source==='local'?'Local FJ catalog':m.error?'Not sent':''}
+function bottom(){const el=$('scroll');el.scrollTop=el.scrollHeight}
+function renderThread(scroll=true){
+ const c=active(),root=$('answer');root.replaceChildren();$('welcome').hidden=!!c.messages.length||!!activeRun;
+ $('chat-title').textContent=c.title;$('export').disabled=!c.messages.length;
+ c.messages.forEach((m,i)=>{
+  const box=element('article','','message '+m.role+(m.error?' error':''));
+  const content=element('div','','content');
+  if(m.role==='assistant')format(content,m.content);else content.textContent=m.content;
+  box.append(content);
+  if(m.links?.length){const links=element('div','','result-links');for(const l of m.links){const url=safeURL(l.url);if(!url)continue;const a=element('a',l.title);a.href=url;a.rel='noopener noreferrer';links.append(a)}box.append(links)}
+  if(m.role==='assistant'){
+   const tools=element('div','','message-tools');
+   if(sourceName(m))tools.append(element('span',sourceName(m)));
+   tools.append(btn('Copy',async()=>{try{await navigator.clipboard.writeText(m.content);status('Copied.')}catch{status('Clipboard unavailable. Export the chat instead.')}}));
+   if(i===c.messages.length-1&&c.messages[i-1]?.role==='user'&&!activeRun)tools.append(btn('Retry',()=>retry()));
+   box.append(tools)
+  }
+  root.append(box)
+ });
+ if(activeRun?.chatId===current){const pending=element('article','','message assistant');pending.append(element('p','Thinking…','content'));root.append(pending)}
+ if(scroll)requestAnimationFrame(bottom)
+}
+function renderHistory(){
+ const list=$('conversations');list.replaceChildren();
+ for(const c of [...chats].sort((a,b)=>b.updated-a.updated)){
+  const row=element('div','','chat-row'+(c.id===current?' current':'')+(openMenu===c.id?' open':''));
+  const title=btn(c.title,()=>switchChat(c.id));title.title=c.title;if(c.id===current)title.setAttribute('aria-current','true');
+  const more=btn('⋯',()=>{openMenu=openMenu===c.id?null:c.id;renderHistory()},'more');more.setAttribute('aria-label','Actions for '+c.title);more.setAttribute('aria-expanded',String(openMenu===c.id));row.append(title,more);
+  if(openMenu===c.id){
+   const actions=element('div','','chat-actions');actions.append(btn('Rename',()=>rename(c,actions)),btn('Export',()=>exportChat(c)),btn('Delete',()=>confirmDelete(c,actions)));row.append(actions)
+  }
+  list.append(row)
+ }
+}
+function rename(c,actions){
+ actions.replaceChildren();const field=element('input');field.value=c.title;field.maxLength=70;field.setAttribute('aria-label','Chat name');
+ const finish=()=>{if(!field.value.trim())return;c.title=field.value.trim();openMenu=null;persist();renderHistory();renderThread(false)};
+ actions.append(field,btn('Save',finish),btn('Cancel',()=>{openMenu=null;renderHistory()}));field.onkeydown=e=>{if(e.key==='Enter')finish();else if(e.key==='Escape'){openMenu=null;renderHistory()}};field.focus();field.select()
+}
+function confirmDelete(c,actions){
+ actions.replaceChildren(element('p','Delete this chat from this browser?'),btn('Delete chat',()=>{
+  if(current===c.id)cancelRun(false);chats=chats.filter(x=>x!==c);if(!chats.length)chats=[fresh()];if(current===c.id){current=chats[0].id;syncMode();$('question').value=''}
+  openMenu=null;persist();renderHistory();renderThread();status('Chat deleted.')
+ }),btn('Cancel',()=>{openMenu=null;renderHistory()}))
+}
+function exportChat(c){
+ const plain='# '+c.title+'\n\n'+c.messages.map(m=>'## '+(m.role==='user'?'You':'FJ')+'\n'+m.content+(m.links?.length?'\n\n'+m.links.map(x=>x.title+': '+x.url).join('\n'):'')).join('\n\n');
+ const blob=new Blob([plain],{type:'text/markdown;charset=utf-8'}),url=URL.createObjectURL(blob),a=element('a');a.href=url;a.download='fj-chat-'+c.title.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,40)+'.md';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);status('Chat exported.')
+}
+function sidebar(show){$('sidebar').classList.toggle('open',show);$('show-history').setAttribute('aria-expanded',String(show));if(show)$('close-history').focus()}
+function switchChat(id){if(id===current){sidebar(false);return}cancelRun(false);current=id;openMenu=null;$('question').value='';syncMode();persist();renderHistory();renderThread();sidebar(false);status('Conversation ready.')}
+function newChat(){
+ cancelRun(false);const c=fresh();chats=[c,...chats].slice(0,24);current=c.id;openMenu=null;$('question').value='';syncMode();persist();renderHistory();renderThread();sidebar(false);$('question').focus();status('New chat ready.')
+}
+function selectedMode(){return document.querySelector('[name="mode"]:checked').value}
+function updateControls(){
+ const mode=selectedMode();
+ $('research-control').hidden=!(mode==='chat'&&researchReady&&user?.emailVerified);
+ if($('research-control').hidden)$('research').checked=false;
+ $('question').placeholder=mode==='site'?'Find an FJ tool…':mode==='chat'?'Message FJ…':'Ask a general question…';
+ $('welcome-text').textContent=mode==='site'?'Find the right tool, or switch to Chat and ask anything.':mode==='chat'?'Ask follow-up questions in one conversation.':'Ask a standalone question with free cloud AI.';
+ $('question').maxLength=mode==='chat'?2000:480
+}
+function syncMode(){
+ const c=active();document.querySelector('[name="mode"][value="'+c.mode+'"]').checked=true;updateControls()
+}
+function setMode(mode){document.querySelector('[name="mode"][value="'+mode+'"]').checked=true;active().mode=mode;persist();updateControls()}
+function setBusy(on){$('ask').querySelector('[type=submit]').disabled=on;$('stop').hidden=!on}
+function cancelRun(announce=true){
+ const run=activeRun;if(!run)return;activeRun=null;run.abort.abort();setBusy(false);if(announce){status('Response stopped.');renderThread()}
+}
+function add(c,m){
+ c.messages.push(normalizeMessage(m));c.messages=c.messages.slice(-60);c.updated=Date.now();persist();renderHistory();if(c.id===current)renderThread()
+}
+function retry(){
+ if(activeRun)return;
+ const c=active(),last=c.messages.at(-1),q=c.messages.at(-2);
+ if(last?.role!=='assistant'||q?.role!=='user')return;
+ c.messages.pop();setMode(q.mode);if(q.mode==='chat'&&researchReady&&user?.emailVerified)$('research').checked=q.research;persist();execute(c,q,true)
+}
+function send(question){
+ if(activeRun||!question.trim())return;
+ const c=active(),mode=selectedMode(),q={role:'user',content:question.trim(),mode,research:mode==='chat'&&!$('research-control').hidden&&$('research').checked};
+ if(!c.messages.length&&c.title==='New chat')c.title=q.content.replace(/\s+/g,' ').slice(0,54);
+ const last=c.messages.at(-1),previous=c.messages.at(-2);
+ if(last?.error&&previous?.role==='user'&&previous.content===q.content&&previous.mode===mode)c.messages.splice(-2);
+ $('question').value='';$('question').style.height='';c.mode=mode;add(c,q);execute(c,q)
+}
+async function execute(c,q,retried=false){
+ const mode=q.mode,question=q.content;
+ if(mode==='site'){
+  const matching=local(question),localResult=localMessage(matching);add(c,localResult);status('Local FJ catalog');
+  if(!control.enabled()||questionIssue(question,'site'))return;
+  const run={chatId:c.id,abort:new AbortController()};activeRun=run;setBusy(true);status('Checking an AI-assisted match…');
+  const chosen=await aiRoute({question,consent:true,user,expectedOrigin:COMMERCIAL_ORIGIN,items,signal:run.abort.signal});
+  if(activeRun!==run)return;activeRun=null;setBusy(false);
+  if(chosen){c.messages[c.messages.length-1]=normalizeMessage(localMessage([chosen,...matching.filter(x=>x!==chosen).slice(0,2)],'workers-ai'));persist();renderThread();status('AI-assisted catalog match.')}
+  else{renderThread(false);status('Cloud match unavailable; local result shown.')}
+  return
+ }
+ const issue=questionIssue(question,mode);
+ if(issue||!control.enabled()){
+  $('question').value=question;
+  const msg=issue||'Cloud AI needs verified sign-in and consent. Site help works without either.';
+  add(c,{role:'assistant',mode,content:msg,error:true});status(msg);return
+ }
+ // Context is restricted to successful earlier cloud exchanges, never local searches or errors.
+ const history=[];if(mode==='chat'){
+  const prior=c.messages.slice(0,-1);
+  for(let i=0;i<prior.length-1;i++){
+   const a=prior[i],b=prior[i+1];
+   if(a.role==='user'&&['chat','general'].includes(a.mode)&&b.role==='assistant'&&!b.error&&['openrouter','workers-ai'].includes(b.source)){
+    history.push({role:'user',content:a.content},{role:'assistant',content:b.content});i++
+   }
+  }
+ }
+ const run={chatId:c.id,abort:new AbortController()};activeRun=run;setBusy(true);renderThread();status(q.research?'Researching Wikipedia…':'Checking free AI…');
+ const response=await askRemoteDetailed({question,mode,history,consent:true,research:q.research,user,expectedOrigin:COMMERCIAL_ORIGIN,signal:run.abort.signal});
+ if(activeRun!==run)return;activeRun=null;setBusy(false);
+ if(response.ok){const r=response.result,links=Array.isArray(r.sources)?r.sources.map(s=>({title:s.title,url:safeURL(s.url)})).filter(s=>s.url&&typeof s.title==='string'):[];add(c,{role:'assistant',mode,content:r.answer,source:r.source,links});status('Response ready · '+sourceName(r))}
+ else{add(c,{role:'assistant',mode,content:response.error,error:true});status(response.error)}
+}
+$('ask').addEventListener('submit',e=>{e.preventDefault();send($('question').value)});
+$('question').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('ask').requestSubmit()}});
+$('question').addEventListener('input',()=>{const t=$('question');t.style.height='auto';t.style.height=Math.min(150,t.scrollHeight)+'px'});
+document.querySelectorAll('[name="mode"]').forEach(r=>r.onchange=()=>{active().mode=selectedMode();persist();updateControls()});
+document.querySelectorAll('[data-question]').forEach(b=>b.onclick=()=>{setMode(b.dataset.exampleMode||'site');$('question').value=b.dataset.question;if(b.dataset.exampleMode)$('question').focus();else send(b.dataset.question)});
+$('new-chat').onclick=$('new-mobile').onclick=newChat;$('export').onclick=()=>exportChat(active());
+$('show-history').onclick=()=>sidebar(true);$('close-history').onclick=()=>sidebar(false);$('stop').onclick=()=>cancelRun(true);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')sidebar(false)});
+syncMode();renderHistory();renderThread(false);
 if(location.origin===COMMERCIAL_ORIGIN){
  try{
- const status=await fetch('/bot/status',{cache:'no-store',signal:AbortSignal.timeout(3500)}).then(r=>r.ok?r.json():null);
- if(status?.ready){
+ const info=await fetch('/bot/status',{cache:'no-store',signal:AbortSignal.timeout(3500)}).then(r=>r.ok?r.json():null);
+ cloudReady=!!info?.ready;researchReady=cloudReady&&(info?.research===true||info?.features?.research===true);
+ if(cloudReady){
   const [a,b,c]=await Promise.all([import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js'),import('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js'),import('/firebase-config.js')]);
   const app=a.getApps().length?a.getApp():a.initializeApp(c.firebaseConfig);
-  b.onAuthStateChanged(b.getAuth(app),u=>{user=u;control.reset();control.element.hidden=!u?.emailVerified;$('status').textContent=u?.emailVerified?'Optional cloud AI is ready. Tick the checkbox to use it.':'Sign in and verify your email in FJ Studio to use optional AI; local search remains available.'});
- }else $('status').textContent='Cloud AI unavailable; local catalog search is available.';
- }catch{$('status').textContent='Cloud AI unavailable; local catalog search is available.'}
+  b.onAuthStateChanged(b.getAuth(app),u=>{if(user?.uid!==u?.uid)cancelRun(false);user=u;control.reset();control.element.hidden=!u?.emailVerified;updateControls();status(u?.emailVerified?'Cloud AI ready. Consent to send questions.':'Sign in and verify your email in FJ Studio for optional AI.');renderThread(false)});
+ }else status('Cloud AI unavailable; local site help is available.')
+ }catch{status('Cloud AI unavailable; local site help is available.')}
 }
