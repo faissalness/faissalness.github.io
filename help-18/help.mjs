@@ -36,7 +36,7 @@ function sourceLabel(){ $('source-label').textContent=source==='workers-ai'?'FJ 
 function setBusy(on){waiting=on;$('busy').hidden=!on;$('run').disabled=on;}
 async function viaCloud(question,topic=mode,options={}){
  if(!cloudEnabled())return null;const token=++request;setBusy(true);const res=await askHelp({user,consent:true,topic,question,options});if(token!==request)return {cancelled:true};setBusy(false);
- if(res.error){source='local';sourceLabel();status(aiError[res.error]+' Showing local help instead.');return null;}source=res.source;sourceLabel();status('AI answer ready. Review before using it.');return res;
+ if(res.error){source='local';sourceLabel();status(aiError[res.error]+' Showing local help instead.');return null;}source=res.source;sourceLabel();status(res.partial?'AI returned a partial checklist. Add any remaining steps.':'AI answer ready. Review before using it.');return res;
 }
 function outputText(text){results=String(text??'');$('result').textContent=results;$('copy').disabled=!results;$('completion').hidden=true;$('checklist').hidden=true;$('focus').hidden=true;$('send-todo').hidden=!(mode==='chef'&&results);}
 function exportText(rows=items(),depth=0){const byId=new Map(rows.map(x=>[x.id,x]));return rows.map(x=>`${'  '.repeat(Math.min(5,level(x,byId)))}- [${x.done?'x':' '}] ${x.text}${x.estimate?' ('+x.estimate+' min)':''}`).join('\n');}

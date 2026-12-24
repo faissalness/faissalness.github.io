@@ -10,7 +10,7 @@ const btn=(text,action,cls='')=>{const b=element('button',text,cls);b.type='butt
 const modes=['site','chat','general'];
 const control=createRemoteAIControl({expectedOrigin:COMMERCIAL_ORIGIN});
 control.element.hidden=true;$('ai-control').append(control.element);
-let user=null,cloudReady=false,researchReady=false,deepReady=false,deepModel=null,deepUnits=2,activeRun=null,openMenu=null;
+let user=null,cloudReady=false,researchReady=false,deepReady=false,deepModel=null,deepUnits=2,userDailyUnits=8,activeRun=null,openMenu=null;
 const uuid=()=>crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
 const fresh=()=>({id:uuid(),title:'New chat',mode:'site',updated:Date.now(),messages:[]});
 function safeURL(value){
@@ -135,7 +135,7 @@ function updateControls(){
  if($('research-control').hidden)$('research').checked=false;
  $('deep-control').hidden=!(mode==='chat'&&deepReady&&user?.emailVerified);
  if($('deep-control').hidden)$('deep').checked=false;
- $('deep-label').textContent='Deep reasoning'+(modelName(deepModel)?' · '+modelName(deepModel):'')+' · '+deepUnits+' free quota units (of 5/day). 1,200-byte question and shorter context.';
+ $('deep-label').textContent='Deep reasoning'+(modelName(deepModel)?' · '+modelName(deepModel):'')+' · '+deepUnits+' free quota units (of '+userDailyUnits+'/day). 1,200-byte question and shorter context.';
  $('question').placeholder=mode==='site'?'Find an FJ tool…':mode==='chat'?'Message FJ…':'Ask a general question…';
  $('welcome-text').textContent=mode==='site'?'Find the right tool, or switch to Chat and ask anything.':mode==='chat'?'Ask follow-up questions in one conversation.':'Ask a standalone question with free cloud AI.';
  $('question').maxLength=mode==='chat'?($('deep').checked?1200:2000):480
@@ -213,7 +213,7 @@ syncMode();renderHistory();renderThread(false);
 if(location.origin===COMMERCIAL_ORIGIN){
  try{
  const info=await fetch('/bot/status',{cache:'no-store',signal:AbortSignal.timeout(3500)}).then(r=>r.ok?r.json():null);
- cloudReady=!!info?.ready;researchReady=cloudReady&&(info?.research===true||info?.features?.research===true);deepReady=cloudReady&&info?.deep===true;deepModel=info?.deepModel;deepUnits=Number.isInteger(info?.deepQuotaUnits)?info.deepQuotaUnits:2;
+ cloudReady=!!info?.ready;researchReady=cloudReady&&(info?.research===true||info?.features?.research===true);deepReady=cloudReady&&info?.deep===true;deepModel=info?.deepModel;deepUnits=Number.isInteger(info?.deepQuotaUnits)?info.deepQuotaUnits:2;userDailyUnits=Number.isInteger(info?.userDailyLimit)?info.userDailyLimit:8;
  if(cloudReady){
   const [a,b,c]=await Promise.all([import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js'),import('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js'),import('/firebase-config.js')]);
   const app=a.getApps().length?a.getApp():a.initializeApp(c.firebaseConfig);
