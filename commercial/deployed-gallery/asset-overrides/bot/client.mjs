@@ -25,6 +25,7 @@ function deadline(ms,signal){
  return signal?AbortSignal.any([timed,signal]):timed;
 }
 const fail=(error)=>({ok:false,error});
+export const STANDARD_AI_TIMEOUT_MS=25000,NEMOTRON_AI_TIMEOUT_MS=90000;
 export async function askRemoteDetailed({question,topic='',mode='site',consent=false,user,expectedOrigin,history=[],research=false,deep=false,nemotronConsent=false,signal,fetcher=fetch,origin=globalThis.location?.origin}){
  if(!consent||!isCommercialOrigin(origin,expectedOrigin)||!user?.emailVerified||typeof user.getIdToken!=='function')return fail('Cloud AI needs verified sign-in and consent.');
  const issue=questionIssue(question,mode,deep);if(issue)return fail(issue);
@@ -36,8 +37,9 @@ export async function askRemoteDetailed({question,topic='',mode='site',consent=f
   if(deep&&status.deep!==true)return fail('Deep is currently unavailable. Turn it off to use standard Chat.');
   if(research&&status.research!==true&&status.features?.research!==true)return fail('Wikipedia research is unavailable. Switch it off and try again.');
   const token=await user.getIdToken();
-  const body=JSON.stringify(makePayload({question,topic,mode,history,research,deep,nemotronConsent:deep&&nemotronConsent===true&&status.deepOpenRouterConfigured===true}));
-  const response=await fetcher(origin+'/bot/ask',{method:'POST',headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'},cache:'no-store',credentials:'omit',signal:deadline(25000,signal),body});
+  const useNemotron=deep&&nemotronConsent===true&&status.deepOpenRouterConfigured===true;
+  const body=JSON.stringify(makePayload({question,topic,mode,history,research,deep,nemotronConsent:useNemotron}));
+  const response=await fetcher(origin+'/bot/ask',{method:'POST',headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'},cache:'no-store',credentials:'omit',signal:deadline(useNemotron?NEMOTRON_AI_TIMEOUT_MS:STANDARD_AI_TIMEOUT_MS,signal),body});
   if(response.status===429)return fail('Free AI limit reached. Wait briefly or return tomorrow; Site help remains available.');
   if(response.status===401||response.status===403)return fail('Sign in with a verified FJ account and try again.');
   if(response.status===400)return fail('The request could not be accepted. Shorten it and remove private information.');

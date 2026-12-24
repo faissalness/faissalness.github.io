@@ -196,7 +196,7 @@ async function execute(c,q,retried=false){
    }
   }
  }
- const run={chatId:c.id,abort:new AbortController()};activeRun=run;setBusy(true);renderThread();status(q.deep?'Deep reasoning…':q.research?'Researching Wikipedia…':'Checking free AI…');
+ const run={chatId:c.id,abort:new AbortController()};activeRun=run;setBusy(true);renderThread();status(q.deep?(q.nemotronConsent?'Deep reasoning · may take longer…':'Deep reasoning…'):q.research?'Researching Wikipedia…':'Checking free AI…');
  const response=await askRemoteDetailed({question,mode,history,consent:true,research:q.research,deep:q.deep,nemotronConsent:q.nemotronConsent===true,user,expectedOrigin:COMMERCIAL_ORIGIN,signal:run.abort.signal});
  if(activeRun!==run)return;activeRun=null;setBusy(false);
  if(response.ok){const r=response.result,links=Array.isArray(r.sources)?r.sources.map(s=>({title:s.title,url:safeURL(s.url)})).filter(s=>s.url&&typeof s.title==='string'):[];add(c,{role:'assistant',mode,content:r.answer,source:r.source,model:r.model,deep:r.deep===true,links});status('Response ready · '+sourceName(r))}
