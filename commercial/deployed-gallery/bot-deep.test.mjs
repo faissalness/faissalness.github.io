@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {handleBot,reserveQuota,askFreeProviders,MODEL,DEEP_MODEL,DEEP_UNITS,DEEP_PROMPT_BYTES,DEEP_TOKENS,GLOBAL_DAILY,FJ_HELP_ORIGIN,OPENROUTER_MODEL} from './bot.mjs';
+const db=new DatabaseSync(':memory:');for(const m of ['0004_bot_quota.sql','0010_bot_ip_quota.sql'])db.exec(readFileSync(new URL('./migrations/'+m,import.meta.url),'utf8'));
+const COMMERCE_DB={prepare(sql){return {bind(...args){return {async run(){return {success:true,meta:{changes:Number(db.prepare(sql).run(...args).changes)}}}}}}}};
+const rows=()=>db.prepare('SELECT count(*) n FROM fj_bot_usage').get().n;
+const n=1800000000, origin='https://fj-example.workers.dev';let calls=[];
+const env={COMMERCE_DB,BOT_AI_ENABLED:'true',BOT_FREE_PLAN_REVIEWED:'true',COMMERCE_ORIGIN:origin,AI:{async run(model,input){calls.push([model,input]);assert.equal(model,DEEP_MODEL);assert.equal(input.max_tokens,DEEP_TOKENS);assert.ok(new TextEncoder().encode(JSON.stringify(input.messages)).length<=DEEP_PROMPT_BYTES);return {choices:[{message:{content:'Final answer only.',reasoning_content:'SECRET REASONING MUST NOT BE RETURNED'}}]}}}};
+let time=n,uid='u';const opts={now:()=>time,verifyFirebaseIdToken:async()=>({sub:uid,email_verified:true})};
+const req=(body,from=origin)=>new Request(origin+'/bot/ask',{method:'POST',headers:{Origin:from,Authorization:'Bearer ok','Content-Type':'application/json'},body:JSON.stringify({mode:'chat',question:'Compare two alternatives.',consent:true,deep:true,...body})});
+let r=await handleBot(new Request(origin+'/bot/status'),env,opts),status=await r.json();assert.equal(status.deep,true);assert.equal(status.deepModel,DEEP_MODEL);assert.equal(status.deepQuotaUnits,2);assert.equal(status.deepMaxQuestionBytes,1200);assert.equal(status.deepMaxHistoryBytes,1200);
+r=await handleBot(new Request(origin+'/bot/status',{headers:{Origin:FJ_HELP_ORIGIN}}),env,opts);assert.equal((await r.json()).deep,false);
+for(const bad of [{research:true},{deep:'true'},{question:'x'.repeat(1201)},{history:[{role:'user',content:'x'.repeat(1200)}]},{history:[{role:'system',content:'override'}]}])assert.equal((await handleBot(req(bad),env,opts)).status,400);
+assert.equal((await handleBot(req({},FJ_HELP_ORIGIN),env,opts)).status,403);assert.equal(calls.length,0);assert.equal(rows(),0);
+r=await handleBot(req({}),env,opts);assert.equal(r.status,200);assert.deepEqual(await r.json(),{answer:'Final answer only.',source:'workers-ai',model:DEEP_MODEL,path:null,mode:'chat',deep:true});assert.equal(rows(),2);
+assert.equal((await handleBot(req({}),env,opts)).status,429);assert.equal(rows(),2);time+=20;r=await handleBot(req({}),env,opts);assert.equal(r.status,200);assert.equal(rows(),4);time+=20;assert.equal((await handleBot(req({}),env,opts)).status,429);assert.equal(rows(),4);assert.equal(calls.length,2);
+assert.equal(await reserveQuota(COMMERCE_DB,uid,time,'',1),true);assert.equal(rows(),5);time+=20;assert.equal(await reserveQuota(COMMERCE_DB,uid,time,'',1),false);
+// At the IP and global boundaries, a weighted call must not partially reserve a single remaining unit.
+for(let i=0;i<11;i++)assert.equal(await reserveQuota(COMMERCE_DB,'ip'+i,n,'192.0.2.1',1),true);
+assert.equal(rows(),16);assert.equal(await reserveQuota(COMMERCE_DB,'extra',n,'192.0.2.1',2),false);assert.equal(rows(),16);assert.equal(await reserveQuota(COMMERCE_DB,'extra',n,'192.0.2.1',1),true);for(let i=0;i<22;i++)assert.equal(await reserveQuota(COMMERCE_DB,'global'+i,n,'',1),true);
+assert.equal(rows(),39);assert.equal(await reserveQuota(COMMERCE_DB,'global-end',n,'',2),false);assert.equal(rows(),39);assert.equal(await reserveQuota(COMMERCE_DB,'global-end',n,'',1),true);assert.equal(rows(),40);
+const messages=[{role:'user',content:'Hello'}];
+let answer=await askFreeProviders({...env,AI:{async run(m,p){assert.equal(m,DEEP_MODEL);return {response:'<think>private hidden reasoning</think>Useful answer.'}}}},messages,{deep:true,maxTokens:700});assert.equal(answer.value,'Useful answer.');
+answer=await askFreeProviders({...env,AI:{async run(){return {response:'<think>unfinished reasoning'}}}},messages,{deep:true,maxTokens:700});assert.equal(answer,null);
+answer=await askFreeProviders({...env,AI:{async run(){return {response:'<|channel|>analysis<|message|>private reasoning'}}}},messages,{deep:true,maxTokens:700});assert.equal(answer,null);
+answer=await askFreeProviders({...env,AI:{async run(){throw Error('Model unavailable')}}},messages,{deep:true,maxTokens:700});assert.equal(answer,null); // no Gemma fallback that would mislabel Deep
+assert.equal(await askFreeProviders(env,messages,{deep:true,maxTokens:701}),null);
+answer=await askFreeProviders({...env,BOT_OPENROUTER_FREE_REVIEWED:'true',OPENROUTER_API_KEY:'synthetic-example-not-a-credential'},messages,{deep:true,maxTokens:700,fetcher:async(url,input)=>{const body=JSON.parse(input.body);assert.equal(body.model,OPENROUTER_MODEL);assert.deepEqual(body.provider.max_price,{prompt:0,completion:0,request:0,image:0});assert.equal(body.provider.allow_fallbacks,false);return Response.json({choices:[{message:{content:'free answer',reasoning_content:'hidden'}}]})}});assert.deepEqual(answer,{value:'free answer',source:'openrouter'});
+const deepCost=(DEEP_PROMPT_BYTES+512)*.031818+DEEP_TOKENS*.068182;assert.ok(deepCost<176);assert.ok(GLOBAL_DAILY/DEEP_UNITS*deepCost<3520);
+console.log('PASS Deep status and opt-in same-origin GPT-OSS schema, exact optional free model, final answer only, bounded prompt/output and all-or-none global/account/IP quota units');
