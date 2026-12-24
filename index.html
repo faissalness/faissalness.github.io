@@ -4,11 +4,11 @@
   <meta name="fj-release" content="1797775296589">
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#070b13">
+  <meta name="theme-color" content="#080808">
 
   <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta name="description" content="Free browser tools for building a website, converting images and PDFs, and planning an Equb circle.">
-  <title>FJ · Services, Studio and Community</title>
+  <meta name="description" content="Free tools, creative studio, browser games, entertainment, learning and community in one place.">
+  <title>FJ · Work, create, play and connect</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css?v=1797775296589">
   <link rel="stylesheet" href="jim-yass-06-entry.css?v=20261213-1">
@@ -34,8 +34,25 @@
 
   <main>
     <section class="fj-hub" aria-labelledby="hub-title">
-      <div class="fj-hero fj-home-hero">
-        <div class="fj-art" aria-hidden="true">
+      <div class="fj-home-intro">
+        <h1 id="hub-title">Make. Play. Connect.</h1>
+        <p>Free everyday tools, websites, games, media and community. All in FJ.</p>
+        <form id="fj-start" role="search">
+          <span data-fj-icon="search"></span>
+          <input maxlength="240" aria-label="Find a tool, game or page" name="task" placeholder="Find a tool, game or page" autocomplete="off">
+          <button type="submit">Find</button>
+        </form>
+      </div>
+      <nav class="fj-shortcuts" aria-label="Popular destinations">
+        <a href="/services/">Tools</a><a href="https://fj-studio-commerce.jimyass.workers.dev/studio/">Build a site</a><a href="https://fj-studio-commerce.jimyass.workers.dev/shop/">Shop</a><a href="/games/">Play</a><a href="https://fj-studio-commerce.jimyass.workers.dev/bot/">Ask FJ</a>
+      </nav>
+      <div class="fj-atlas">
+        <svg class="fj-map-lines" viewBox="0 0 1000 500" preserveAspectRatio="none" focusable="false" aria-hidden="true">
+          <line x1="500" y1="250" x2="165" y2="100"/><line x1="500" y1="250" x2="790" y2="100"/>
+          <line x1="500" y1="250" x2="790" y2="355"/><line x1="500" y1="250" x2="165" y2="355"/>
+          <line x1="500" y1="250" x2="500" y2="460"/>
+        </svg>
+        <div class="fj-hero fj-home-hero"><div class="fj-art" aria-hidden="true">
           <svg viewBox="0 0 500 460" focusable="false">
             <defs><linearGradient id="glow" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#a2ffdc"/><stop offset=".46" stop-color="#52cfed"/><stop offset=".77" stop-color="#8a7eff"/><stop offset="1" stop-color="#f2beff"/></linearGradient>
             <radialGradient id="core" cx="30%" cy="19%"><stop stop-color="#31555f"/><stop offset=".68" stop-color="#10192b"/><stop offset="1" stop-color="#070d18"/></radialGradient></defs>
@@ -45,47 +62,78 @@
             <path fill="url(#glow)" d="M194 187H262L253 204H213V222H247L238 239H213V272H194ZM287 187H307V243Q307 273 276 273H243L252 255H274Q287 255 287 242Z"/>
             <g fill="#9effd8"><circle cx="64" cy="230" r="4"/><circle cx="250" cy="44" r="4"/><circle cx="383" cy="360" r="4"/></g>
           </svg>
-        </div>
-
-        <div class="fj-lead">
-          <h1 id="hub-title">Explore FJ</h1>
-          <p>Make, learn, play.</p>
-          <form id="fj-start" role="search">
-            <span data-fj-icon="bot"></span>
-            <input maxlength="240" aria-label="Ask FJ Bot" name="task" placeholder="Ask FJ Bot" autocomplete="off">
-            <button type="submit">Ask</button>
-          </form>
-        </div>
+        </div></div>
+        <div class="fj-map-hint" aria-hidden="true">Choose a region to explore</div>
+        <nav class="fj-home-folds" aria-label="Explore products">
+          <details data-region="create"><summary><i aria-hidden="true"></i><strong>Work &amp; create</strong><small>Tools, Studio, Shop</small></summary><div class="fj-region-content" role="dialog" aria-modal="true" aria-labelledby="fj-region-create">
+            <div class="fj-region-head"><span>01 / CREATE</span><button type="button" class="fj-region-close" aria-label="Close Work and create">×</button></div>
+            <h2 id="fj-region-create">Work &amp; create</h2><p>Useful tools for your ideas and business.</p>
+            <div class="fj-hub-grid">
+              <a href="/services/"><span data-fj-icon="grid"></span><strong>Services</strong><small>Business, finance and everyday tools</small></a>
+              <a href="/studio/"><span data-fj-icon="site"></span><strong>Local Studio</strong><small>Design, export or back up a website draft</small></a>
+              <a href="https://fj-studio-commerce.jimyass.workers.dev/studio/"><span data-fj-icon="site"></span><strong>Publish a website</strong><small>Eligible first page free for 30 days</small></a>
+              <a href="https://fj-studio-commerce.jimyass.workers.dev/custom-sites/"><span data-fj-icon="site"></span><strong>Custom website quote</strong><small>750 SEK/page · domain quoted separately</small></a>
+              <a href="/services/#toolbox-image"><span data-fj-icon="file"></span><strong>File tools</strong><small>Images, PDFs, icons and QR codes</small></a>
+              <a href="/equb-08/"><span data-fj-icon="circle"></span><strong>Equb</strong><small>Save together and track turns</small></a>
+              <a href="/museum/"><span data-fj-icon="art"></span><strong>Museum MEME</strong><small>Memes, art and posters</small></a>
+              <a href="/guide/"><span data-fj-icon="bot"></span><strong>FJ Bot guide</strong><small>Find tools and get help</small></a>
+            </div>
+            <div class="fj-fold-links"><a href="https://fj-studio-commerce.jimyass.workers.dev/shop/" aria-label="Shop"><strong>Shop</strong><small>Explore FJ offers</small></a><a href="/help-18/" aria-label="Help 18"><strong>Help</strong><small>Small steps for big tasks</small></a><a href="https://fj-studio-commerce.jimyass.workers.dev/bot/" aria-label="FJ Bot"><strong>FJ Bot</strong><small>Ask about anything</small></a><a href="/toolbox/" aria-label="Toolbox"><strong>Toolbox</strong><small>Original image and file utilities</small></a></div>
+          </div></details>
+          <details data-region="games"><summary><i aria-hidden="true"></i><strong>Games</strong><small>Arcade, puzzles, discovery</small></summary><div class="fj-region-content" role="dialog" aria-modal="true" aria-labelledby="fj-region-games">
+            <div class="fj-region-head"><span>02 / PLAY</span><button type="button" class="fj-region-close" aria-label="Close Games">×</button></div>
+            <h2 id="fj-region-games">Games</h2><p>Challenge yourself or just have fun.</p><div class="fj-fold-links">
+              <a href="/games/" aria-label="All games"><strong>All games</strong><small>Explore the entire arcade</small></a>
+              <a href="/games/#roll" aria-label="Roll Run"><strong>Roll Run</strong><small>Marble racing and obstacles</small></a>
+              <a href="/games/#doodle" aria-label="Daily Doodle"><strong>Daily Doodle</strong><small>A new canvas every day</small></a>
+              <a href="/games/#depth" aria-label="Ocean Dive"><strong>Ocean Dive</strong><small>Explore the depths</small></a>
+              <a href="/games/#benchmark" aria-label="Cognitive Benchmark"><strong>Cognitive Benchmark</strong><small>Five skill tests</small></a>
+              <a href="/games/#kart" aria-label="Karting"><strong>Karting</strong><small>Race against the clock</small></a>
+              <a href="/games/#stroke" aria-label="One Stroke"><strong>One Stroke</strong><small>A one-button challenge</small></a>
+              <a href="/games/#timing" aria-label="Timing"><strong>Timing</strong><small>Test your precision</small></a>
+              <a href="/games/#discovery" aria-label="Discover games"><strong>Discover games</strong><small>Browse and save favorites</small></a>
+              <a href="/games/#lab" aria-label="Game Lab"><strong>Game Lab</strong><small>Create a memory game</small></a>
+              <a href="/thinkgame-13/" aria-label="ThinkGame 13"><strong>ThinkGame 13</strong><small>Daily brain teasers</small></a>
+              <a href="/coin-toss-07/" aria-label="CoinToss 07"><strong>CoinToss 07</strong><small>A fair virtual flip</small></a>
+            </div></div></details>
+          <details data-region="media"><summary><i aria-hidden="true"></i><strong>Entertainment</strong><small>DJ, piano, TV, memes</small></summary><div class="fj-region-content" role="dialog" aria-modal="true" aria-labelledby="fj-region-media">
+            <div class="fj-region-head"><span>03 / MEDIA</span><button type="button" class="fj-region-close" aria-label="Close Entertainment">×</button></div>
+            <h2 id="fj-region-media">Entertainment</h2><p>Listen, watch and get inspired.</p><div class="fj-fold-links">
+              <a href="/dj-10/" aria-label="DJ 10"><strong>DJ 10</strong><small>Your stations and audio files</small></a>
+              <a href="/playlist/" aria-label="Find playlist 14"><strong>Find playlist 14</strong><small>Discover your next playlist</small></a>
+              <a href="/piano-16/" aria-label="Piano 16"><strong>Piano 16</strong><small>Visual keys and practice</small></a>
+              <a href="/tv-17/" aria-label="TV 17"><strong>TV 17</strong><small>Retro channels</small></a>
+              <a href="/museum/" aria-label="Museum MEME"><strong>Museum MEME</strong><small>Cultural moments, preserved</small></a>
+              <a href="/museum/posters.html" aria-label="Poster maker"><strong>Poster maker</strong><small>Make a caption poster</small></a>
+              <a href="/games/#cinema" aria-label="Visual story"><strong>Visual story</strong><small>An original silent animation</small></a>
+              <a href="/bored/" aria-label="Bored"><strong>Bored</strong><small>Find something to do</small></a>
+            </div></div></details>
+          <details data-region="learn"><summary><i aria-hidden="true"></i><strong>Learn &amp; unwind</strong><small>School, Debate, Walk, Help</small></summary><div class="fj-region-content" role="dialog" aria-modal="true" aria-labelledby="fj-region-learn">
+            <div class="fj-region-head"><span>04 / DISCOVER</span><button type="button" class="fj-region-close" aria-label="Close Learn and unwind">×</button></div>
+            <h2 id="fj-region-learn">Learn &amp; unwind</h2><p>Try new ideas, organize your day or take a break.</p><div class="fj-fold-links">
+              <a href="/school/" aria-label="School 14"><strong>School 14</strong><small>Find courses and study plans</small></a>
+              <a href="/debate-12/" aria-label="Debate 12"><strong>Debate 12</strong><small>Compare ideas and vote</small></a>
+              <a href="/walk-11/" aria-label="Walk 11"><strong>Walk 11</strong><small>A quiet virtual stroll</small></a>
+              <a href="/help-18/" aria-label="Help 18"><strong>Help 18</strong><small>Break down, plan and decide</small></a>
+              <a href="/thinkgame-13/" aria-label="ThinkGame 13"><strong>ThinkGame 13</strong><small>A daily mental challenge</small></a>
+            </div></div></details>
+          <details data-region="community"><summary><i aria-hidden="true"></i><strong>Community</strong><small>Equb, Notes, PIP, members</small></summary><div class="fj-region-content" role="dialog" aria-modal="true" aria-labelledby="fj-region-community">
+            <div class="fj-region-head"><span>05 / FREQUENCIES</span><button type="button" class="fj-region-close" aria-label="Close Community">×</button></div>
+            <h2 id="fj-region-community">Community</h2><p>Connect, share and explore member spaces.</p><div class="fj-fold-links">
+              <a href="/equb-08/" aria-label="Equb 08"><strong>Equb 08</strong><small>Savings-circle coordination</small></a>
+              <a href="/pip/" aria-label="PIP + Notes 04"><strong>PIP + Notes 04</strong><small>Social posts and personal notes</small></a>
+              <a href="/notes/" aria-label="Notes 03"><strong>Notes 03</strong><small>Protected owner vault</small></a>
+              <a href="/jim-yass-06/" aria-label="JimYass 06"><strong>JimYass 06</strong><small>Car marketplace</small></a>
+              <a href="/vip-09/" aria-label="VIP 09"><strong>VIP 09</strong><small>Membership</small></a>
+              <a href="/qr/" aria-label="QR-tech 05"><strong>QR-tech 05</strong><small>QR experiences</small></a>
+              <a href="/meet/" aria-label="Meet me 01"><strong>Meet me 01</strong><small>A personal introduction</small></a>
+              <a href="/gods/" aria-label="To the gods 02"><strong>To the gods 02</strong><small>Inspiration gallery</small></a>
+              <a href="#account-access" aria-label="Member account"><strong>Member account</strong><small>Sign in or request access</small></a>
+            </div></div></details>
+        </nav>
+        <div class="fj-map-shade" aria-hidden="true"></div>
       </div>
       <div id="fj-pins" hidden><h2>Pinned tools</h2><div></div></div>
-      <nav class="fj-home-folds" aria-label="Explore products">
-        <details><summary><span>01</span><strong>Work &amp; create</strong><small>Services, Studio, Shop</small></summary>
-      <div class="fj-hub-grid">
-        <a href="/services/"><span data-fj-icon="grid"></span><strong>Services</strong><small>Business, finance and everyday tools</small></a>
-        <a href="/studio/"><span data-fj-icon="site"></span><strong>Local Studio</strong><small>Design, export or back up an existing draft</small></a>
-        <a href="https://fj-studio-commerce.jimyass.workers.dev/studio/"><span data-fj-icon="site"></span><strong>Publish a website</strong><small>Eligible first page free for 30 days</small></a>
-        <a href="https://fj-studio-commerce.jimyass.workers.dev/custom-sites/"><span data-fj-icon="site"></span><strong>Custom website quote</strong><small>Free quote · 750 SEK/page, domains separate</small></a>
-        <a href="/services/#toolbox-image"><span data-fj-icon="file"></span><strong>File tools</strong><small>Images, PDFs, icons and QR codes</small></a>
-        <a href="/equb-08/"><span data-fj-icon="circle"></span><strong>Equb</strong><small>Save together, track your turns</small></a>
-        <a href="/museum/"><span data-fj-icon="art"></span><strong>Museum MEME</strong><small>Memes, art and posters</small></a>
-        <a href="/guide/"><span data-fj-icon="bot"></span><strong>FJ Bot</strong><small>Find tools and get help</small></a>
-      </div>
-
-          <div class="fj-fold-links"><a href="https://fj-studio-commerce.jimyass.workers.dev/shop/">Shop</a><a href="/help-18/">Help 18</a><a href="/playlist/">Find playlist 14</a></div>
-        </details>
-        <details><summary><span>02</span><strong>Games</strong><small>Arcade, puzzles, discovery</small></summary><div class="fj-fold-links">
-          <a href="/games/">All games</a><a href="/games/#roll">Roll Run</a><a href="/games/#doodle">Daily Doodle</a><a href="/games/#depth">Ocean Dive</a><a href="/games/#benchmark">Cognitive Benchmark</a><a href="/games/#kart">Karting</a><a href="/games/#stroke">One Stroke</a><a href="/games/#timing">Timing</a><a href="/games/#discovery">Discover games</a><a href="/thinkgame-13/">ThinkGame 13</a>
-        </div></details>
-        <details><summary><span>03</span><strong>Entertainment</strong><small>Music, TV, Art</small></summary><div class="fj-fold-links">
-          <a href="/dj-10/">DJ 10</a><a href="/piano-16/">Piano 16</a><a href="/tv-17/">TV 17</a><a href="/museum/">Museum MEME</a><a href="/games/#cinema">Visual story</a><a href="/bored/">Bored</a>
-        </div></details>
-        <details><summary><span>04</span><strong>Learn &amp; unwind</strong><small>School, Debate, Walk</small></summary><div class="fj-fold-links">
-          <a href="/school/">School 14</a><a href="/debate-12/">Debate 12</a><a href="/walk-11/">Walk 11</a><a href="/thinkgame-13/">ThinkGame 13</a><a href="/coin-toss-07/">CoinToss 07</a>
-        </div></details>
-        <details><summary><span>05</span><strong>Frequencies</strong><small>Community &amp; member spaces</small></summary><div class="fj-fold-links">
-          <a href="/equb-08/">Equb 08</a><a href="/jim-yass-06/">JimYass 06</a><a href="/vip-09/">VIP 09</a><a href="/qr/">QR-tech 05</a><a href="/meet/">Meet me 01</a><a href="/gods/">To the gods 02</a><a href="/notes/">Notes 03</a><a href="/pip/">PIP + Notes 04</a><a href="#account-access">Member account</a>
-        </div></details>
-      </nav>
       <details class="fj-home-checklist" id="fj-checklist"><summary>Launch checklist</summary><div class="fj-flow">
         <label>Choose your project<select id="fj-project"><option value="store">Shop or restaurant</option><option value="solo">Local service or freelancer</option><option value="event">Group or event</option></select></label>
         <div id="fj-steps"></div>
