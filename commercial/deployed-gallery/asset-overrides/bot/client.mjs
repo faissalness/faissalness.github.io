@@ -12,7 +12,7 @@ export function questionIssue(question,mode='site'){
  return null;
 }
 export function makePayload({question,topic='',mode='site',history=[],research=false}){
- const base={question,topic,mode,consent:true};
+ const base=mode==='chat'?{question,mode,consent:true}:{question,topic,mode,consent:true};
  if(mode!=='chat')return base;
  base.history=Array.isArray(history)?history.filter(h=>['user','assistant'].includes(h?.role)&&typeof h?.content==='string'&&h.content.trim()&&!PRIVATE.test(h.content)&&bytes(h.content)<=2000).slice(-6).map(h=>({role:h.role,content:h.content})):[];
  if(research)base.research=true;
