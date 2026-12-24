@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {catalog,filterCourses,planMinutes,safeUrl} from '../school/catalog.mjs';
+import {modes,questionSet,scoreChoice,popularity,chronology} from '../thinkgame-13/game-core.mjs';
+import {splitTasks,breakdown,compile,estimate,transform,judge,professor,consult,chef,rankOptions} from '../help-18/core.mjs';
+for(const mode of Object.keys(modes)) test('deterministic seven-question '+mode,()=>{const q=questionSet('2026-12-24',mode);assert.equal(q.length,7);assert.equal(new Set(q.map(x=>x.q)).size,7);assert.deepEqual(q,questionSet('2026-12-24',mode));assert.notDeepEqual(q,questionSet('2026-12-25',mode));for(const x of q){const values=x.choices.map(c=>scoreChoice(x,c,mode));assert.equal(Math.max(...values),100);assert.equal(Math.min(...values),0);assert.equal(scoreChoice(x,null,mode),0)}});
+test('all original question choices have distinct ranks',()=>{for(const q of [...popularity,...chronology])assert.equal(new Set(q.choices.map(x=>x.value)).size,q.choices.length)});
+test('school catalog unique official HTTPS links',()=>{assert.equal(new Set(catalog.map(x=>x.id)).size,catalog.length);assert.ok(catalog.length>=35);assert.ok(catalog.every(x=>safeUrl(x.url)&&x.subject&&x.kind));});
+test('course filters search across fields and combine subject and provider',()=>{assert.ok(filterCourses(catalog,{query:'python harvard'}).length>=3);assert.ok(filterCourses(catalog,{subject:'STEM',provider:'MIT OpenCourseWare'}).length>=2);assert.equal(filterCourses(catalog,{provider:'Fake provider'}).length,0)});
+test('planner distributes exact minutes',()=>{assert.deepEqual(planMinutes(2.25,4),[34,34,34,33]);assert.throws(()=>planMinutes(1,0));assert.throws(()=>planMinutes(41,1))});
+test('unsafe links excluded from manual course collection',()=>{for(const s of ['javascript:alert(1)','http://example.com','https://user:pass@example.com','not a URL'])assert.equal(safeUrl(s),null);assert.equal(safeUrl('https://example.com'),'https://example.com/')});
+test('breakdown gives kitchen-specific steps and granularity',()=>{assert.ok(breakdown('clean my kitchen',3).length>breakdown('clean my kitchen',1).length);assert.match(breakdown('clean my kitchen').join(' '),/dishwasher/);assert.notDeepEqual(breakdown('clean my kitchen'),breakdown('study for exam'))});
+test('compiler extracts multiple tasks',()=>{assert.deepEqual(splitTasks('Wash dishes; send email and buy milk'),['Wash dishes','send email','buy milk']);assert.deepEqual(compile('I need to email my tutor. Wash clothes.'),['Email my tutor','Wash clothes'])});
+test('estimator ranges and buffer',()=>{assert.match(estimate('clean kitchen; send email',1),/Total: 30–80 minutes/);assert.match(estimate('clean kitchen; send email',2),/Total: 60–160 minutes/)});
+test('formalizer actual text transformation',()=>{assert.equal(transform("hey, i wanna know if you can't", 'professional'),'Hello, I want to know if you cannot');assert.match(transform('send the file','friendly'),/Could you please send the file/);assert.match(transform('Buy tea; wash dishes','bullets'),/• Buy tea\n• wash dishes/)});
+test('tone cues do not assert intent',()=>{assert.match(judge('Thanks! Send immediately.'),/Polite or appreciative/);assert.match(judge('Thanks! Send immediately.'),/do not establish/)});
+test('professor factual local explanation and honest unknown fallback',()=>{assert.match(professor('What is compound interest?'),/121/);assert.match(professor('xyz123'),/do not have a verified local explanation/)});
+test('decision tool retains choice and priority',()=>{assert.match(consult('what to study','Math; French','time'),/Math/);assert.match(consult('what to study','Math; French','time'),/French/);assert.match(consult('what to study','Math; French','time'),/time/)});
+test('chef scales a dependable recipe, unknown inventory not fabricated',()=>{assert.match(chef('eggs, bread',3),/6 eggs/);assert.match(chef('pasta, tomatoes',2),/170 g dried pasta/);assert.match(chef('chicken',2),/74°C/);assert.match(chef('bubblegum',2),/could not match/);assert.throws(()=>chef('eggs',20))});
+
+test('decision scoring ranks weighted evidence from user',()=>{assert.equal(rankOptions([{text:'A',benefit:5,ease:4,reversibility:5},{text:'B',benefit:2,ease:3,reversibility:3}])[0].text,'A')});
