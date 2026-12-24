@@ -5,17 +5,18 @@ const bytes=s=>encoder.encode(s).length;
 export function isCommercialOrigin(origin,expected){
  try{const u=new URL(expected);return u.protocol==='https:'&&u.origin===origin&&!u.hostname.endsWith('.github.io')}catch{return false}
 }
-export function questionIssue(question,mode='site'){
+export function questionIssue(question,mode='site',deep=false){
  if(typeof question!=='string'||!question.trim())return 'Enter a question.';
- if(bytes(question)>(mode==='chat'?2000:480))return 'This question is too long for the selected mode. Shorten it or use Chat.';
+ if(bytes(question)>(mode==='chat'?(deep?1200:2000):480))return deep?'Deep accepts a maximum of 1,200 UTF-8 bytes. Shorten your question or turn Deep off.':'This question is too long for the selected mode. Shorten it or use Chat.';
  if(PRIVATE.test(question))return 'Remove personal details or credentials before sending to cloud AI.';
  return null;
 }
-export function makePayload({question,topic='',mode='site',history=[],research=false}){
+export function makePayload({question,topic='',mode='site',history=[],research=false,deep=false}){
  const base=mode==='chat'?{question,mode,consent:true}:{question,topic,mode,consent:true};
  if(mode!=='chat')return base;
  base.history=Array.isArray(history)?history.filter(h=>['user','assistant'].includes(h?.role)&&typeof h?.content==='string'&&h.content.trim()&&!PRIVATE.test(h.content)&&bytes(h.content)<=2000).slice(-6).map(h=>({role:h.role,content:h.content})):[];
- if(research)base.research=true;
+ if(deep){base.deep=true;while(base.history.length&&bytes(JSON.stringify(base.history))>1200)base.history.shift()}
+ else if(research)base.research=true;
  while(base.history.length&&bytes(JSON.stringify(base))>8192)base.history.shift();
  return base;
 }
@@ -24,22 +25,25 @@ function deadline(ms,signal){
  return signal?AbortSignal.any([timed,signal]):timed;
 }
 const fail=(error)=>({ok:false,error});
-export async function askRemoteDetailed({question,topic='',mode='site',consent=false,user,expectedOrigin,history=[],research=false,signal,fetcher=fetch,origin=globalThis.location?.origin}){
+export async function askRemoteDetailed({question,topic='',mode='site',consent=false,user,expectedOrigin,history=[],research=false,deep=false,signal,fetcher=fetch,origin=globalThis.location?.origin}){
  if(!consent||!isCommercialOrigin(origin,expectedOrigin)||!user?.emailVerified||typeof user.getIdToken!=='function')return fail('Cloud AI needs verified sign-in and consent.');
- const issue=questionIssue(question,mode);if(issue)return fail(issue);
+ const issue=questionIssue(question,mode,deep);if(issue)return fail(issue);
  if(!['site','general','chat'].includes(mode))return fail('Choose a supported mode.');
+ if(deep&&(mode!=='chat'||research))return fail('Use Deep in Chat without Wikipedia research.');
  try{
   const status=await fetcher(origin+'/bot/status',{cache:'no-store',signal:deadline(3000,signal)}).then(r=>r.ok?r.json():null);
   if(!status?.ready)return fail('Cloud AI is currently unavailable. Try again later or use Site help.');
+  if(deep&&status.deep!==true)return fail('Deep is currently unavailable. Turn it off to use standard Chat.');
   if(research&&status.research!==true&&status.features?.research!==true)return fail('Wikipedia research is unavailable. Switch it off and try again.');
   const token=await user.getIdToken();
-  const body=JSON.stringify(makePayload({question,topic,mode,history,research}));
+  const body=JSON.stringify(makePayload({question,topic,mode,history,research,deep}));
   const response=await fetcher(origin+'/bot/ask',{method:'POST',headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'},cache:'no-store',credentials:'omit',signal:deadline(25000,signal),body});
   if(response.status===429)return fail('Free AI limit reached. Wait briefly or return tomorrow; Site help remains available.');
   if(response.status===401||response.status===403)return fail('Sign in with a verified FJ account and try again.');
   if(response.status===400)return fail('The request could not be accepted. Shorten it and remove private information.');
   if(!response.ok)return fail('Cloud AI is currently unavailable. Try again later or use Site help.');
   const result=await response.json();
+  if(deep&&result.deep!==true)return fail('Deep response unavailable. Turn Deep off to use standard Chat.');
   if(!['workers-ai','openrouter','local'].includes(result.source)||typeof result.answer!=='string'||result.answer.length>20000||!result.answer.trim())return fail('Cloud AI returned an invalid answer. Try again.');
   return {ok:true,result};
  }catch{return fail(signal?.aborted?'Response stopped.':'Cloud AI is currently unavailable. Try again later or use Site help.')}
