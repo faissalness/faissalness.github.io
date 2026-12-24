@@ -270,3 +270,7 @@ body.fj-unified .page-footer{border-color:#303030}
 @media(max-width:850px){.fj-bar .fj-products{display:none}.fj-bar .fj-row{gap:8px}}
 @media(max-width:490px){.fj-bar .fj-row{width:96%;gap:5px;min-height:54px}.fj-bar .fj-logo{margin-right:0;font-size:25px}.fj-bar .fj-menu,.fj-bar .fj-bot{padding:8px 7px;font-size:13px}.fj-bar .fj-account,.fj-bar .fj-support{padding:7px}.fj-bar .fj-support .fj-tip-text{display:none}.fj-modal-inner{padding:13px}.fj-modal #fj-answers.fj-grouped{display:block}}
 @media(max-width:350px){.fj-bar .fj-menu [data-fj-icon],.fj-bar .fj-bot [data-fj-icon]{display:none}}
+
+/* The global Bot control opens full chat directly. */
+.fj-bar a.fj-bot{display:inline-flex;align-items:center;gap:7px;line-height:1.3;text-decoration:none}
+@media(max-width:520px){.fj-bar a.fj-bot{padding:9px 7px;gap:5px}}
