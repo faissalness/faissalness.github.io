@@ -29,7 +29,7 @@ export async function askHelp({origin=globalThis.location?.origin,fetcher=fetch,
   if(!r.ok)return {error:r.status===429?'quota':[401,403].includes(r.status)?'auth':[400,413].includes(r.status)?'input':'unavailable'};
   const data=await r.json();
   if(!['workers-ai','openrouter'].includes(data.source)||typeof data.answer!=='string'||data.answer.length>18000)return {error:'unavailable'};
-  return {answer:data.answer,source:data.source,partial:data.partial===true,items:Array.isArray(data.items)?data.items.filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim().slice(0,800)).slice(0,40):[]};
+  return {answer:data.answer,source:data.source,...(data.partial===true?{partial:true}:{}),items:Array.isArray(data.items)?data.items.filter(x=>typeof x==='string'&&x.trim()).map(x=>x.trim().slice(0,800)).slice(0,40):[]};
  }catch{return {error:'unavailable'};}
 }
 export const aiError={auth:'Sign in to FJ and verify your email to use AI.',consent:'Enable cloud AI first if you want to send this input.',input:'AI could not accept this input.',length:'The free AI accepts up to 2,000 UTF-8 bytes and shorter options.',private:'Remove credentials or financial identifiers before using cloud AI.',quota:'The free AI quota is reached. Try later.',unavailable:'Cloud AI is unavailable right now.'};
