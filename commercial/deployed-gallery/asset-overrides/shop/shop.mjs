@@ -1,5 +1,5 @@
 export const offers=Object.freeze([
- {id:'studio',title:'Publish your own website',kind:'Digital service',art:'studio',mark:'WEB',price:'First eligible page free · extra $10/year',description:'Build and publish a mobile-ready page. Free pilot lasts 30 days; additional pages renew annually until cancelled.',link:'/studio/',cta:'Build & publish'},
+ {id:'studio',title:'Publish your own website',kind:'Digital service',art:'studio',mark:'WEB',price:'First eligible page free · extra $10/year',description:'Build a mobile-ready page. The first eligible free pilot lasts 30 days, subject to availability. Additional pages, if offered, are $10/year each and renew annually until cancelled.',link:'/studio/',cta:'Build & publish'},
  {id:'custom',title:'A website built for you',kind:'Design service',art:'custom',mark:'FJ',price:'750 SEK/page',description:'Request bespoke design, one revision included. Domain and hosting are quoted separately. No purchase until an offer is agreed.',link:'/custom-sites/',cta:'Request quote'},
  {id:'museum',title:'Display your work in Museum MEME',kind:'Creative space',art:'gallery',mark:'MEME',price:'$5 / 30 days',description:'Reserve a guest slot, submit an image you have rights to use and pay only after approval. One-time rental.',link:'/museum/',cta:'View available slots'}
 ]);
@@ -20,6 +20,7 @@ let view='discover',index=0,liked=load('liked'),basket=load('basket'),history=lo
 function toggle(arr,id){return arr.includes(id)?arr.filter(x=>x!==id):[id,...arr]}
 function render(){
  const list=filtered($('search').value,view,liked,basket,history);if(index>=list.length)index=0;
+ $('business-offer').hidden=view!=='discover'||!!$('search').value.trim();$('discover-heading').textContent=({discover:'Explore FJ',liked:'Liked offers',history:'Recently viewed',basket:'Saved offers'})[view]||'Explore FJ';
  const card=$('card');card.replaceChildren();const strip=$('offer-strip');strip.replaceChildren();$('counter').textContent=list.length?(index+1)+' / '+list.length:'0 / 0';$('prev').disabled=$('next').disabled=list.length<2;
  if(!list.length){const p=node('p','No offers match. Try Discover or clear search.');p.className='empty';card.append(p);return}
  const offer=list[index];history=[offer.id,...history.filter(x=>x!==offer.id)].slice(0,30);put('history',history);
@@ -53,5 +54,19 @@ $('clear-art').onclick=()=>{image?.close();image=null;$('art').value='';draw()};
 $('download').onclick=()=>{$('preview').toBlob(blob=>{if(!blob)return;const u=URL.createObjectURL(blob),a=node('a');a.href=u;a.download='fj-garment-design.png';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)},'image/png')};
 function showDesigns(){const box=$('designs');box.replaceChildren();for(const d of designs.filter(x=>x&&typeof x.text==='string'&&/^#[a-f0-9]{6}$/i.test(x.shirt)&&/^#[a-f0-9]{6}$/i.test(x.ink))){box.append(button(d.text||'Untitled',()=>{$('slogan').value=d.text;$('shirt').value=d.shirt;$('ink').value=d.ink;image?.close();image=null;draw()}),button('Remove '+(d.text||'Untitled'),()=>{designs=designs.filter(x=>x!==d);put('designs',designs);showDesigns()}))}}
 $('save-design').onclick=()=>{designs=[{text:$('slogan').value,shirt:$('shirt').value,ink:$('ink').value},...designs].slice(0,30);put('designs',designs);showDesigns();$('design-status').textContent='Text and colours saved. Download PNG to keep image artwork.'};showDesigns();
-const selected=new URLSearchParams(location.search).get('offer');const n=offers.findIndex(x=>x.id===selected);if(n>=0)index=n;render();
+const examples={
+ cleaning:{name:'Cleaning concept',brand:'CLEAR SPACE',category:'CLEANING SERVICES',headline:'A cleaner space. A clearer day.',blurb:'Home, office and move-out cleaning. Tell us what you need.',button:'Request a quote',services:['Home cleaning','Office cleaning','Move-out cleaning']},
+ trades:{name:'Trades concept',brand:'FORM / BUILD',category:'TRADES & REPAIR',headline:'Done properly. Built to last.',blurb:'Renovation, repairs and practical solutions for your property.',button:'Discuss your project',services:['Repairs','Renovations','Maintenance']},
+ cafe:{name:'Café concept',brand:'GOOD MORNING',category:'COFFEE & FOOD',headline:'Take a moment. Make it yours.',blurb:'Coffee, fresh pastries and a welcoming place to start your day.',button:'Explore the menu',services:['Coffee','Breakfast','Pastries']}
+};
+for(const b of document.querySelectorAll('[data-demo]'))b.onclick=()=>{
+ const id=b.dataset.demo,x=examples[id];if(!x)return;
+ $('demo-preview').dataset.design=id;$('demo-name').textContent='Studio / '+x.name;$('demo-brand').textContent=x.brand;$('demo-category').textContent=x.category;$('demo-headline').textContent=x.headline;$('demo-blurb').textContent=x.blurb;$('demo-button').textContent=x.button;
+ x.services.forEach((v,i)=>$('demo-s'+(i+1)).textContent=v);
+ document.querySelectorAll('[data-demo]').forEach(n=>n.setAttribute('aria-pressed',String(n===b)));
+};
+$('swedish-link').onclick=()=>$('svenska').open=true;
+const params=new URLSearchParams(location.search);const selected=params.get('offer');const n=offers.findIndex(x=>x.id===selected);if(n>=0)index=n;render();
+if(params.get('lang')==='sv'){$('svenska').open=true;requestAnimationFrame(()=>$('svenska').scrollIntoView({block:'nearest'}))}
+else if(n>=0)requestAnimationFrame(()=>$('card').scrollIntoView({block:'nearest'}));
 }
