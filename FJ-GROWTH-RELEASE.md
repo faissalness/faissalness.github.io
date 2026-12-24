@@ -1,0 +1,7 @@
+# FJ commercial discovery update — December 24, 2026
+
+The existing commercial Shop now gives potential customers two clear starting points: request a bespoke one-page website quote at 750 SEK/page (one revision, with domain and hosting separate), or try the eligible 30-day FJ Studio pilot. Existing checkout and annual hosting terms are unchanged. The storefront includes a Swedish offer summary and three original interactive sample designs for a cleaner, a repair/trades business, and a café; these are illustrative concepts, not completed client work or testimonials.
+
+Public commercial pages have concise descriptions and canonical links. The commercial hostname publishes a five-URL sitemap (Shop, bespoke quote, Studio, Museum, and Bot) and a robots file pointing crawlers to it. Order and login views are marked noindex; authenticated APIs remain protected independently of crawler instructions. Search discoverability is not a guarantee of ranking, demand or revenue. No ad spend, account registration, contacts, tracking pixels, fabricated reviews, changes to Stripe or paid resources are part of this release.
+
+The FJ Bot's optional exact OpenRouter Nemotron variant is separately consented, strictly free-only, and limited to public Deep content. It remains hidden/unavailable until a reviewed FJ OpenRouter secret is securely configured. Ordinary Chat and Help use the existing Gemma model, and Deep retains GPT-OSS as fallback. No key is included in this repository.
