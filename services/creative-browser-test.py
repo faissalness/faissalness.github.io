@@ -17,7 +17,7 @@ with sync_playwright() as pw:
  context.route('**/*',lambda route: route.continue_() if route.request.url.startswith(base) else route.abort())
  p=context.new_page()
  p.goto(base+'/services/',wait_until='domcontentloaded')
- p.wait_for_function("document.querySelector('#tool-count').textContent==='164 tools'")
+ p.wait_for_function("document.querySelector('#tool-count').textContent==='165 tools'")
  tools=p.evaluate("""async()=>{let m=await import('/services/creative.mjs');return m.creativeTools.map(t=>({id:t.id,title:t.title,fields:t.fields||[]}))}""")
  for w in [320,390,1280]:
   p.set_viewport_size({'width':w,'height':844})
@@ -30,7 +30,10 @@ with sync_playwright() as pw:
   try:
    p.evaluate("(h)=>location.hash=h",id)
    p.wait_for_function("(title)=>document.querySelector('#title').textContent===title",arg=t['title'])
-   if id=='pixel-studio':
+   if id=='website-pdf':
+    p.locator('.website-local input').set_input_files({'name':'test.html','mimeType':'text/html','buffer':b'<html><title>Synthetic website</title><main><h1>FJ test</h1><p>Reader PDF sample content</p></main></html>'})
+    p.get_by_role('button',name='Convert HTML file').click()
+   elif id=='pixel-studio':
     c=p.locator('.pixel-canvas');c.click(position={'x':40,'y':40})
     p.get_by_role('button',name='PNG',exact=True).click()
    elif id=='tileset-painter':

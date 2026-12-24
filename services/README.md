@@ -102,3 +102,7 @@ allowlist guard.
   (all 54 new workflows and six Toolbox entry points, 60/60 actual browser
   downloads; includes OCR text validation and 320/390/1280 width checks).
   No external resource requests are allowed by the browser test.
+
+## Website-to-PDF addition (matte-black redesign)
+
+165 tools total. The new website-pdf entry converts public HTML fetched by the visitor's browser (only where the website explicitly permits CORS; no credentials, redirects, proxy, paid requests, or private network IPs), or a user-selected HTML file, into an actual readable PDF download. It extracts headings, lists, and textual content, omits executable content and remote assets, and does not reproduce original site styling, scripts, or images. A separate Open original to print link enables the browser's Print → Save as PDF workflow for full page layout, including sites that do not permit direct HTML access. Limits: 2 MB HTML, 100,000 characters, 100 pages. Reader PDFs use selectable text where supported and browser-rendered glyphs for other alphabets. Browser print operation is user-controlled.

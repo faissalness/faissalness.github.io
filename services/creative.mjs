@@ -111,6 +111,106 @@ tool('fantasy-name',game,'Fantasy name forge','Generate original names with seed
 tool('tile-repeat',game,'Seamless tile preview','Repeat one tile across a grid and inspect seams in the output.',[img(),N('Columns',5,1,12),N('Rows',5,1,12),N('Tile edge',64,8,512)],async([f,a,b,k],out)=>fromImage(f,im=>{let c=cv(a*k,b*k),x=ctx(c);x.imageSmoothingEnabled=false;for(let j=0;j<b;j++)for(let i=0;i<a;i++)x.drawImage(im,i*k,j*k,k,k);return imageOut(c,out,'fj-tile-preview')}));
 tool('sprite-outline',pixel,'Sprite outline','Add an outline around opaque pixels in a transparent sprite.',[img(),C('Outline color','#0a0c12'),N('Thickness px',1,1,8)],async([f,col,n],out)=>fromImage(f,b=>{if(b.width*b.height*n*n>4e7)throw Error('Choose a smaller sprite.');let c=cv(b.width+2*n,b.height+2*n),x=ctx(c);x.drawImage(b,n,n);let d=x.getImageData(0,0,c.width,c.height),a=new Uint8ClampedArray(d.data),rgb=numberColor(col);for(let j=0;j<c.height;j++)for(let i=0;i<c.width;i++){let p=(j*c.width+i)*4;if(a[p+3])continue;let found=false;for(let dy=-n;dy<=n&&!found;dy++)for(let dx=-n;dx<=n;dx++){let xx=i+dx,yy=j+dy;if(xx>=0&&xx<c.width&&yy>=0&&yy<c.height&&a[(yy*c.width+xx)*4+3]>128){found=true;break}}if(found)d.data.set([...rgb,255],p)}x.putImageData(d,0,0);return imageOut(c,out,stem(f.name)+'-outlined')}));
 function custom(id,category,title,desc,mount){list.push({id,category,title,desc,mount,creative:true})}
+// Website PDF: an explicitly requested browser-only read, never a proxy or bypass.
+const maxWebsiteBytes=2*1024*1024, maxWebsiteText=100000;
+export function websiteUrl(value,keepHash=false){
+ let raw=String(value).trim();if(!raw)throw Error('Enter a website URL.');
+ if(!/^[a-z][a-z\d+.-]*:/i.test(raw))raw='https://'+raw;
+ let u;try{u=new URL(raw)}catch{throw Error('Enter a valid website URL.')}
+ if(!/^https?:$/.test(u.protocol)||u.username||u.password||u.port)throw Error('Use a public HTTP or HTTPS website without credentials or a custom port.');
+ const host=u.hostname.toLowerCase().replace(/\.$/,'');
+ if(!host.includes('.')||!/[a-z]/i.test(host)||host.includes(':')||/\.(?:localhost|local|internal|test|invalid|lan|home|onion|arpa)$/.test(host))throw Error('Use a public website address, not a local or private network address.');
+ if(!keepHash)u.hash='';return u;
+}
+export function websiteBlocks(html){
+ // Template contents are inert. Never adopt any of this tree into the live DOM.
+ const t=document.createElement('template');t.innerHTML=String(html);
+ const content=t.content, title=content.querySelector('title')?.textContent?.trim().slice(0,200)||'';
+ const root=content.querySelector('main')||content.querySelector('article')||content;
+ const blocks=[];let pending='',total=0;
+ function add(text,kind='body'){
+  text=text.replace(/\s+/gu,' ').trim();if(!text||total>=maxWebsiteText)return;
+  text=text.slice(0,maxWebsiteText-total);total+=text.length;blocks.push({text,kind});
+ }
+ function flush(){add(pending);pending=''}
+ const excluded=new Set(['SCRIPT','STYLE','NOSCRIPT','TEMPLATE','HEAD','TITLE','META','LINK','BASE','IFRAME','OBJECT','EMBED','SVG','VIDEO','AUDIO','FORM','INPUT','BUTTON','SELECT','TEXTAREA','NAV','FOOTER']);
+ const containers=new Set(['DIV','SECTION','HEADER','MAIN','ARTICLE','ASIDE','P','BLOCKQUOTE','PRE','UL','OL','TABLE','THEAD','TBODY','TFOOT','TR','ADDRESS','DL','DT','DD','FIGCAPTION']);
+ function walk(node,depth=0){
+  if(total>=maxWebsiteText||depth>120)return;
+  if(node.nodeType===3){pending+=node.textContent.slice(0,maxWebsiteText-pending.length);if(pending.length>=maxWebsiteText)flush();return}
+  if(node.nodeType!==1&&node.nodeType!==11)return;
+  if(node.nodeType===1){const tag=node.tagName;
+   if(excluded.has(tag)||node.hasAttribute('hidden')||node.getAttribute('aria-hidden')==='true'||/(?:display\s*:\s*none|visibility\s*:\s*hidden)/i.test(node.getAttribute('style')||''))return;
+   if(tag==='BR'){flush();return}
+   if(tag==='IMG'){const alt=node.getAttribute('alt')?.trim();if(alt)pending+=' [Image: '+alt.slice(0,300)+'] ';return}
+   if(/^H[1-6]$/.test(tag)||tag==='LI'){flush();for(const n of node.childNodes)walk(n,depth+1);const text=pending;pending='';add(tag==='LI'?'• '+text:text,tag==='LI'?'list':'heading');return}
+   if(tag==='TD'||tag==='TH'){for(const n of node.childNodes)walk(n,depth+1);pending+=' | ';return}
+   if(containers.has(tag)){flush();for(const n of node.childNodes)walk(n,depth+1);flush();return}
+  }
+  for(const n of node.childNodes)walk(n,depth+1);
+ }
+ walk(root);flush();if(!blocks.length)throw Error('No readable HTML text was found. Open the original page and use your browser’s Save as PDF option.');
+ return {title,blocks,truncated:total>=maxWebsiteText};
+}
+async function readWebsite(u,signal){
+ const response=await fetch(u.href,{method:'GET',mode:'cors',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal});
+ if(!response.ok)throw Error('Website returned HTTP '+response.status+'.');
+ const contentType=response.headers.get('content-type')||'';if(!/^(?:text\/html|application\/xhtml\+xml)\b/i.test(contentType))throw Error('This URL does not return an HTML page.');
+ if(Number(response.headers.get('content-length'))>maxWebsiteBytes)throw Error('Website HTML exceeds 2 MB.');
+ const reader=response.body?.getReader();if(!reader)throw Error('Readable response unavailable.');
+ const decoder=new TextDecoder('utf-8'),parts=[];let size=0;
+ try{while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>maxWebsiteBytes){await reader.cancel();throw Error('Website HTML exceeds 2 MB.')}parts.push(decoder.decode(value,{stream:true}))}parts.push(decoder.decode());return parts.join('')}finally{reader.releaseLock()}
+}
+async function websitePdf({title,blocks,truncated},source){
+ const {PDFDocument,StandardFonts,rgb}=await pdfLib(),d=await PDFDocument.create();
+ const regular=await d.embedFont(StandardFonts.Helvetica),bold=await d.embedFont(StandardFonts.HelveticaBold);
+ const canvas=cv(1060,92),x=ctx(canvas);let page,y;
+ const width=595,height=842,margin=36,lineWidth=width-2*margin;
+ function next(){if(d.getPageCount()>=100)throw Error('Reader PDF would exceed 100 pages. Try the original browser print workflow.');page=d.addPage([width,height]);y=height-margin}
+ next();
+ function fits(s,size,weight){x.font=weight+' '+size*2+'px Arial, sans-serif';return x.measureText(s).width/2<=lineWidth-4}
+ function render(s,size,weight){
+  const lineHeight=size*1.35;if(y-lineHeight<margin)next();
+  const font=weight==='bold'?bold:regular;
+  let encoded=false;try{encoded=font.widthOfTextAtSize(s,size)<=lineWidth}catch{}
+  if(encoded)page.drawText(s,{font,size,x:margin,y:y-size,color:rgb(.07,.07,.07)});
+  else{ // Unicode glyphs outside WinAnsi retain visible browser-rendered text.
+   x.clearRect(0,0,canvas.width,canvas.height);x.font=weight+' '+size*2+'px Arial, sans-serif';x.textBaseline='top';x.fillStyle='#111';x.fillText(s,0,0,lineWidth*2);
+   return (async()=>{const image=await d.embedPng(await (await blob(canvas)).arrayBuffer());page.drawImage(image,{x:margin,y:y-46,width:530,height:46});y-=lineHeight})()
+  }
+  y-=lineHeight;
+ }
+ async function wrap(text,size,weight='normal'){
+  let line='';for(const word of String(text).split(/\s+/u)){if(!word)continue;
+   if(line&&fits(line+' '+word,size,weight)){line+=' '+word;continue}
+   if(line){await render(line,size,weight);line=''}
+   if(fits(word,size,weight)){line=word;continue}
+   for(const c of word){if(line&&!fits(line+c,size,weight)){await render(line,size,weight);line=''}line+=c}
+  }if(line)await render(line,size,weight);y-=size*.35;
+ }
+ await wrap(title||source,20,'bold');await wrap('Reader edition · '+source,9);y-=8;
+ for(const b of blocks){const heading=b.kind==='heading';if(heading)y-=4;await wrap(b.text,heading?15:11,heading?'bold':'normal')}
+ if(truncated)await wrap('Reader text limit reached. Use the original browser print workflow for the remaining page.',10);
+ return new Blob([await d.save()],{type:'application/pdf'});
+}
+function mountWebsitePdf(root,out,status){
+ const form=el('form',{className:'website-pdf-form'}),label=el('label',{textContent:'Public website URL'}),input=el('input',{type:'text',placeholder:'https://example.org',maxLength:2048});input.setAttribute('inputmode','url');input.setAttribute('autocomplete','off');label.append(input);form.append(label);
+ const actions=el('div',{className:'action'}),convert=el('button',{className:'primary',type:'submit',textContent:'Create reader PDF'}),original=el('a',{className:'website-original',textContent:'Open original to print',target:'_blank',rel:'noopener noreferrer'});original.setAttribute('aria-disabled','true');actions.append(convert,original);form.append(actions);
+ const hint=el('p',{className:'website-hint',textContent:'For full page layout, open the original, then choose Print → Save as PDF. Reader PDF extracts readable HTML text only; websites must allow browser access.'});
+ const localLabel=el('label',{className:'website-local',textContent:'Or convert a saved HTML file'}),file=el('input',{type:'file',accept:'.html,.htm,.xhtml,text/html,application/xhtml+xml'});localLabel.append(file);
+ const local=el('button',{type:'button',textContent:'Convert HTML file'});root.append(form,hint,localLabel,local);
+ const link=()=>{try{original.href=websiteUrl(input.value,true).href;original.removeAttribute('aria-disabled')}catch{original.removeAttribute('href');original.setAttribute('aria-disabled','true')}};
+ input.addEventListener('input',link);let running=false;
+ async function process(getHtml,source,name){
+  if(running)return;running=true;convert.disabled=local.disabled=true;status('Reading page…');
+  try{const html=await getHtml();if(!root.isConnected)return;const data=websiteBlocks(html);const pdf=await websitePdf(data,source);if(!root.isConnected)return;out(pdf,name+'-reader.pdf');status(data.truncated?'Reader PDF ready. Text limit reached.':'Reader PDF ready. Images and original page layout are not included.')}
+  catch(e){if(root.isConnected)status(e.message||'Unable to read page.',true)}finally{running=false;convert.disabled=local.disabled=false}
+ }
+ form.onsubmit=e=>{e.preventDefault();let u;try{u=websiteUrl(input.value)}catch(e){status(e.message,true);return}link();process(async()=>{const c=new AbortController(),timer=setTimeout(()=>c.abort(),15000);try{return await readWebsite(u,c.signal)}catch(e){if(e.name==='AbortError')throw Error('Website timed out. Use Open original to print instead.');if(e instanceof TypeError)throw Error('Website blocks direct browser access or redirects. Open original to print, or save its HTML and convert that file.');throw e}finally{clearTimeout(timer)}},u.origin+u.pathname,u.hostname.replace(/[^\w.-]/g,'-').slice(0,100))};
+ local.onclick=()=>{const f=file.files[0];if(!f)return status('Select an HTML file.',true);if(f.size>maxWebsiteBytes)return status('Use an HTML file up to 2 MB.',true);process(()=>f.text(),f.name,stem(f.name))};
+}
+custom('website-pdf',pdf,'Website to PDF','Convert a URL or saved HTML into a readable PDF, or print the original website layout.',mountWebsitePdf);
+
 custom('pixel-studio',pixel,'Pixel art studio','Draw two layers, animate frames, export PNG, GIF or a sprite sheet.',(root,out,status)=>{
  let n=24,frames=[[Array(n*n).fill(''),Array(n*n).fill('')]],active=0,layer=0,col='#b4f17f',erase=false,down=false,undo=[];let toolbar=el('div',{className:'creative-buttons'}),canvas=cv(n,n);canvas.className='pixel-canvas';canvas.setAttribute('aria-label','Pixel drawing canvas');canvas.tabIndex=0;let color=el('input',{type:'color',value:col,title:'Brush color'}),index=el('span'),onion=el('input',{type:'checkbox',checked:true}),onionLabel=el('label',{className:'creative-check',textContent:'Onion skin'});onionLabel.prepend(onion); const bt=(s,fn)=>{let b=el('button',{type:'button',textContent:s});b.onclick=fn;toolbar.append(b);return b};const render=(frame=active,showOnion=true)=>{let x=ctx(canvas);x.clearRect(0,0,n,n);if(showOnion&&onion.checked&&active>0){x.globalAlpha=.22;for(let l of frames[active-1])l.forEach((v,i)=>{if(v){x.fillStyle=v;x.fillRect(i%n,Math.floor(i/n),1,1)}});x.globalAlpha=1}for(let l of frames[frame])l.forEach((v,i)=>{if(v){x.fillStyle=v;x.fillRect(i%n,Math.floor(i/n),1,1)}});index.textContent='Frame '+(active+1)+' / '+frames.length+' · Layer '+(layer+1)};
  let paintPointer=e=>{let r=canvas.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)*n/r.width),y=Math.floor((e.clientY-r.top)*n/r.height);if(x<0||y<0||x>=n||y>=n)return;frames[active][layer][y*n+x]=erase?'':color.value;render()};
