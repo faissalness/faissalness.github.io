@@ -149,7 +149,7 @@ if(typeof document!=="undefined"){
     const [app,auth,cfg]=await Promise.all([import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"),import("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js"),import("../firebase-config.js")]);
     const instance=app.getApps().length?app.getApp():app.initializeApp(cfg.firebaseConfig);
     const a=auth.getAuth(instance);
-    await new Promise((resolve,reject)=>{let initial=true;auth.onAuthStateChanged(a,user=>{publishUser=user;publishState=null;lastRequest=null;$("published-link").hidden=true;$("checkout-link").hidden=true;$("accept-terms").checked=false;$("accept-recurring").checked=false;$("accept-territory").checked=false;if(initial){initial=false;resolve();}else refreshPublish();},reject);});
+    await new Promise((resolve,reject)=>{let initial=true;auth.onAuthStateChanged(a,user=>{publishUser=user;publishState=null;lastRequest=null;$("published-link").hidden=true;$("copy-published").hidden=true;$("checkout-link").hidden=true;$("accept-terms").checked=false;$("accept-recurring").checked=false;$("accept-territory").checked=false;if(initial){initial=false;resolve();}else refreshPublish();},reject);});
    })();
    return authPromise;
  }
@@ -179,12 +179,12 @@ if(typeof document!=="undefined"){
    if(publishUser!==userAtConfirm||publishState!==stateAtConfirm||JSON.stringify(makePayload())!==fingerprint||$("publish").disabled){renderPublish("Your page or account changed. Review before publishing again.");return;}
 
    if(lastRequest?.fingerprint!==fingerprint)lastRequest={fingerprint,key:crypto.randomUUID()};
-   publishBusy=true;$("published-link").hidden=true;$("checkout-link").hidden=true;renderPublish("Publishing...");
+   publishBusy=true;$("published-link").hidden=true;$("copy-published").hidden=true;$("checkout-link").hidden=true;renderPublish("Publishing...");
    try{
     const result=await request("/studio/publish",{method:"POST",headers:{"Content-Type":"application/json","Idempotency-Key":lastRequest.key},body:fingerprint});
     if(result.status==="published"){
      const url=new URL(result.url);if(url.protocol!=="https:"||!publishState.publicationOrigin||url.origin!==publishState.publicationOrigin)throw Error("Published address could not be verified against the hosting service.");
-     $("published-link").href=url.href;$("published-link").hidden=false;
+     $("published-link").href=url.href;$("published-link").hidden=false;$("copy-published").hidden=false;
      renderPublish("Your website is published. Open it using the verified link below.");
     }else if(result.status==="checkout_required"){
      const url=new URL(result.checkoutUrl);if(url.protocol!=="https:"||url.origin!=="https://checkout.stripe.com"||url.username||url.password)throw Error("Checkout destination was not recognized.");
@@ -205,6 +205,8 @@ if(typeof document!=="undefined"){
  }
  for(const tab of document.querySelectorAll('.steps [data-step]'))tab.addEventListener('click',()=>showStep(tab.dataset.step));
  $("publish").addEventListener("click",publishPage);$("publish-top").addEventListener("click",()=>showStep('publish'));const requestedStep=new URLSearchParams(location.search).get('step');showStep(['style','details','content','preview','publish'].includes(requestedStep)?requestedStep:'style',false);
+ $("copy-published").addEventListener('click',async()=>{if($("published-link").hidden)return;try{await navigator.clipboard.writeText($("published-link").href);renderPublish('Public URL copied.')}catch{renderPublish('Copy the verified public URL using the link.')}});
  sync();refreshPublish();
 }
+
 

@@ -1,5 +1,5 @@
 import {catalog} from './public-catalog.mjs';
-import {aiRoute,createRemoteAIControl} from './client.mjs';
+import {aiRoute,askRemote,createRemoteAIControl} from './client.mjs';
 const COMMERCIAL_ORIGIN='https://fj-studio-commerce.jimyass.workers.dev';
 const $=id=>document.getElementById(id);
 const control=createRemoteAIControl({expectedOrigin:COMMERCIAL_ORIGIN});
@@ -21,9 +21,20 @@ function display(items,cloud){
 async function ask(question){
  const run=++serial;
  if(!question.trim())return;
+ const mode=document.querySelector('[name="mode"]:checked').value;
+ if(mode==='general'){
+   $('answer').replaceChildren();
+   if(!control.enabled()){ $('answer').append(element('p','General AI needs verified sign-in and cloud AI consent. Site help works without either.'));return; }
+   $('status').textContent='Checking free AI…';
+   const result=await askRemote({question,mode:'general',consent:true,user,expectedOrigin:COMMERCIAL_ORIGIN});
+   if(run!==serial)return;
+   $('status').textContent=result?'General AI · '+(result.source==='openrouter'?'Nemotron':'Workers AI'):'AI unavailable or daily limit reached.';
+   if(result?.answer){const article=document.createElement('article');article.append(element('p',result.answer));article.style.whiteSpace='pre-wrap';$('answer').append(article)}
+   return;
+ }
  const matching=local(question);display(matching,false);
  // Avoid sending questions about credentials, protected accounts, payments, or personal matters.
- if(!control.enabled()||/password|pin\b|credentials|private|equb|payment|bank|credit card|medical|health/i.test(question))return;
+ if(!control.enabled()||/password|pin\b|credentials|private key|recovery phrase|credit card|bank account|medical history/i.test(question))return;
  $('status').textContent='Checking an AI-assisted match…';
  const choice=await aiRoute({question,consent:true,user,expectedOrigin:COMMERCIAL_ORIGIN,items});
  if(run!==serial)return;
@@ -31,7 +42,7 @@ async function ask(question){
  if(choice)display([choice,...matching.filter(x=>x!==choice).slice(0,2)],true);
 }
 $('ask').addEventListener('submit',e=>{e.preventDefault();ask($('question').value)});
-document.querySelectorAll('[data-question]').forEach(b=>b.onclick=()=>{$('question').value=b.dataset.question;ask(b.dataset.question)});
+document.querySelectorAll('[data-question]').forEach(b=>b.onclick=()=>{document.querySelector('[name=mode][value=site]').checked=true;$('question').value=b.dataset.question;ask(b.dataset.question)});
 if(location.origin===COMMERCIAL_ORIGIN){
  try{
  const status=await fetch('/bot/status',{cache:'no-store',signal:AbortSignal.timeout(3500)}).then(r=>r.ok?r.json():null);

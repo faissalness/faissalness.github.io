@@ -6,3 +6,6 @@ main{max-width:1280px;padding-top:32px}.lead{margin:0 0 24px}.gallery-status:emp
 h1{font-size:clamp(1.7rem,3vw,2.4rem)!important;letter-spacing:-.03em!important;line-height:1.15!important}h2{font-size:1.25rem!important}details>summary{cursor:pointer}
 
 header{padding:8px max(3vw,12px);gap:8px}main{padding:10px 14px}.eyebrow{margin:4px 0}h1{margin:4px 0}.lead-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}.lead-row .lead{margin:0;font-size:.92rem}.lead-row button{white-space:nowrap;font-size:.78rem;padding:6px 9px;min-height:36px}.grid{gap:10px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}.frame{padding:7px}.frame h2{margin:6px 4px 4px}.frame p,.frame details{margin:4px}.frame .tag{font-size:.67rem;letter-spacing:0;margin:3px}.guest button{margin:4px}.guest{scroll-margin:20px}footer{padding:10px 14px}@media(max-width:710px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.frame h2{font-size:.8rem!important}.frame .tag{font-size:.62rem}.frame details summary{font-size:.73rem}.guest button{min-height:34px}.frame .art{font-size:.78rem}}
+
+body{background:linear-gradient(#0b0e13bb,#0b0e13 75%),url("/museum/assets/night-city.svg") center top / 100% auto no-repeat,#0b0e13;background-attachment:fixed}
+@media(max-width:600px){body{background-size:auto,auto 620px;background-attachment:scroll}}

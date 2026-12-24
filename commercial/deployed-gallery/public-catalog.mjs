@@ -5,28 +5,42 @@ export const catalog = [
     "title": "Toolbox",
     "path": "/toolbox/",
     "keywords": "convert image pdf jpg png jpeg webp svg icon icons photo picture crop resize compress file document format",
-    "help": "Choose Images → PDF to combine up to 15 images, or PDF → images for up to 20 pages. For a profile picture, choose HD icons and select Fit or Fill. Choose files, run the tool, then download each result. Files stay in your browser."
+    "help": "Choose Images to PDF to combine up to 15 images, or PDF to images for up to 20 pages. For a profile picture, choose HD icons and select Fit or Fill. Choose files, run the tool, then download each result. Files stay in your browser."
   },
   {
     "category": "11",
     "title": "Studio",
     "path": "/studio/",
     "keywords": "create build website page deploy drag drop template export publish host portfolio preview backup restaurant cafe menu catalog catalogue booking website shop organization personal creator hours",
-    "help": "Choose a template or describe your page, then select Start with template. Add public contact details, hours or a service area. Drag to arrange sections, then check Mobile preview. Publish requires a connected host and sign-in. If unavailable, download your site for your own host. To edit later, back up your project. The JSON backup includes planning notes, so keep it private."
+    "help": "Choose a template or describe your page, then select Start with template. Add public contact details, hours or a service area. Drag to arrange sections, then check Mobile preview. Save an editable JSON backup, then choose PUBLISH to open the separate hosted Studio. Sign in with a verified account, choose Open Studio, restore your backup and review public content. Eligible first pages are free for a 30-day pilot; additional pages are $10 USD/year with automatic renewal until cancelled, subject to eligibility and hosted checkout. You can also download the HTML and use your own host. The JSON backup includes planning notes, so keep it private."
+  },
+  {
+    "category": "18",
+    "title": "Publish website",
+    "path": "https://fj-studio-commerce.jimyass.workers.dev/studio/",
+    "keywords": "publish hosted hosting live launch site free page deploy verified",
+    "help": "Open the separate hosted Studio. Sign in, choose Open Studio, restore your project backup if you made one locally, and review public content. Eligible first pages are free for a 30-day pilot. Additional pages are $10 USD/year with automatic renewal until cancelled; review eligibility and checkout in the hosted Studio."
+  },
+  {
+    "category": "19",
+    "title": "Custom website quote",
+    "path": "https://fj-studio-commerce.jimyass.workers.dev/custom-sites/",
+    "keywords": "custom bespoke website quote professional designer domain company business agency 750",
+    "help": "Open the separate private quote-request service. Indicative 750 SEK per page, domains quoted separately. The request is free and does not place an order."
   },
   {
     "category": "13",
     "title": "Museum MEME",
     "path": "/museum/",
     "keywords": "museum musium meme memes art gallery poster caption favorite favorites",
-    "help": "Search 18 exhibits by decade or theme. Save a favorite or follow a source. Make a poster opens six original designs. Choose Add caption and download a PNG."
+    "help": "Explore 22 cultural images and the 18-exhibit archive. Save a favorite or follow a source. Make a poster opens six original designs. Three guest rental spaces cost $5 USD for 30 days, one-time, subject to availability, approval and checkout in the hosted Museum."
   },
   {
     "category": "08",
     "title": "Equb",
     "path": "/equb-08/",
     "keywords": "equb iqub savings circle contribution payout rotation payment ledger ethiopia eritrean ዕቁብ",
-    "help": "Sign in with your approved FJ account. Join a trusted room with its passphrase. The administrator approves members and locks one random rotation. Each person receives once per cycle. Only the recipient can acknowledge external contributions. Room posts, replies and voting require the community server. FJ does not hold money, start transfers, or verify external payments."
+    "help": "Sign in with your approved FJ account. Create or request membership in a trusted room with its passphrase. Active room members can post and reply. Rotation, membership approval and contribution controls require the verified community server update; use the local practice planner while unavailable. FJ does not hold money, start transfers, or verify external payments."
   },
   {
     "category": "03",
@@ -846,5 +860,26 @@ export const catalog = [
     "path": "/services/#garden-spacing",
     "keywords": "garden spacing Garden planting grid Design & practical",
     "help": "Estimate rows and plants in a rectangular bed from center-to-center spacing. Enter Bed length m, Bed width m, Plant spacing cm, Row spacing cm. Review the result before sharing it."
+  },
+  {
+    "category": "Shop",
+    "title": "Shop",
+    "path": "https://fj-studio-commerce.jimyass.workers.dev/shop/",
+    "keywords": "shop browse offers like save basket history design garment mockup",
+    "help": "Browse FJ service offers, like or save them, switch to Create to design a mock-up, or open the listed service to use its existing checkout. No physical garments are sold."
+  },
+  {
+    "category": "Help",
+    "title": "FJ general AI",
+    "path": "https://fj-studio-commerce.jimyass.workers.dev/bot/",
+    "keywords": "general ai question nemotron openrouter workers cloud answer",
+    "help": "Select General AI, sign in with a verified email, consent to share the typed question, and ask. Site help works locally without AI. Free quota is shared; live web or private account data are not available."
+  },
+  {
+    "category": "Help",
+    "title": "Orders",
+    "path": "https://fj-studio-commerce.jimyass.workers.dev/order/",
+    "keywords": "orders stripe payment renewal cancel receipt status studio museum",
+    "help": "Find your FJ Studio and Museum orders after signing in. Manage annual renewal and see payment status here. VIP is managed separately."
   }
 ];

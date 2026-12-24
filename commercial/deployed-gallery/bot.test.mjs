@@ -5,6 +5,7 @@ import {botReady,handleBot,reserveQuota,questionValid,candidates,GLOBAL_DAILY,MO
 import {aiRoute} from './client.mjs';
 const memory=new DatabaseSync(':memory:');
 memory.exec(readFileSync(new URL('./0004_bot_quota.sql',import.meta.url),'utf8'));
+memory.exec(readFileSync(new URL('./migrations/0010_bot_ip_quota.sql',import.meta.url),'utf8'));
 const COMMERCE_DB={prepare(sql){return {bind(...args){return {async run(){return {success:true,meta:{changes:Number(memory.prepare(sql).run(...args).changes)}}}}}}}};
 const origin='https://fj-example.workers.dev';
 let modelCalls=0,modelInput=null;

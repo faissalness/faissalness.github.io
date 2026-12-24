@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {offers,filtered} from './asset-overrides/shop/shop.mjs';
+assert.equal(offers.length,3);assert.equal(new Set(offers.map(x=>x.id)).size,3);
+assert.equal(filtered('meme','discover',[],[],[])[0].id,'museum');
+assert.deepEqual(filtered('','liked',['studio'],[],[]).map(x=>x.id),['studio']);
+assert.deepEqual(filtered('','basket',[],['custom'],[]).map(x=>x.id),['custom']);
+assert.deepEqual(filtered('','history',[],[],['museum']).map(x=>x.id),['museum']);
+assert.equal(filtered('unmatched','discover',[],[],[]).length,0);
+assert.deepEqual(offers.map(x=>x.link),['/studio/','/custom-sites/','/museum/']);
+assert.ok(offers.every(x=>!x.link.includes('checkout')&&!x.link.includes('stripe.com')));
+console.log('PASS real offer inventory, search, likes, basket, history and approved checkout destinations');
