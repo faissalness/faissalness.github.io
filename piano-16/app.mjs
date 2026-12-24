@@ -6,7 +6,7 @@ $('app').classList.add('piano');$('app').innerHTML=`
 const keys='awsedftgyhuj',black=[1,3,6,8,10],held=new Set(),selected=new Set();
 let mode='free',target=0,good=0,attempt=0,midi=null,answered=false;
 const canvas=$('paint-board'),c=canvas.getContext('2d'),colors={aurora:[145,160,174,188,201,218,237,251,264,285,306,330],sunset:[8,17,26,34,40,47,51,326,337,349,354,2],ocean:[162,170,180,185,192,201,205,212,222,239,250,265],mono:[195,198,200,202,206,210,212,215,220,224,226,228]};
-function background(){c.fillStyle='#07111f';c.fillRect(0,0,canvas.width,canvas.height);for(let i=1;i<12;i++){c.fillStyle='#18304455';c.fillRect(canvas.width*i/12,0,1,canvas.height)}}
+function background(){c.fillStyle='#090909';c.fillRect(0,0,canvas.width,canvas.height);for(let i=1;i<12;i++){c.fillStyle='#35353555';c.fillRect(canvas.width*i/12,0,1,canvas.height)}}
 background();
 function paint(n){const hue=colors[$('palette').value][n];const W=canvas.width,H=canvas.height,x=(n+.5)*W/12,y=H*(.2+Math.random()*.65),r=20+Math.random()*65;const grad=c.createRadialGradient(x,y,0,x,y,r);grad.addColorStop(0,'hsla('+hue+',90%,74%,.8)');grad.addColorStop(1,'hsla('+hue+',80%,60%,0)');c.fillStyle=grad;c.beginPath();c.arc(x,y,r,0,2*Math.PI);c.fill();c.strokeStyle='hsla('+hue+',75%,75%,.45)';c.lineWidth=1.5;c.beginPath();c.arc(x,y,r*.54,0,Math.PI*2);c.stroke();}
 function sync(){for(const b of $('keys').children){const n=Number(b.dataset.note);const active=held.has(n)||(mode==='chord'&&selected.has(n));b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));}}

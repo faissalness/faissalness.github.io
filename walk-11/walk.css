@@ -1,1 +1,16 @@
 .walk{max-width:1000px}.walk-stage{position:relative;overflow:hidden;border-radius:10px;background:#1f2332}.walk-stage canvas{width:100%;height:auto;display:block;touch-action:pan-y}.walk-overlay{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#10152280;backdrop-filter:blur(3px);padding:10px}.walk-overlay[hidden]{display:none}.walk-overlay h2{color:#fff;font-size:clamp(1.7rem,5vw,3rem)}.walk-overlay p{color:#e1e9ee}.walk progress{width:100%;accent-color:var(--mint);height:7px}.walk .arc-toolbar{margin:4px 0}.walk .arc-row{margin:4px 0}
+
+/* Cinematic full-bleed stage in an understated dark frame. */
+.walk{max-width:1120px}
+.walk .arc-panel{padding:0;overflow:hidden}
+.walk .arc-panel>.arc-toolbar:first-child{padding:8px 14px;margin:0}
+.walk .walk-stage{border-radius:0;background:#080808;aspect-ratio:20/11}
+.walk .walk-stage canvas{width:100%;height:100%;object-fit:cover}
+.walk .walk-overlay{background:#09090985;backdrop-filter:blur(4px)}
+.walk .walk-overlay h2{font-weight:550;letter-spacing:-.06em;margin:0}
+.walk .walk-overlay p{font-size:clamp(.85rem,2vw,1.04rem);margin:6px 0 16px}
+.walk .walk-overlay button{justify-self:center;min-width:132px}
+.walk .arc-panel>.arc-toolbar:not(:first-child){padding:6px 13px}
+.walk #walk-status{padding:3px 13px;margin:0 0 8px;font-size:.86rem}
+.walk progress{display:block;width:100%;margin:0;height:4px;accent-color:#c4c7b9}
+@media(max-width:500px){.walk .walk-stage{aspect-ratio:4/3}.walk .arc-panel>.arc-toolbar:not(:first-child){padding:5px 8px}.walk #walk-status{padding-inline:8px}}
