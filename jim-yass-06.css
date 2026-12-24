@@ -15,8 +15,8 @@
   max-width: 720px;
   margin: auto 0;
   padding: clamp(26px, 4vw, 48px);
-  border: 1px solid #232427;
-  background: linear-gradient(145deg, #090a0d, #050506);
+  border: 1px solid #303030;
+  background: linear-gradient(145deg, #080808, #080808);
   position: relative;
 }
 .jy-auth-gate::before {
@@ -69,9 +69,9 @@
   gap: clamp(20px, 3vw, 44px);
   align-items: center;
   padding: clamp(20px, 3vw, 34px);
-  border: 1px solid #232427;
+  border: 1px solid #303030;
   background: radial-gradient(circle at 80% 35%, rgba(203, 255, 89, 0.06), transparent 55%),
-              linear-gradient(155deg, #090b0e 0%, #040506 100%);
+              linear-gradient(155deg, #080808 0%, #080808 100%);
   position: relative;
   overflow: hidden;
 }
@@ -118,8 +118,8 @@
 .jy-ctrl-btn {
   height: 44px;
   padding: 0 14px;
-  border: 1px solid #2e3036;
-  background: #0a0b0e;
+  border: 1px solid #303030;
+  background: #0d0d0d;
   color: #dedede;
   font: 10px var(--mono);
   letter-spacing: 0.06em;
@@ -139,8 +139,8 @@
 .jy-telemetry-strip {
   margin-top: 18px;
   padding: 12px 14px;
-  border: 1px solid #1f2126;
-  background: #050608;
+  border: 1px solid #1a1a1a;
+  background: #080808;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -163,8 +163,8 @@
 .jy-stage {
   position: relative;
   min-height: 300px;
-  border: 1px solid #1e2025;
-  background: radial-gradient(ellipse at 50% 62%, rgba(134, 217, 255, 0.08), transparent 65%), #040507;
+  border: 1px solid #1a1a1a;
+  background: radial-gradient(ellipse at 50% 62%, rgba(134, 217, 255, 0.08), transparent 65%), #080808;
   display: grid;
   grid-template-rows: auto 1fr auto;
   padding: 14px 16px;
@@ -246,7 +246,7 @@
   padding-top: 8px;
 }
 .jy-gauge-box {
-  border: 1px solid #1e2026;
+  border: 1px solid #1a1a1a;
   background: rgba(8, 9, 12, 0.86);
   padding: 8px 10px;
 }
@@ -263,7 +263,7 @@
 .jy-bar-track {
   margin-top: 7px;
   height: 4px;
-  background: #181a1f;
+  background: #121212;
   overflow: hidden;
 }
 .jy-bar-fill {
@@ -305,7 +305,7 @@
 .jy-owner-bar {
   padding: 18px 22px;
   border: 1px solid #3c4d21;
-  background: linear-gradient(120deg, rgba(203, 255, 89, 0.08), #07080a);
+  background: linear-gradient(120deg, rgba(203, 255, 89, 0.08), #080808);
 }
 .jy-owner-bar-head {
   display: flex;
@@ -334,14 +334,14 @@
   margin-left: 6px;
   padding: 2px 6px;
   background: var(--lime);
-  color: #050606;
+  color: #080808;
   border-radius: 10px;
   font-weight: 700;
 }
 
 .jy-panel {
-  border: 1px solid #282a30;
-  background: #07080a;
+  border: 1px solid #303030;
+  background: #080808;
   padding: clamp(18px, 3vw, 28px);
 }
 .jy-panel-head {
@@ -351,7 +351,7 @@
   gap: 16px;
   margin-bottom: 20px;
   padding-bottom: 14px;
-  border-bottom: 1px solid #1e2025;
+  border-bottom: 1px solid #1a1a1a;
 }
 .jy-panel-head h2 {
   margin: 6px 0 0;
@@ -389,9 +389,9 @@
 .jy-comment-form textarea {
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid #2f3137;
+  border: 1px solid #303030;
   border-radius: 0;
-  background: #040507;
+  background: #080808;
   color: var(--paper);
   font: 13px var(--sans);
 }
@@ -415,7 +415,7 @@
 
 .jy-specs-editor,
 .jy-photos-editor {
-  border-top: 1px solid #1d1f24;
+  border-top: 1px solid #1a1a1a;
   padding-top: 14px;
   display: grid;
   gap: 10px;
@@ -441,8 +441,8 @@
 }
 .jy-spec-row input {
   padding: 8px 10px;
-  border: 1px solid #2e3036;
-  background: #040507;
+  border: 1px solid #303030;
+  background: #080808;
   color: var(--paper);
   font-size: 12px;
 }
@@ -456,8 +456,8 @@
   flex: 1;
   min-width: 200px;
   padding: 9px 12px;
-  border: 1px solid #2f3137;
-  background: #040507;
+  border: 1px solid #303030;
+  background: #080808;
   color: var(--paper);
 }
 .jy-editor-photo-grid {
@@ -466,8 +466,8 @@
   gap: 10px;
 }
 .jy-editor-photo-card {
-  border: 1px solid #24262b;
-  background: #040507;
+  border: 1px solid #303030;
+  background: #080808;
   padding: 8px;
   display: grid;
   gap: 6px;
@@ -498,8 +498,8 @@
 
 /* Search & Filter Toolbar */
 .jy-toolbar {
-  border: 1px solid #222429;
-  background: #07080a;
+  border: 1px solid #303030;
+  background: #080808;
   padding: 16px;
   display: grid;
   gap: 14px;
@@ -519,8 +519,8 @@
   width: 100%;
   height: 42px;
   padding: 0 14px;
-  border: 1px solid #2f3137;
-  background: #040507;
+  border: 1px solid #303030;
+  background: #080808;
   color: var(--paper);
   font-size: 13px;
 }
@@ -563,8 +563,8 @@
 .jy-filter-field input {
   height: 36px;
   padding: 0 10px;
-  border: 1px solid #2b2d33;
-  background: #040507;
+  border: 1px solid #303030;
+  background: #080808;
   color: var(--paper);
   font-size: 12px;
 }
@@ -576,8 +576,8 @@
 /* Listings Grid */
 .jy-loading,
 .jy-empty {
-  border: 1px solid #202226;
-  background: #060709;
+  border: 1px solid #303030;
+  background: #080808;
   padding: 40px 24px;
   text-align: center;
   color: #9e9fa5;
@@ -595,8 +595,8 @@
 }
 
 .jy-card {
-  border: 1px solid #23252a;
-  background: linear-gradient(160deg, #0a0b0e, #050608);
+  border: 1px solid #303030;
+  background: linear-gradient(160deg, #0d0d0d, #080808);
   display: flex;
   flex-direction: column;
   transition: border-color 0.25s, transform 0.25s;
@@ -608,8 +608,8 @@
 .jy-card-media {
   position: relative;
   aspect-ratio: 16 / 10;
-  background: #040507;
-  border-bottom: 1px solid #1e2025;
+  background: #080808;
+  border-bottom: 1px solid #1a1a1a;
   overflow: hidden;
   display: grid;
   place-items: center;
@@ -644,7 +644,7 @@
   letter-spacing: 0.1em;
   text-transform: uppercase;
   background: rgba(5, 6, 8, 0.86);
-  border: 1px solid #35373e;
+  border: 1px solid #454545;
   color: var(--paper);
 }
 .jy-badge-lime {
@@ -687,7 +687,7 @@
 }
 .jy-pill {
   padding: 3px 7px;
-  border: 1px solid #24262c;
+  border: 1px solid #303030;
   font: 9px var(--mono);
   color: #b4b5ba;
 }
@@ -704,7 +704,7 @@
 .jy-card-actions {
   margin-top: auto;
   padding-top: 12px;
-  border-top: 1px solid #1b1d21;
+  border-top: 1px solid #1a1a1a;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -733,8 +733,8 @@
   width: min(940px, 100%);
   max-height: 92vh;
   overflow-y: auto;
-  border: 1px solid #303238;
-  background: #07080a;
+  border: 1px solid #454545;
+  background: #080808;
   padding: clamp(18px, 3vw, 30px);
   position: relative;
 }
@@ -747,7 +747,7 @@
   align-items: flex-start;
   gap: 16px;
   padding-bottom: 14px;
-  border-bottom: 1px solid #202227;
+  border-bottom: 1px solid #303030;
 }
 .jy-modal-head h2 {
   margin: 6px 0 0;
@@ -764,8 +764,8 @@
 .jy-gallery-stage {
   position: relative;
   aspect-ratio: 16 / 9;
-  background: #040507;
-  border: 1px solid #22242a;
+  background: #080808;
+  border: 1px solid #303030;
   display: grid;
   place-items: center;
   overflow: hidden;
@@ -787,7 +787,7 @@
   transform: translateY(-50%);
   width: 38px;
   height: 38px;
-  border: 1px solid #3c3e45;
+  border: 1px solid #454545;
   background: rgba(5, 6, 8, 0.84);
   color: var(--paper);
   font-size: 20px;
@@ -815,8 +815,8 @@
   width: 78px;
   height: 52px;
   padding: 0;
-  border: 1px solid #2a2c32;
-  background: #040507;
+  border: 1px solid #303030;
+  background: #080808;
   overflow: hidden;
 }
 .jy-thumb-btn.active {
@@ -843,7 +843,7 @@
 }
 .jy-status-badge {
   padding: 4px 10px;
-  border: 1px solid #35373e;
+  border: 1px solid #454545;
   font: 9px var(--mono);
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -862,8 +862,8 @@
   gap: 10px;
 }
 .jy-spec-item {
-  border: 1px solid #202227;
-  background: #050608;
+  border: 1px solid #303030;
+  background: #080808;
   padding: 10px 12px;
 }
 .jy-spec-item dt {
@@ -879,7 +879,7 @@
 }
 
 .jy-detail-section {
-  border-top: 1px solid #202227;
+  border-top: 1px solid #303030;
   padding-top: 20px;
   display: grid;
   gap: 12px;
@@ -913,8 +913,8 @@
 }
 .jy-comment-card,
 .jy-inbox-card {
-  border: 1px solid #22242a;
-  background: #050608;
+  border: 1px solid #303030;
+  background: #080808;
   padding: 12px 14px;
   display: grid;
   gap: 6px;

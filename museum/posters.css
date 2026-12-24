@@ -1,5 +1,5 @@
 *{box-sizing:border-box}
-:root{color:#e7f1fd;background:#070b13;font:16px/1.5 system-ui,sans-serif;--red:#80f1d2}
+:root{color:#e7f1fd;background:#080808;font:16px/1.5 system-ui,sans-serif;--red:#80f1d2}
 body>main,body>header,body>footer{margin:0 auto;width:min(1140px,91vw)}
 a{color:inherit;text-underline-offset:4px}button,input{font:inherit;color:inherit}
 header,footer,.label,.num{font:600 .77rem/1.6 ui-monospace,monospace;letter-spacing:.08em}
@@ -20,7 +20,7 @@ button[aria-pressed=true],button:hover,#save{color:#071b19;background:#80f1d2;bo
 #status{min-height:1.5em;margin-block:14px}
 article{border-top:1px solid;display:flex;flex-direction:column;align-items:start}
 canvas{display:block;width:100%;height:auto}.num{margin:14px 0}article>p{color:#acc1d4}.controls{margin-top:auto}
-dialog{background:#070b13;color:inherit;border:1px solid;width:min(440px,93vw);padding:20px;max-height:94dvh}
+dialog{background:#080808;color:inherit;border:1px solid;width:min(440px,93vw);padding:20px;max-height:94dvh}
 dialog::backdrop{background:#111b}.close{float:right}dialog h2{font-size:1.8rem;line-height:1.6}
 #preview{max-width:290px;margin:12px auto}input{width:100%;border-radius:8px;margin-block:8px 14px}
 @media(max-width:700px){.intro{grid-template-columns:1fr;gap:20px}h1{font-size:21vw}header span{font-size:.6rem}button{padding:10px 12px}}

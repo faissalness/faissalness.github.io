@@ -4,8 +4,8 @@
 .jy-entry-card {
   margin-top: 26px;
   padding: 18px 20px;
-  border: 1px solid #26292f;
-  background: linear-gradient(135deg, rgba(203, 255, 89, 0.05), #07080a 65%);
+  border: 1px solid #303030;
+  background: linear-gradient(135deg, rgba(203, 255, 89, 0.05), #080808 65%);
   position: relative;
   overflow: hidden;
   display: grid;
@@ -64,8 +64,8 @@
 .jy-entry-btn {
   height: 36px;
   padding: 0 12px;
-  border: 1px solid #31343b;
-  background: #0a0b0e;
+  border: 1px solid #454545;
+  background: #0d0d0d;
   color: #e6e6e4;
   font: 9px var(--mono, monospace);
   text-transform: uppercase;
@@ -81,13 +81,13 @@
 }
 .jy-entry-primary {
   background: var(--paper, #f3f2ee);
-  color: #08090b;
+  color: #080808;
   border-color: var(--paper, #f3f2ee);
 }
 .jy-entry-primary:hover {
   background: var(--lime, #cbff59);
   border-color: var(--lime, #cbff59);
-  color: #08090b;
+  color: #080808;
 }
 .jy-entry-reduced .jy-entry-sweep {
   animation: none !important;
