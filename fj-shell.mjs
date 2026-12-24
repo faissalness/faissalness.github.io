@@ -29,7 +29,7 @@ const legacy=document.querySelector('body > .topbar');
 if(legacy){legacy.classList.add('fj-account-tools');if($('owner-open'))$('owner-open').textContent='Review';}
 const modal=node('dialog',null,'fj-modal');
 modal.setAttribute('aria-labelledby','fj-panel-title');
-modal.innerHTML='<div class="fj-modal-inner"><div class="fj-head"><h2 id="fj-panel-title">FJ Bot</h2><button id="fj-close" aria-label="Close"><span data-fj-icon="close"></span></button></div><p id="fj-intro"></p><form id="fj-ask"><input id="fj-query" autocomplete="off" maxlength="240" placeholder="Find a task" aria-label="Find a task"><button id="fj-go">Ask</button></form><div id="fj-chips"></div><div id="fj-answers" aria-live="polite"></div><div id="fj-foot"><label id="fj-enable" hidden><input id="fj-ai" type="checkbox"> Use on-device AI to match tasks</label><a href="/guide/">Open help directory</a><button id="fj-clear">Clear chat</button></div></div>';
+modal.innerHTML='<div class="fj-modal-inner"><div class="fj-head"><h2 id="fj-panel-title">FJ Bot</h2><button id="fj-close" aria-label="Close"><span data-fj-icon="close"></span></button></div><p id="fj-intro"></p><form id="fj-ask"><input id="fj-query" autocomplete="off" maxlength="240" placeholder="Find a task" aria-label="Find a task"><button id="fj-go">Ask</button></form><div id="fj-chips"></div><div id="fj-answers" aria-live="polite"></div><div id="fj-foot"><label id="fj-enable" hidden><input id="fj-ai" type="checkbox"> Use on-device AI to match tasks</label><a href="https://fj-studio-commerce.jimyass.workers.dev/bot/">Full FJ Bot</a><a href="/guide/">Help directory</a><button id="fj-clear">Clear chat</button></div></div>';
 document.body.append(modal);
 for(const a of modal.querySelectorAll('a[href]'))a.href=canonicalProjectHref(a.getAttribute('href'),location.origin);
 const supportURL='https://buymeacoffee.com/uniqueid'; // Only a verified public profile may be configured.
@@ -70,7 +70,7 @@ function row(item,detail=false){
  if(detail)a.append(node('span',item[4]));
  box.append(a,star);return box;
 }
-const families={'Create':['Publish website','Custom website quote','Studio','Toolbox','Poster maker','Launch checklist'],'Community':['Equb','PIP + Notes','Notes','VIP','JimYass'],'Discover':['Museum MEME','CoinToss','QR-tech','Meet me','To the gods']};
+const families={'Create':['Publish website','Custom website quote','Studio','Poster maker','Launch checklist'],'Community':['Equb','PIP + Notes','Notes','VIP','JimYass'],'Play':['Games','DJ 10','Walk 11','ThinkGame 13','Piano 16','TV 17','Bored'],'Learn & discover':['School 14','Help 18','Debate 12','Find playlist 14','Museum MEME','CoinToss','QR-tech','Meet me','To the gods'],'Shop':['Shop']};
 function showMenu(){
  results.replaceChildren();chips.replaceChildren();
  const groups=['Products','Pinned',...new Set(serviceList.map(t=>t.category))];
@@ -121,7 +121,7 @@ function openPanel(next,initial=''){
  ticket++;mode=next;group='Products';context=active;q.value='';results.replaceChildren();
  const bot=mode==='bot';
  $('fj-panel-title').textContent=bot?'FJ Bot':'Products & services';
- $('fj-intro').textContent=bot?'Local assistant · Ask about FJ tools. Private data stays private.':'Find a tool. Star a favorite to pin it.';
+ $('fj-intro').textContent=bot?'Ask about FJ tools. For general questions, open the full FJ Bot.':'Find a tool. Star a favorite to pin it.';
  $('fj-go').textContent=bot?'Ask':'Open';$('fj-clear').hidden=!bot;$('fj-enable').hidden=true;
  if(!modal.open)modal.showModal();q.focus();
  if(bot){

@@ -1,7 +1,7 @@
 export function canonicalProjectHref(path,origin){
  if(origin!=="https://fj-studio-commerce.jimyass.workers.dev"||typeof path!=="string"||!path.startsWith("/")||path.startsWith("//"))return path;
  const route=path.split(/[?#]/,1)[0].replace(/\/$/,"");
- if(/^\/(?:services|toolbox|guide|equb-08|meet|gods|notes|pip|qr|jim-yass-06|coin-toss-07|vip-09|ground-zero)(?:\/|$)/.test(route)||route==="/museum/posters.html"||path==="/#fj-project")return "https://faissalness.github.io"+path;
+ if(/^\/(?:services|toolbox|guide|equb-08|meet|gods|notes|pip|qr|jim-yass-06|coin-toss-07|vip-09|ground-zero|games|walk-11|debate-12|dj-10|playlist|school|thinkgame-13|bored|piano-16|tv-17|help-18|shop)(?:\/|$)/.test(route)||route==="/museum/posters.html"||path==="/#fj-project")return "https://faissalness.github.io"+path;
  return path;
 }
 export const directory=[
@@ -10,7 +10,7 @@ export const directory=[
 ['18','Publish website','https://fj-studio-commerce.jimyass.workers.dev/studio/','publish hosted hosting live launch site free page deploy verified','Open the separate hosted Studio. Sign in, choose Open Studio, restore your project backup if you made one locally, and review public content. Eligible first pages are free for a 30-day pilot. Additional pages are $10 USD/year with automatic renewal until cancelled; review eligibility and checkout in the hosted Studio.'],
 ['19','Custom website quote','https://fj-studio-commerce.jimyass.workers.dev/custom-sites/','custom bespoke website quote professional designer domain company business agency 750','Open the separate private quote-request service. Indicative 750 SEK per page, domains quoted separately. The request is free and does not place an order.'],
 ['13','Museum MEME','/museum/','museum musium meme memes art gallery poster caption favorite favorites','Explore 22 cultural images and the 18-exhibit archive. Save a favorite or follow a source. Make a poster opens six original designs. Three guest rental spaces cost $5 USD for 30 days, one-time, subject to availability, approval and checkout in the hosted Museum.'],
-['08','Equb','/equb-08/','equb iqub savings circle contribution payout rotation payment ledger ethiopia eritrean ዕቁብ','Sign in with your approved FJ account. Create or request membership in a trusted room with its passphrase. Active room members can post and reply. Rotation, membership approval and contribution controls require the verified community server update; use the local practice planner while unavailable. FJ does not hold money, start transfers, or verify external payments.'],
+['08','Equb','/equb-08/','equb iqub savings circle contribution payout rotation payment ledger ethiopia eritrean ዕቁብ','Sign in with your approved FJ account. Create or request membership in a trusted room with its passphrase. Active room members can post and reply. Review the rotation, membership and contribution controls, or use the local practice planner. FJ does not hold money, start transfers, or verify external payments.'],
 ['03','Notes','/notes/','note notes write private encrypted pin password lock','The owner’s Notes vault is restricted. For your own notes, sign into an approved account and open PIP. Never share a password or PIN.'],
 ['04','PIP + Notes','/pip/','social posts pal friend feed profile notification chat','Sign into your approved FJ account to access PIP and Notes.'],
 ['05','QR-tech','/qr/','qr code scan link qr-tech','Visit QR-tech to view the site’s QR experience.'],
@@ -19,10 +19,22 @@ export const directory=[
 ['09','VIP','/vip-09/','vip membership subscription billing payment annual promo cancel','Existing members can view their access or cancel renewal in VIP. New subscriptions are unavailable here. VIP is separate from Equb and Studio.'],
 ['00','Account help','/#account-access','reset password sign login account approve register access verification email forgot','Return to FJ home. Use Password help to request a reset link or Request access to register. Account approval remains necessary for protected features.'],
 ['01','Meet me','/meet/','meet biography about owner faisal','The personal introduction is accessible subject to the existing site access rules.'],
-['14','Services','/services/','tools services calculator calculators forms math business documents','Search services by name or choose a category. Open a tool and replace the example values. Run it, review the result, then copy or download it.'],
+['14','Services','/services/','tools services calculator calculators forms math business documents','Search services and creative tools by name or choose a category. Open a tool and replace the example values. Run it, review the result, then copy or download it.'],
 ['15','Launch checklist','/#fj-project','start checklist business launch plan launchpad','Select a store, solo service or event. Follow each step and save the checklist to keep your progress.'],
 ['16','Poster maker','/museum/posters.html','make caption posters remix meme png download','Choose one of the six original designs, select Add caption and enter a short line. Save your finished image as PNG.'],
 ['17','FJ Bot','/guide/','bot help support assistance ai guide','Ask a task question here, or press Ctrl K from any page. Use the star beside a result to pin that destination on your device.'],
+['10','DJ 10','/dj-10/','dj radio mixer tracks music playlist local files','Open DJ, add your own audio files, and use the local controls.'],
+['','Games','/games/','games arcade play puzzle kart roll run doodle balls benchmark one stroke pull up','Choose an arcade game and follow its controls.'],
+['11','Walk 11','/walk-11/','evening walk relaxing stroll scenic','Open Walk for a quiet virtual stroll.'],
+['12','Debate 12','/debate-12/','debate argument compare reasoning discussion','Open Debate, enter a topic and compare the two positions.'],
+['13','ThinkGame 13','/thinkgame-13/','think game daily puzzle trivia survey memory','Choose a game mode and answer the daily challenge.'],
+['14','Find playlist 14','/playlist/','spotify search playlist finder music mood genre','Use the filters to find relevant playlist links.'],
+['14','School 14','/school/','school courses class learning certification education free','Search learning subjects and open course-provider links.'],
+['','Bored','/bored/','bored random ideas activities games websites','Choose a random activity or explore the suggestions.'],
+['16','Piano 16','/piano-16/','piano keys chord practice note keyboard','Open Piano for a visual keyboard and practice.'],
+['17','TV 17','/tv-17/','tv retro channels nostalgia television video','Browse retro-inspired channels and source links.'],
+['18','Help 18','/help-18/','help magic todo task breakdown tone compiler chef neurodivergent checklist estimate','Select a help tool and enter your task or text.'],
+['','Shop','/shop/','shop storefront checkout purchase catalogue products','Browse FJ offers. Review the price and checkout details before purchasing.'],
 ['02','To the gods','/gods/','gods inspiration gallery','The inspiration frequency is accessible subject to existing site access rules.']
 ];
 
