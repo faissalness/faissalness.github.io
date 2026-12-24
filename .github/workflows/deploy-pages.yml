@@ -84,7 +84,7 @@ jobs:
           cp -- debate-12/index.html debate-12/debate.css debate-12/debate.mjs dist/debate-12/
           cp -- thinkgame-13/index.html thinkgame-13/game.mjs thinkgame-13/game-core.mjs dist/thinkgame-13/
           cp -- school/index.html school/school.mjs school/catalog.mjs dist/school/
-          cp -- help-18/index.html help-18/learning.css help-18/help.mjs help-18/core.mjs dist/help-18/
+          cp -- help-18/index.html help-18/learning.css help-18/help.css help-18/help.mjs help-18/ai.mjs help-18/core.mjs dist/help-18/
           mkdir -p dist/entertainment
           cp -- entertainment/core.mjs entertainment/entertainment.css dist/entertainment/
           for route in bored dj-10 piano-16 playlist tv-17; do
