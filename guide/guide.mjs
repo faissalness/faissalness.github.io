@@ -62,6 +62,7 @@ export const routes = (tools=[])=>[...directory,...tools.map(t=>[t.category,t.ti
 export function findGuide(query,items=directory,context=''){
  const normalized=query.toLowerCase().trim(),words=tokens(normalized);
  const priority= /equb|qqub|iqub|ዕቁብ|እቁብ|rotating savings/.test(normalized)?'Equb'
+  :/(?:url|website|web page|webpage|html).*(?:pdf)|pdf.*(?:url|website|web page|webpage|html)/.test(normalized)?'Website to PDF'
   :/pdf|image to|icon|qr code|resize|webp/.test(normalized)?'Toolbox'
   :/password|log ?in|sign ?in|register/.test(normalized)?'Account help'
   :/custom (website|site|page)|bespoke|website quote|professional website/.test(normalized)?'Custom website quote'
