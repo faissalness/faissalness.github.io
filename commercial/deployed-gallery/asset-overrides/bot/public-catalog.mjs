@@ -1443,6 +1443,13 @@ export const catalog = [
     "help": "Add an outline around opaque pixels in a transparent sprite. Enter Image, Outline color, Thickness px. Review the result before sharing it."
   },
   {
+    "category": "PDF & documents",
+    "title": "Website to PDF",
+    "path": "/services/#website-pdf",
+    "keywords": "website pdf Website to PDF PDF & documents",
+    "help": "Convert a URL or saved HTML into a readable PDF, or print the original website layout. Open the tool and follow its controls. Review the result before sharing it."
+  },
+  {
     "category": "Pixel art",
     "title": "Pixel art studio",
     "path": "/services/#pixel-studio",
