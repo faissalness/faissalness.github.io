@@ -11,11 +11,11 @@ export function questionIssue(question,mode='site',deep=false){
  if(PRIVATE.test(question))return 'Remove personal details or credentials before sending to cloud AI.';
  return null;
 }
-export function makePayload({question,topic='',mode='site',history=[],research=false,deep=false}){
+export function makePayload({question,topic='',mode='site',history=[],research=false,deep=false,nemotronConsent=false}){
  const base=mode==='chat'?{question,mode,consent:true}:{question,topic,mode,consent:true};
  if(mode!=='chat')return base;
  base.history=Array.isArray(history)?history.filter(h=>['user','assistant'].includes(h?.role)&&typeof h?.content==='string'&&h.content.trim()&&!PRIVATE.test(h.content)&&bytes(h.content)<=2000).slice(-6).map(h=>({role:h.role,content:h.content})):[];
- if(deep){base.deep=true;while(base.history.length&&bytes(JSON.stringify(base.history))>1200)base.history.shift()}
+ if(deep){base.deep=true;if(nemotronConsent===true)base.nemotronConsent=true;while(base.history.length&&bytes(JSON.stringify(base.history))>1200)base.history.shift()}
  else if(research)base.research=true;
  while(base.history.length&&bytes(JSON.stringify(base))>8192)base.history.shift();
  return base;
@@ -25,7 +25,7 @@ function deadline(ms,signal){
  return signal?AbortSignal.any([timed,signal]):timed;
 }
 const fail=(error)=>({ok:false,error});
-export async function askRemoteDetailed({question,topic='',mode='site',consent=false,user,expectedOrigin,history=[],research=false,deep=false,signal,fetcher=fetch,origin=globalThis.location?.origin}){
+export async function askRemoteDetailed({question,topic='',mode='site',consent=false,user,expectedOrigin,history=[],research=false,deep=false,nemotronConsent=false,signal,fetcher=fetch,origin=globalThis.location?.origin}){
  if(!consent||!isCommercialOrigin(origin,expectedOrigin)||!user?.emailVerified||typeof user.getIdToken!=='function')return fail('Cloud AI needs verified sign-in and consent.');
  const issue=questionIssue(question,mode,deep);if(issue)return fail(issue);
  if(!['site','general','chat'].includes(mode))return fail('Choose a supported mode.');
@@ -36,7 +36,7 @@ export async function askRemoteDetailed({question,topic='',mode='site',consent=f
   if(deep&&status.deep!==true)return fail('Deep is currently unavailable. Turn it off to use standard Chat.');
   if(research&&status.research!==true&&status.features?.research!==true)return fail('Wikipedia research is unavailable. Switch it off and try again.');
   const token=await user.getIdToken();
-  const body=JSON.stringify(makePayload({question,topic,mode,history,research,deep}));
+  const body=JSON.stringify(makePayload({question,topic,mode,history,research,deep,nemotronConsent:deep&&nemotronConsent===true&&status.deepOpenRouterConfigured===true}));
   const response=await fetcher(origin+'/bot/ask',{method:'POST',headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'},cache:'no-store',credentials:'omit',signal:deadline(25000,signal),body});
   if(response.status===429)return fail('Free AI limit reached. Wait briefly or return tomorrow; Site help remains available.');
   if(response.status===401||response.status===403)return fail('Sign in with a verified FJ account and try again.');
@@ -61,7 +61,7 @@ export function createRemoteAIControl({expectedOrigin,origin=globalThis.location
  const checkbox=document.createElement('input');checkbox.type='checkbox';
  label.hidden=!isCommercialOrigin(origin,expectedOrigin);
  const detail=document.createElement('span');
- detail.textContent='Cloud AI consent — questions and recent chat context may be processed by Cloudflare or OpenRouter/NVIDIA and retained. Do not send private information.';
+ detail.textContent='Cloud AI consent: Cloudflare processes your question and recent chat context. Do not send private information.';
  label.append(checkbox,detail);
  return {element:label,checkbox,enabled:()=>!label.hidden&&checkbox.checked,reset:()=>{checkbox.checked=false}};
 }

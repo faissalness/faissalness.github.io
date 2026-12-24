@@ -26,7 +26,7 @@ export function createRemoteAIControl({expectedOrigin,origin=globalThis.location
  const checkbox=document.createElement('input');checkbox.type='checkbox';
  label.hidden=!isCommercialOrigin(origin,expectedOrigin);
  const detail=document.createElement('span');
- detail.textContent=' Use cloud AI. Your question may be processed by Cloudflare or OpenRouter/NVIDIA; providers may retain inputs. No account or draft data is sent. Do not enter personal information.';
+ detail.textContent=' Use cloud AI. Cloudflare processes your question. No account or draft data is sent. Do not enter personal information.';
  label.append(checkbox,detail);
  return {element:label,enabled:()=>!label.hidden&&checkbox.checked,reset:()=>{checkbox.checked=false}};
 }
