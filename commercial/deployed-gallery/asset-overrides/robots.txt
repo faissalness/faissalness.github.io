@@ -1,0 +1,22 @@
+User-agent: *
+Disallow: /order/
+Disallow: /orders
+Disallow: /bot/ask
+Disallow: /bot/status
+Disallow: /museum/my-rentals
+Disallow: /museum/owner/
+Disallow: /museum/orders/
+Disallow: /museum/reserve
+Disallow: /museum/submission
+Disallow: /museum/checkout
+Disallow: /museum/withdraw
+Disallow: /custom-sites/requests
+Disallow: /custom-sites/request
+Disallow: /custom-sites/status
+Disallow: /studio/publish
+Disallow: /studio/status
+Disallow: /quote
+Disallow: /checkout
+Disallow: /webhook
+
+Sitemap: https://fj-studio-commerce.jimyass.workers.dev/sitemap.xml
