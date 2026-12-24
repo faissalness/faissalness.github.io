@@ -4,6 +4,85 @@ import {firebaseConfig} from "/firebase-config.js";
 const candidate=new URLSearchParams(location.search).get("next")||"/studio/";const next=/^\/(studio|museum|custom-sites|order|bot|starter-pack)\/$/.test(candidate)||/^\/museum\/\?slot=[123]$/.test(candidate)||/^\/studio\/\?step=publish$/.test(candidate)?candidate:"/studio/";
 const a=getAuth(getApps().length?getApp():initializeApp(firebaseConfig));
 const form=document.querySelector("#login"),status=document.querySelector("#status"),logout=document.querySelector("#logout");
-onAuthStateChanged(a,u=>{form.hidden=!!u;logout.hidden=!u;status.textContent=u?(u.emailVerified?"Signed in. Choose a tool.":"Email must be verified via the main FJ account before publishing."):"Sign in with your existing FJ account.";});
-form.addEventListener("submit",async e=>{e.preventDefault();status.textContent="Signing in…";try{const u=(await signInWithEmailAndPassword(a,document.querySelector("#email").value,document.querySelector("#password").value)).user;document.querySelector("#password").value="";if(u.emailVerified)location.assign(next);else status.textContent="Email verification required."}catch{document.querySelector("#password").value="";status.textContent="Sign-in unavailable. Verify your FJ credentials and account settings."}});
+// Only the existing allowlisted Starter Pack return route uses buyer copy.
+const buyer=next==="/starter-pack/" && !!document.getElementById("buyer");
+const copy={
+ en:{
+  back:"Back to Starter Pack",toggle:"Svenska",title:"Sign in",
+  info:"$7 USD once. Sign in with the verified FJ account you’ll use for your download. You can review the terms before paying.",
+  email:"Email",password:"Password",logout:"Sign out",
+  help:"New to FJ? How to get an account",
+  membership:"Creating an account also sends a membership request to FJ. Private tools need separate approval. Buying the pack does not grant access.",
+  request:"Open FJ Home in a new tab. Complete the quick check and choose “Request access”.",
+  verify:"Enter your email and a new password. Follow the verification link in your email. It leads to FJ Home.",
+  returnHere:"Come back to this tab and sign in with the same email. If you closed it, open Starter Pack and select “Sign in to buy”.",
+  register:"Open FJ Home in a new tab",
+  out:"",verified:"Signed in. Use “Back to Starter Pack” to continue.",
+  pending:"Verify your email, then sign out and sign back in here to continue.",
+  busy:"Signing in…",error:"Couldn’t sign in. Check your email and password and try again."
+ },
+ sv:{
+  back:"Tillbaka till Starter Pack",toggle:"English",title:"Logga in",
+  info:"Engångspris 7 USD. Logga in med det FJ-konto du vill använda för nedladdningen. E-postadressen måste vara bekräftad. Du kan läsa villkoren innan du betalar.",
+  email:"E-post",password:"Lösenord",logout:"Logga ut",
+  help:"Ny hos FJ? Så skapar du ett konto",
+  membership:"När du skapar ett konto skickas även en medlemsansökan till FJ. Privata verktyg kräver separat godkännande. Köpet ger ingen sådan åtkomst.",
+  request:"Öppna FJ:s startsida i en ny flik. Gör den enkla kontrollen och välj ”Request access”.",
+  verify:"Ange din e-postadress och ett nytt lösenord. Följ bekräftelselänken i mejlet. Den leder till FJ:s startsida.",
+  returnHere:"Återvänd till den här fliken och logga in med samma e-postadress. Om du har stängt fliken öppnar du Starter Pack och väljer ”Logga in för att köpa”.",
+  register:"Öppna FJ:s startsida i en ny flik",
+  out:"",verified:"Du är inloggad. Välj ”Tillbaka till Starter Pack” för att fortsätta.",
+  pending:"Bekräfta din e-postadress. Logga sedan ut och in igen här för att fortsätta.",
+  busy:"Loggar in…",error:"Det gick inte att logga in. Kontrollera e-postadressen och lösenordet och försök igen."
+ }
+};
+let language=/^sv(?:-|$)/i.test(navigator.language)?"sv":"en",state="out";
+function message(key,defaultText){
+ state=key;
+ status.textContent=buyer?copy[language][key]:defaultText;
+}
+function renderBuyer(){
+ const t=copy[language],el=id=>document.getElementById(id);
+ el("studio-intro").hidden=true;
+ el("buyer").hidden=false;
+ document.querySelector("a.small").hidden=true;
+ document.title="Starter Pack · "+t.title;
+ el("buyer").lang=form.closest("section").lang=language;
+ el("buyer-language").lang=language==="sv"?"en":"sv";
+ for(const [id,key] of Object.entries({"pack-link":"back","buyer-language":"toggle","buyer-info":"info","buyer-membership":"membership","buyer-request":"request","buyer-verify":"verify","buyer-return":"returnHere","buyer-register":"register","email-label":"email","password-label":"password","logout":"logout"})){
+   el(id).textContent=t[key];
+ }
+ document.querySelector("#buyer-help summary").textContent=t.help;
+ document.querySelector("section h2").textContent=form.querySelector("button").textContent=t.title;
+ status.textContent=t[state];
+ el("buyer-help").hidden=form.hidden;
+}
+if(buyer){
+ renderBuyer();
+ document.getElementById("buyer-language").onclick=()=>{
+  language=language==="sv"?"en":"sv";
+  renderBuyer();
+ };
+}
+onAuthStateChanged(a,u=>{
+ form.hidden=!!u;
+ logout.hidden=!u;
+ if(buyer)document.getElementById("buyer-help").hidden=!!u;
+ if(u?.emailVerified)message("verified","Signed in. Choose a tool.");
+ else if(u)message("pending","Email must be verified via the main FJ account before publishing.");
+ else message("out","Sign in with your existing FJ account.");
+});
+form.addEventListener("submit",async e=>{
+ e.preventDefault();
+ message("busy","Signing in…");
+ try{
+  const u=(await signInWithEmailAndPassword(a,document.querySelector("#email").value,document.querySelector("#password").value)).user;
+  document.querySelector("#password").value="";
+  if(u.emailVerified)location.assign(next);
+  else message("pending","Email verification required.");
+ }catch{
+  document.querySelector("#password").value="";
+  message("error","Sign-in unavailable. Verify your FJ credentials and account settings.");
+ }
+});
 logout.onclick=()=>signOut(a);
