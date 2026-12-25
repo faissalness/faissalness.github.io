@@ -217,3 +217,7 @@ body.fj-shop-page,body.fj-shop-page.fj-unified{margin:0;background:var(--shop-bg
 .demo-preview[data-design=cafe] .demo-art i:nth-child(3){left:52%;bottom:18%;opacity:.7}
 .demo-services{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 .demo-services span{border-top:1px solid var(--demo-accent);padding:4px 0;font-weight:650;font-size:.58rem}
+
+#shop-editor:not([hidden]){display:grid;gap:12px;padding:18px;border:1px solid #444;border-radius:12px;margin:12px 0}#shop-edit-form{display:grid;gap:12px;max-width:680px}#shop-edit-form label{display:grid;gap:6px}#shop-edit-form input,#shop-edit-form textarea,#shop-edit-form select{background:#121212;color:#eee;border:1px solid #555;padding:8px;max-width:100%}.art img,.mini img{width:100%;height:100%;object-fit:contain}
+
+#shop-edit-form[hidden]{display:none!important}

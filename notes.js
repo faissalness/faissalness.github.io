@@ -1,6 +1,6 @@
 import { confirmInPage, notifyInPage } from "./fj-dialog.mjs";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { connectAuthEmulator, getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { connectAuthEmulator, getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {
   connectFirestoreEmulator, getFirestore, doc, setDoc, getDoc, collection, query, where, orderBy,
   onSnapshot, serverTimestamp, updateDoc, deleteDoc, getDocs 
@@ -18,6 +18,30 @@ if (location.hostname === "127.0.0.1" || location.hostname === "localhost") {
 // DOM Elements
 const $ = sel => document.querySelector(sel);
 const topbar = $("#topbar");
+const access = $("#notes-access");
+const accessStatus = $("#notes-access-status");
+const ownerForm = $("#notes-owner-signin");
+function setAccessStatus(message) { accessStatus.textContent = message; }
+ownerForm.addEventListener("submit", async event => {
+  event.preventDefault();
+  const button = ownerForm.querySelector("button");
+  const password = $("#notes-owner-password");
+  button.disabled = true;
+  setAccessStatus("Signing in…");
+  try {
+    const { user } = await signInWithEmailAndPassword(auth, $("#notes-owner-email").value.trim().toLowerCase(), password.value);
+    if (user.uid !== ownerUid || !user.emailVerified) {
+      // Authenticate with the existing FJ account, but never unlock another identity.
+      await signOut(auth);
+      setAccessStatus("Owner access only. Use your verified FJ account.");
+    }
+  } catch {
+    setAccessStatus("Could not sign in. Check your email and password or use account help.");
+  } finally {
+    password.value = "";
+    button.disabled = false;
+  }
+});
 
 const notesApp = $("#notes-app");
 const notesList = $("#notes-list");
@@ -113,6 +137,7 @@ function lockNotesGate() {
     unsubscribeNotes = null;
   }
 
+  access.hidden = false;
   topbar.hidden = true;
   notesApp.hidden = true;
   manageAdminsBtn.hidden = true;
@@ -191,7 +216,9 @@ function clearPrivateNotesFromMemory() {
 
 // Persistent lock gate enforcement
 function unlockNotesApp() {
+  access.hidden = true;
   topbar.hidden = false;
+  $("#notes-owner-password").value = "";
   notesApp.hidden = false;
   manageAdminsBtn.hidden = !isOwner;
   notesApp.classList.add("home-reveal");
@@ -199,7 +226,7 @@ function unlockNotesApp() {
   initNotesRealtime();
 }
 
-// Notes uses the main FJ website session only — there is no second login.
+// Notes accepts the same Firebase identity on every device. No separate password or session store.
 onAuthStateChanged(auth, async user => {
   if (resolveInitialAuthState) {
     resolveInitialAuthState();
@@ -209,9 +236,7 @@ onAuthStateChanged(auth, async user => {
     currentUser = null;
     isOwner = false;
     lockNotesGate();
-    // Users authenticate through the main FJ website; there is no separate
-    // login here, so unauthenticated visitors return to the main website.
-    window.location.href = "/";
+    setAccessStatus("Enter your FJ account password.");
     return;
   }
 
@@ -221,7 +246,7 @@ onAuthStateChanged(auth, async user => {
 
   // The owner bypasses the trusted-session and secondary Notes gates and
   // enters Notes immediately after main-website authentication.
-  if (isOwner) {
+  if (isOwner && user.emailVerified) {
     isNotesUnlocked = true;
     sessionExpiresAt = Date.now() + (12 * 3600 * 1000);
     unlockNotesApp();
@@ -230,7 +255,8 @@ onAuthStateChanged(auth, async user => {
 
   // Notes is exclusively the owner's application; other accounts are locked.
   lockNotesGate();
-});
+  setAccessStatus("Owner access only. Use your verified FJ account.");
+}, () => { lockNotesGate(); setAccessStatus("Could not check your session. Try again."); });
 // Notes CRUD & Realtime Listener
 function initNotesRealtime() {
   if (unsubscribeNotes) unsubscribeNotes();
@@ -241,6 +267,7 @@ function initNotesRealtime() {
   );
 
   unsubscribeNotes = onSnapshot(q, snapshot => {
+    if (!isNotesUnlocked || auth.currentUser?.uid !== ownerUid) return;
     allNotes = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
     renderNotesList(filterNotes(notesSearch.value.trim()));
     // If current note was updated externally, refresh editor
@@ -256,6 +283,7 @@ function initNotesRealtime() {
     if (err.code === "permission-denied") {
       console.error("Firestore authorization was revoked or denied.");
       lockNotesGate();
+      setAccessStatus("Access denied. Sign in with your verified FJ account.");
       return;
     }
 
@@ -759,7 +787,9 @@ if (generateInviteForm) {
 
 // Sign-out
 $("#sign-out").addEventListener("click", async event => {
-  event.currentTarget.disabled = true;
-  await signOut(auth);
-  location.replace("index.html");
+  const button = event.currentTarget;
+  button.disabled = true;
+  try { await signOut(auth); }
+  catch { notifyInPage("Could not sign out. Try again.", {error:true}); }
+  finally { button.disabled = false; }
 });

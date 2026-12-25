@@ -198,3 +198,8 @@ body.fj-unified.fj-unified main.ent h1{font-size:clamp(1.55rem,3vw,2.1rem);lette
 .piano .frame{min-height:clamp(245px,44vh,470px);background:#080808}
 .piano .piano-overlay{background:transparent}
 @media(max-width:620px){.tv .tv-screen{min-height:0}.piano .frame{min-height:clamp(200px,36vh,340px)}}
+
+/* One compact title; FJ's shared bar supplies the home and discovery controls. */
+.ent{padding-top:14px;padding-bottom:24px}
+.ent>.heading{margin-bottom:10px;gap:8px}
+.ent>.heading .row{margin-left:auto}

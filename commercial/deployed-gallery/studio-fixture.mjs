@@ -22,5 +22,12 @@ export function fixture(cap=10){
  }};
  const api=(uid,body)=>w.fetch(new Request(host+'/studio/'+(body?'publish':'status'),{method:body?'POST':'GET',headers:{Origin:host,...(uid?{Authorization:'Bearer '+uid}:{})},body:body?JSON.stringify(body):undefined}),e);
  const publish=(uid,slug,extra={})=>api(uid,{slug,pageCount:1,project,acceptedTermsVersion:uid===owner?'owner-open-v2':FREE_VERSION,...extra});
- return {sql,db,w,e,api,view,publish,now};
+ const review=(uid,body,origin=host)=>w.fetch(new Request(host+'/studio/reviews',{method:body?'POST':'GET',headers:{Origin:origin,'Content-Type':'application/json',...uid?{Authorization:'Bearer '+uid}:{}},body:body?JSON.stringify(body):undefined}),e);
+ const submit=(uid,slug,extra={})=>review(uid,{operation:'request',confirm:true,acceptedTermsVersion:FREE_VERSION,pageCount:1,project,slug,...extra});
+ const approve=async(uid,slug,extra={})=>{
+  const requested=await submit(uid,slug,extra);
+  if(!requested.ok)return requested;
+  return review(owner,{operation:'approve',confirm:true,id:(await requested.json()).id});
+ };
+ return {sql,db,w,e,api,view,publish,now,review,submit,approve};
 }

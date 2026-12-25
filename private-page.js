@@ -1,6 +1,6 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+import { connectAuthEmulator, getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { connectFirestoreEmulator, getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 import { firebaseConfig, ownerUid } from "./firebase-config.js";
 
 const mark = document.querySelector("#fj");
@@ -23,24 +23,40 @@ if (signoutBtn) {
   });
 }
 const db = getFirestore(app);
+if (location.hostname === "127.0.0.1" || location.hostname === "localhost") {
+  connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+  connectFirestoreEmulator(db, "127.0.0.1", 8080);
+}
+const access = document.querySelector("#frequency-access");
+const accessStatus = document.querySelector("#frequency-access-status");
+const content = document.querySelector("#protected-content");
+const siteNav = document.querySelector("#site-nav");
+let authVersion = 0;
+function showAccess(message) {
+  content.hidden = true;
+  siteNav.hidden = true;
+  access.hidden = false;
+  accessStatus.textContent = message;
+}
 onAuthStateChanged(auth, async user => {
-  if (!user) { location.replace("index.html"); return; }
+  const version = ++authVersion;
+  showAccess(user ? "Checking access…" : "Sign in to view this frequency.");
+  if (!user) return;
+  if (!user.emailVerified) { showAccess("Verify your email to continue."); return; }
   try {
-    const profile = await getDoc(doc(db, "users", user.uid));
-    const isApproved = (user.uid === ownerUid) || (profile.exists() && profile.data().approved === true);
-    if (!isApproved) { await signOut(auth); location.replace("index.html"); return; }
-    const siteNav = document.querySelector("#site-nav");
-    if (siteNav) siteNav.hidden = false;
-    const content = document.querySelector("#protected-content");
-    if (content) {
-      content.hidden = false;
-      content.classList.add("home-reveal");
-    }
+    const profile = user.uid === ownerUid ? null : await getDoc(doc(db, "users", user.uid));
+    const isApproved = user.uid === ownerUid || (profile?.exists() && profile.data().approved === true);
+    if (authVersion !== version || auth.currentUser?.uid !== user.uid) return;
+    if (!isApproved) { showAccess("Waiting for approval."); return; }
+    siteNav.hidden = false;
+    content.hidden = false;
+    content.classList.add("home-reveal");
+    access.hidden = true;
+    document.dispatchEvent(new Event("fj:frequency-authorized"));
   } catch {
-    await signOut(auth);
-    location.replace("index.html");
+    if (authVersion === version) showAccess("Could not check access. Reload to try again.");
   }
-});
+}, () => showAccess("Could not check your session. Reload to try again."));
 
 for (const button of document.querySelectorAll(".filter-button")) {
   button.addEventListener("click", () => {

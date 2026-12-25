@@ -1,18 +1,21 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const {chromium}=require('playwright');
+const browsers=require('playwright');
+const engine=process.env.FJ_BROWSER||'chromium';
+const browserType=browsers[engine];
+if(!browserType)throw Error('Unsupported browser engine');
 const {execFileSync}=require('node:child_process');
 const root=path.join(__dirname,'asset-overrides'),repo=path.resolve(__dirname,'../..');
 const csp=fs.readFileSync(path.join(root,'_headers'),'utf8').match(/Content-Security-Policy: ([^\r\n]+)/)[1];
 const mime={'.html':'text/html;charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.svg':'image/svg+xml'};
 (async()=>{
  const {host,pub,fixture,owner}=await import('./studio-fixture.mjs');
- const browser=await chromium.launch(process.env.FJ_CHROME_PATH?{executablePath:process.env.FJ_CHROME_PATH}:{});
+ const browser=await browserType.launch(process.env.FJ_CHROME_PATH?{executablePath:process.env.FJ_CHROME_PATH}:{});
  try{
  for(const width of [320,390,1280]){
-  const c=await browser.newContext({viewport:{width,height:844},isMobile:width<600,hasTouch:width<600});
+  const c=await browser.newContext({viewport:{width,height:844},...(engine==='firefox'?{}:{isMobile:width<600}),hasTouch:width<600});
   const p=await c.newPage(),{w,e,sql,view}=fixture(1),errors=[];
   p.setDefaultTimeout(6000);p.on('pageerror',x=>errors.push(x.message));
-  let exportedHTML='',user=width===320?owner:'visitor',remoteCalls=0;
+  let exportedHTML='',user=width===320?owner:'visitor',remoteCalls=0,externalRequests=0;
   Object.assign(e,{BOT_AI_ENABLED:'true',BOT_FREE_PLAN_REVIEWED:'true',AI:{run:async(_,opt)=>{
    remoteCalls++;
    const context=JSON.stringify(opt.messages);
@@ -32,20 +35,37 @@ const mime={'.html':'text/html;charset=utf-8','.js':'text/javascript','.mjs':'te
    if(url.origin===pub)return reply(await view(s.split('/').at(-1)));
    if(url.origin!==host){errors.push('unexpected origin');return r.abort()}
    if(s==='/firebase-config.js')return js('export const firebaseConfig={};');
-   if(['/studio/export-bot','/studio/status','/studio/publish','/bot/status','/bot/ask'].includes(s)){
+   if(s==='/studio/external/status')return r.fulfill({json:{boomurl:true,pages:true,verified:!!user}});
+   if(s.startsWith('/studio/external/')){
+    const data=q.postDataJSON();externalRequests++;
+    assert.equal(q.method(),'POST');assert.equal(data.pageCount,1);assert.equal(data.accepted,true);
+    assert.doesNotMatch(JSON.stringify(data),/private-draft/);assert.match(data.project.name,/Bageri Åland/);
+    if(s.endsWith('/boomurl/request'))return r.fulfill({json:{status:'code_sent',challenge:'00000000-0000-4000-8000-000000000001',expires:9999999999}});
+    if(s.endsWith('/boomurl/publish')){assert.equal(data.code,'123456');assert.equal(data.challenge,'00000000-0000-4000-8000-000000000001');return r.fulfill({json:{status:'published',url:`https://${data.slug}.boomurl.me/`,temporaryKeyRevoked:true}})}
+    if(s.endsWith('/pages/publish')){assert.match(data.accountId,/^[a-f0-9]{32}$/);assert.equal(data.token,'synthetic-token-for-browser-test');return r.fulfill({json:{status:'provider_accepted',url:`https://${data.slug}.pages.dev/`,revokeToken:true}})}
+    return r.fulfill({status:404,json:{error:'Unexpected test path'}});
+   }
+   if(['/studio/reviews','/studio/export-bot','/studio/status','/studio/publish','/bot/status','/bot/ask'].includes(s)){
     return reply(await w.fetch(new Request(url,{headers:q.headers(),method:q.method(),body:q.postData()||undefined}),e));
    }
    const n=(s.endsWith('/')?s+'index.html':s).slice(1);
-   if(q.method()!=='GET'||!/^(index\.html|login\.(css|mjs)|(studio|bot)\/[\w.-]+|inline-dialog\.(mjs|css)|fj-shell\.mjs|fj\.css|favicon\.svg|guide\/guide\.mjs|services\/(catalog|extra|creative)\.mjs)$/.test(n)){errors.push(s);return r.abort()}
+   if(q.method()!=='GET'||!/^(index\.html|login\.(css|mjs)|(studio|bot)\/[\w.-]+|inline-dialog\.(mjs|css)|fj-shell\.mjs|fj-editorial\.mjs|fj\.css|favicon\.svg|guide\/guide\.mjs|services\/(catalog|extra|creative)\.mjs)$/.test(n)){errors.push(s);return r.abort()}
    const a=path.join(root,n),f=fs.existsSync(a)?a:path.join(repo,n);
    return r.fulfill({headers:{'Content-Security-Policy':csp},contentType:mime[path.extname(f)],body:fs.readFileSync(f)});
   });
   await p.goto(host+'/studio/');
+  assert.equal(await p.locator('#generate').count(),0);
+  await p.selectOption('#industry','food');assert.equal(await p.inputValue('#name'),'Your restaurant');
+  await p.click('#undo-template');assert.equal(await p.inputValue('#name'),'Your brand');
   await p.click('.steps [data-step="details"]');await p.fill('#name','Bageri Åland');
   await p.locator('details').filter({has:p.locator('#contact')}).locator('summary').click();
   await p.fill('#phone','+46 (70) 1234567');await p.fill('#whatsapp','+46701234567');await p.fill('#contact','owner+public@example.org');
   await p.click('.steps [data-step="content"]');await p.locator('details').filter({has:p.locator('#notes')}).locator('summary').click();
-  await p.fill('#notes','private-draft');
+  await p.fill('#notes','private-draft');await p.fill('#block-0-body','Our own words');
+  await p.click('.steps [data-step="style"]');await p.selectOption('#industry','retail');
+  assert.equal(await p.inputValue('#name'),'Bageri Åland');assert.equal(await p.inputValue('#block-0-body'),'Our own words');
+  assert.equal(await p.inputValue('#contact'),'owner+public@example.org');assert.equal(await p.inputValue('#notes'),'private-draft');
+  assert.equal(await p.locator('dialog[open]').count(),0);
   await p.click('#publish-top');await p.waitForFunction(()=>document.querySelector('#publish-slug').value.length>1);
   await p.click('#assistant-options summary');await p.fill('#bot-name','Mira');
   await p.click('#review-hosted');
@@ -65,6 +85,23 @@ const mime={'.html':'text/html;charset=utf-8','.js':'text/javascript','.mjs':'te
   assert(await p.isHidden('#paid-consent'));assert(await p.isDisabled('#publish'));
   await p.check('#accept-terms');await p.click('#publish');
   await p.locator('dialog.fj-choice button').first().click();
+  if(user!==owner){
+   await p.waitForSelector('#withdraw-review:visible');
+   assert(await p.isHidden('#published-link'));assert(await p.isHidden('#owner-reviews'));
+   assert.equal(sql.prepare('SELECT count(*) n FROM studio_sites').get().n,0);
+   const prior=user;user=owner;
+   const admin=await c.newPage();admin.setDefaultTimeout(7000);
+   await admin.goto(host+'/studio/?step=publish');
+   await admin.click('#owner-reviews summary');await admin.click('#review-list button');
+   await admin.waitForSelector('#review-list pre');
+   assert.doesNotMatch(await admin.innerText('#review-list'),/private-draft/);
+   assert.match(await admin.innerText('#review-list'),/Bageri Åland/);
+   assert(await admin.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   await admin.click('[data-decision=approve]');await admin.locator('dialog.fj-choice button').first().click();
+   await admin.waitForFunction(()=>document.getElementById('decision').textContent.includes('verified'));
+   await admin.close();user=prior;
+   await p.click('#publish-refresh');
+  }
   await p.waitForSelector('#published-link:visible');
   const link=await p.getAttribute('#published-link','href');assert(link.startsWith(pub+'/s/'));
   const [site]=await Promise.all([c.waitForEvent('page'),p.click('#published-link')]);
@@ -92,9 +129,12 @@ const mime={'.html':'text/html;charset=utf-8','.js':'text/javascript','.mjs':'te
   await chat.waitForFunction(()=>document.querySelector('#answer').innerText.includes('Local fixture reply'));
   assert.equal(remoteCalls,1);
   assert.equal(await chat.evaluate(()=>localStorage.getItem('fj.bot.chats.v1')),null);
-  await p.click('#publish-refresh');await p.waitForSelector('#independent[open]');
+  await p.click('#publish-refresh');await p.waitForFunction(()=>document.querySelector('#publish-status').textContent.includes('full'));
   assert(await p.isDisabled('#publish'));assert(await p.isVisible('#published-link'));
   const download=async selector=>{const [d]=await Promise.all([p.waitForEvent('download'),p.click(selector)]);return d.path()};
+  await p.click('#host-pages');assert.match(await p.getAttribute('#open-provider','href'),/^https:\/\/dash\.cloudflare\.com\//);
+  await p.click('#host-drop');assert.equal(await p.getAttribute('#open-provider','href'),'https://www.cloudflare.com/drop/');
+  assert(await p.isHidden('#fj-plan'));assert(await p.isVisible('#site-package'));
   await p.check('#export-link');
   const zip=await download('#site-package'),html=await download('#export');
   execFileSync('python3',['-c',"import zipfile,sys;z=zipfile.ZipFile(sys.argv[1]);assert z.namelist()==['index.html']; h=z.read('index.html');assert h==open(sys.argv[2],'rb').read() and b'private-draft' not in h and 'Åland' in h.decode() and b'/bot/' in h and b'/bot/?site' not in h",zip,html]);
@@ -107,8 +147,13 @@ const mime={'.html':'text/html;charset=utf-8','.js':'text/javascript','.mjs':'te
   exportedHTML=execFileSync('python3',['-c',"import zipfile,sys;sys.stdout.buffer.write(zipfile.ZipFile(sys.argv[1]).read('index.html'))",standalone],{encoding:'utf8'});
   assert.equal(exportedHTML,fs.readFileSync(await download('#export'),'utf8'));
   assert.doesNotMatch(exportedHTML,/private-draft|<script|firebase|Authorization/);
-  await p.click('#review-hosted');await p.click('#export-view');assert.equal(await preview(),exportedHTML);
-  await p.click('#publish-top');
+  await p.click('#host-more');assert.equal(await p.getAttribute('#open-provider','href'),'https://github.com/new');
+  await p.selectOption('#other-host','netlify');assert.equal(await p.getAttribute('#open-provider','href'),'https://app.netlify.com/drop');
+  await p.click('#host-boom');await p.waitForSelector('#boom-controls:visible');await p.fill('#boom-slug','fjord-demo');await p.check('#boom-consent');await p.click('#boom-code-request');await p.waitForSelector('#boom-verify:visible');await p.fill('#boom-code','123456');await p.click('#boom-send');await p.waitForSelector('#boom-result:visible');assert.equal(await p.getAttribute('#boom-result','href'),'https://fjord-demo.boomurl.me/');assert.equal(await p.inputValue('#boom-code'),'');
+  await p.click('#host-pages');await p.waitForSelector('#cf-controls:visible');await p.fill('#cf-slug','fjord-demo-pages');await p.fill('#cf-account','a'.repeat(32));await p.fill('#cf-token','synthetic-token-for-browser-test');await p.check('#cf-consent');await p.click('#cf-send');await p.waitForSelector('#cf-result:visible');assert.equal(await p.inputValue('#cf-token'),'');assert.equal(await p.getAttribute('#cf-result','href'),'https://fjord-demo-pages.pages.dev/');assert.match(await p.innerText('#cf-state'),/Cloudflare accepted/);assert.equal(externalRequests,3);
+  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await p.click('#host-fj');await p.click('#review-hosted');await p.click('#export-view');assert.equal(await preview(),exportedHTML);
+  await p.click('#publish-top');await p.click('#host-drop');
   const outside=await c.newPage();await outside.goto('https://sample.pages.dev/');
   const address=await outside.getAttribute('a[target="_blank"]','href');
   assert(address.startsWith(host+'/bot/?site=x_'));assert(await outside.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -154,7 +199,7 @@ const mime={'.html':'text/html;charset=utf-8','.js':'text/javascript','.mjs':'te
   await sign('pending');await p.waitForSelector('#logout:visible');assert.match(await p.innerText('#status'),/Verify your email/);
   await p.click('#logout');await sign('verified');await p.waitForURL(host+'/studio/?step=publish');
   await p.waitForSelector('#step-publish:visible');assert.equal(await p.inputValue('#name'),'Bageri Åland');
-  await p.waitForSelector('#independent[open]');
+  await p.waitForFunction(()=>document.querySelector('#publish-status').textContent.includes('full'));
   assert.deepEqual(errors,[]);
   console.log('PASS',width,'Studio UI → real local Worker and DB → renderer → exact preview geometry and bytes, tenant ZIP, update/disable, mock AI, sign-in and return');
   await c.close();

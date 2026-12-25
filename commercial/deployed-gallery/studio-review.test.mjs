@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {fixture,owner,project} from './studio-fixture.mjs';
+test('Verified owner only, no direct grant, matching snapshot, single-use approval',async()=>{
+ const {review,publish,submit,view,api,sql,e}=fixture();
+ assert.equal((await publish('a','alpha',{ownerPublishing:true,approved:true,uid:owner})).status,403);
+ assert.equal((await submit('unverified','alpha')).status,401);
+ assert.equal((await submit(null,'alpha')).status,401);
+ assert.equal((await submit('a','alpha',{confirm:false})).status,400);
+ assert.equal((await submit('a','alpha',{project:{...project,notes:'private'}})).status,400);
+ const {id}=await(await submit('a','alpha')).json();assert(id);
+ assert.equal((await(await submit('a','alpha')).json()).id,id);
+ assert.equal((await submit('a','beta')).status,409);
+ assert.equal((await view('alpha')).status,404);
+ assert.equal((await review('a')).status,403);
+ assert.equal((await(await api('a')).json()).review.state,'pending');
+ assert.equal((await(await api('b')).json()).review,null);
+ const decision={operation:'approve',id,confirm:true,project:{name:'Other'}};
+ for(const uid of ['a','b'])assert.equal((await review(uid,decision)).status,403);
+ assert.equal((await review(owner,decision,'https://example.org')).status,403);
+ e.MUSEUM_OWNER_UID='b';assert.equal((await review('b',decision)).status,403);assert.equal((await review(owner,decision)).status,403);e.MUSEUM_OWNER_UID=owner;
+ assert.equal((await review('b',{...decision,operation:'withdraw'})).status,409);
+ assert.equal((await review(owner,decision)).status,200);
+ assert.match(await(await view('alpha')).text(),/Test page/);
+ assert.equal((await review(owner,decision)).status,404);
+ assert.equal((await submit('a','another')).status,409);
+ assert.equal((await publish('a','alpha')).status,200);
+ assert.equal(sql.prepare('select count(*) n from merchant_orders').get().n,0);
+});
+test('Decline, withdrawal, expiry, capacity races and old reservations cannot bypass review',async()=>{
+ const {review,publish,submit,view,api,sql,e,w}=fixture(1);
+ for(const operation of ['withdraw','decline']){
+  const {id}=await(await submit(operation,operation)).json();
+  assert.equal((await review(operation==='withdraw'?operation:owner,{operation,id,confirm:true})).status,200);
+  assert.equal((await review(owner,{operation:'approve',id,confirm:true})).status,404);
+  assert.equal(sql.prepare('SELECT project FROM studio_free_reviews WHERE id=?').get(id).project,null);
+  assert.equal((await submit(operation,operation)).status,429);
+ }
+ const {id}=await(await submit('one','one')).json();
+ await publish(owner,'owner-site');
+ assert.equal((await review(owner,{operation:'approve',confirm:true,id})).status,409);
+ assert.equal((await view('one')).status,404);
+ sql.exec('UPDATE studio_free_reviews SET created=1');
+ await w.scheduled({},e);
+ assert.equal(sql.prepare('SELECT count(*) n FROM studio_free_reviews').get().n,0);
+ assert.equal((await view('owner-site')).status,200);
+ sql.prepare("INSERT INTO studio_sites(id,uid,slug,project,free_slot,terms_version,state,created_at) VALUES('legacy','old','old',?,1,'free-pilot-v1','reserved',1)").run(sql.prepare("SELECT project FROM studio_sites WHERE slug='owner-site'").get().project);
+ assert.equal((await publish('old','old')).status,403);
+ assert.equal((await(await api('old')).json()).requiresReview,true);
+ const reserved=await(await submit('old','old')).json();assert(reserved.id);
+ assert.equal((await review(owner,{operation:'approve',confirm:true,id:reserved.id})).status,200);
+ assert.equal((await view('old')).status,200);
+});

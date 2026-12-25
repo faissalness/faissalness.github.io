@@ -27,10 +27,14 @@
   </header>
   <main class="pip-page">
     <div id="pip-status" class="status" role="status" aria-live="polite" hidden></div>
-    <section id="pip-auth" class="pip-auth">
-      <p class="eyebrow">FJ / PRIVATE FREQUENCY / 04</p>
+    <section id="pip-auth" class="fj-access">
+      <div class="fj-access-card"><span class="fj-access-badge">04 / MEMBER</span>
       <h1>PIP and<br><span>Your Notes.</span></h1>
-      <p class="pip-copy">Users authenticate on the main FJ website.</p>
+      <p id="pip-access-message">Sign in to access your private space.</p>
+      <a class="primary-button" href="/#account-access">Sign in or request access</a>
+      <button id="pip-retry-access" type="button" class="text-button" hidden>Try again</button>
+      <button id="pip-access-signout" type="button" class="text-button" hidden>Sign out</button>
+      <noscript>Enable JavaScript to view your account.</noscript></div>
     </section>
     <section id="pip-notes" class="pip-notes" hidden>
       <div class="pip-heading"><div><p class="eyebrow">YOUR PRIVATE SPACE</p><h1 id="pip-welcome">Your Notes.</h1></div><button id="pip-sign-out" class="text-button" type="button">Sign out</button></div>
@@ -106,6 +110,6 @@
     </section>
     <footer class="page-footer"><a href="/">FJ Home</a><span>PIP / NOTES 004</span></footer>
   </main>
-  <script type="module" src="pip.js?v=20261119-2"></script>
+  <script type="module" src="/pip.js?v=20261225-access"></script>
 </body>
 </html>

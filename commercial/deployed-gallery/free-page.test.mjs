@@ -4,13 +4,13 @@ import {fixture,project,owner,pub,host} from './studio-fixture.mjs';
 import {FREE_TERMS,FREE_VERSION} from './studio.mjs';
 import {readFileSync} from 'node:fs';
 test('free policy, terms, verified identity, immutable ownership, retry, scheduling and isolation',async()=>{
- const {e,w,sql,publish,api,view}=fixture();
+ const {e,w,sql,publish,approve,api,view}=fixture();
  assert(readFileSync(new URL('commerce.example.toml',import.meta.url),'utf8').includes('PUBLISH_TERMS_TEXT = "'+FREE_TERMS+'"'));
  const info=await(await api('one')).json();assert.equal(info.firstPageFree,true);assert.equal(info.termsVersion,FREE_VERSION);
  assert.match(info.termsText,/No scheduled expiry/);
  for(const uid of [null,'unverified'])assert.equal((await publish(uid,'no')).status,401);
  assert.equal((await publish('one','stale',{acceptedTermsVersion:'free-pilot-v1'})).status,400);
- const data=await(await publish('one','free-one')).json();
+ const data=await(await approve('one','free-one')).json();
  assert.deepEqual(data,{status:'published',url:pub+'/s/free-one'});
  assert.equal((await publish('one','free-one')).status,200);
  assert.equal((await publish('other','free-one')).status,409);
@@ -48,7 +48,7 @@ test('legacy active pages survive cutoff, lapsed and suspended sites do not resu
  assert.equal((await publish('new','wrongterms')).status,503);
 });
 test('bounded owner grants without changing annual contracts, account cap and full fallback',async()=>{
- const {e,api,publish,view,sql}=fixture(3);
+ const {e,api,publish,view,sql,submit}=fixture(3);
  assert.equal((await(await api(owner)).json()).ownerPublishing,true);
  assert.equal((await(await api('member')).json()).ownerPublishing,false);
  for(const slug of ['first','second','third']){
@@ -57,7 +57,8 @@ test('bounded owner grants without changing annual contracts, account cap and fu
  }
  assert.equal((await(await api('another')).json()).capacityFull,true);
  assert.equal((await publish(owner,'fourth')).status,409);
- assert.equal((await publish('another','fourth')).status,409);
+ assert.equal((await publish('another','fourth')).status,403);
+ assert.equal((await submit('another','fourth')).status,409);
  assert.equal((await publish(owner,'second')).status,200);
  assert.equal(sql.prepare("SELECT COUNT(*) n FROM merchant_orders").get().n,0);
  sql.exec("UPDATE studio_sites SET published_at=1500000000");
@@ -76,13 +77,13 @@ test('bounded owner grants without changing annual contracts, account cap and fu
  assert.equal((await(await larger.api(owner)).json()).capacityFull,true);
 });
 test('simultaneous requests, disabled routes, abuse checks, no false success on failed verification',async()=>{
- const {e,publish,api,sql,view}=fixture();
+ const {e,publish,api,sql,view,approve}=fixture();
  assert.equal((await publish('one','unsafe',{project:{...project,description:'https://outside.example/'}})).status,400);
  assert.equal((await publish('one','unsafe',{project:{...project,notes:'not public'}})).status,400);
- await Promise.all(['a1','a2'].map(slug=>publish('one',slug)));
+ await Promise.all(['a1','a2'].map(slug=>approve('one',slug)));
  assert.equal(sql.prepare("SELECT COUNT(*) n FROM studio_sites").get().n,1);
  e.PUBLICATION_PROBE={fetch:async()=>Response.json({verified:false})};
- const pending=await publish('two','beta');assert.equal(pending.status,202);
+ const pending=await approve('two','beta');assert.equal(pending.status,202);
  assert.equal((await pending.json()).url,undefined);
  e.PUBLICATION_ENABLED='false';assert.equal((await view('beta')).status,503);
 });

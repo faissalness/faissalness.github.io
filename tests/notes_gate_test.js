@@ -1,6 +1,6 @@
 /**
  * Notes Lock Gate & Shared Password Test Suite
- * Notes uses the main FJ website session only — there is no second login.
+ * Notes uses the same Firebase identity with direct owner sign-in.
  * The owner bypasses secondary Notes gates; ordinary users stay locked out.
  * Notes encryption (per-note passwords, PBKDF2) is preserved.
  */
@@ -30,12 +30,12 @@ console.log(" PASS: No separate Notes login screen remains.");
 // 2. Owner enters Notes immediately after main-website authentication
 console.log("\n2. Testing owner bypass of secondary Notes gates...");
 assert.ok(notesJs.includes("onAuthStateChanged(auth, async user => {"), "Notes must listen to the main website auth state");
-assert.ok(notesJs.includes('window.location.href = "/"'), "Unauthenticated visitors must be redirected to the main website");
+assert.ok(notesHtml.includes('id="notes-owner-signin"') && notesJs.includes("signInWithEmailAndPassword(auth,") && notesJs.includes("isOwner && user.emailVerified"), "Signed-out owners use the same verified Firebase credentials on-page");
 assert.ok(notesJs.includes("isOwner = (user.uid === ownerUid);"), "Owner is identified by the immutable owner UID");
 assert.ok(notesJs.includes("isNotesUnlocked = true"), "The owner bypasses secondary Notes gates and enters Notes immediately");
 assert.ok(notesJs.includes("unlockNotesApp()"), "The owner must enter the Notes app on authentication");
 assert.ok(notesJs.includes("lockNotesGate();"), "Ordinary users must remain locked");
-console.log(" PASS: Owner enters Notes immediately; unauthenticated users go to the main website.");
+console.log(" PASS: Owner enters Notes immediately; unauthenticated users see the account sign-in form.");
 
 // 3. Persistent session security (tokens stay in memory)
 console.log("\n3. Testing in-memory session security...");
@@ -61,7 +61,7 @@ assert.notStrictEqual(hash1, wrongHash, "Mismatched passwords must yield differe
 assert.strictEqual(hash1.length, 64, "SHA-256 hash must be 64 hex characters (256 bits)");
 console.log(" PASS: PBKDF2-SHA256 100,000 iterations verified.");
 
-// 5. Notes page has no second login: unauthenticated redirects; owner unlocks
+// 5. Notes page uses shared Firebase sign-in; owner unlocks
 console.log("\n5. Testing Notes session persistence and owner bypass...");
 assert.ok(notesHtml.includes('id="notes-app"'), "The Notes app must exist for authenticated users");
 assert.ok(notesJs.includes('signOut(auth)'), "Notes page must offer sign-out");

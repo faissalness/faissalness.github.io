@@ -30,7 +30,7 @@ const API = "https://fj-api.jimyass.workers.dev";
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
-if (location.hostname === "127.0.0.1") {
+if (location.hostname === "127.0.0.1" || location.hostname === "localhost") {
   connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
   connectFirestoreEmulator(db, "127.0.0.1", 8080);
 }
@@ -281,7 +281,11 @@ $("#gz-admin-form")?.addEventListener("submit", event => {
   authorizeAdmin();
 });
 
-function redirectHome() { window.location.href = "/"; }
+function showGzAccess(message) {
+  $("#gz-access").hidden = false;
+  $("#gz-access-message").textContent = message;
+  $(".gz-page").hidden = true;
+}
 
 // Ground Zero 00 — deterministic auth state machine (per Firebase docs):
 //   INITIALIZING -> AUTHENTICATED -> AUTHORIZED
@@ -296,10 +300,11 @@ function setGzStatus(state) { gzStatus = state; }
 function setGzError(message) {
   setGzStatus("ERROR");
   setStatus(message, "error");
+  if ($(".gz-page").hidden) showGzAccess(message);
 }
 
 function gzDisplayLoading() {
-  setStatus("Verifying access to Ground Zero 00…", "info");
+  showGzAccess("Checking access…");
   const table = $("#gz-accounts-table");
   if (table) table.hidden = true;
   // Hide the hero and main page content while the access decision is pending so
@@ -315,11 +320,13 @@ function gzShowContent() {
   const page = document.querySelector(".gz-page");
   if (hero) hero.removeAttribute("hidden");
   if (page) page.removeAttribute("hidden");
+  $("#gz-access").hidden = true;
 }
 
 async function gzCheckAuthorization(user) {
   await gzWaitForAuthSettled();
-  if (!user) { gzStatus = "UNAUTHORIZED"; redirectHome(); return; }
+  if (!user) { gzStatus = "UNAUTHORIZED"; showGzAccess("Sign in to check access."); return; }
+  if (!user.emailVerified) { gzStatus = "UNAUTHORIZED"; showGzAccess("Verify your email to continue."); return; }
   gzUser = user;
   setGzStatus("AUTHENTICATED");
   let authorized = false;
@@ -327,17 +334,18 @@ async function gzCheckAuthorization(user) {
     // The owner bypasses every application and permission state.
     authorized = true;
   } else {
-    try { await loadAdmins(); } catch (_) { admins = new Map(); }
+    try { await loadAdmins(); } catch (_) { admins = new Map(); setGzError("Could not check access. Reload to try again."); return; }
     renderAdmins();
     if (admins.has(gzUser.uid)) {
       const adminRecord = admins.get(gzUser.uid);
       authorized = Boolean(adminRecord) && adminRecord.active !== false;
     }
   }
+  if (auth.currentUser?.uid !== user.uid) return;
   if (!authorized) {
     gzStatus = "UNAUTHORIZED";
     setStatus("Ground Zero 00 is exclusively for the owner and authorized admins.", "error");
-    redirectHome();
+    showGzAccess("Owner or authorized admin access only.");
     return;
   }
   gzStatus = "AUTHORIZED";

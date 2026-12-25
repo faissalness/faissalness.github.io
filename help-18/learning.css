@@ -5,3 +5,15 @@ body{background:var(--base)}
 main.learn{padding-top:clamp(12px,2.5vw,24px)}
 .learn .head{margin-bottom:10px}
 .learn .box,.learn .card{box-shadow:none}
+
+/* Minimal page hierarchy: one title and an action-first workspace. */
+main.learn{padding-block:14px 24px}
+.learn .head{margin-bottom:7px}
+.learn .head h1{margin-bottom:3px}
+.learn .head p{margin:0}
+.learn .tabs{margin:7px 0 10px;padding-bottom:7px}
+.learn .course{min-height:154px;border-radius:9px}
+.learn .box{border-radius:9px}
+.thinkgame #modes{margin:8px auto 10px}
+.thinkgame #modes button{min-height:70px}
+@media(max-width:600px){main.learn{padding-inline:12px}.thinkgame #modes button{min-height:66px}}

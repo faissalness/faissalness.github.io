@@ -8,8 +8,8 @@
   <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="description" content="Private owner-only notes.">
   <title>Notes — FJ</title>
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="styles.css?v=1797775296589">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css?v=1797775296589">
 <link rel="stylesheet" href="/fj.css"><script type="module" src="/fj-shell.mjs"></script></head>
 <body class="site-body">
   <header class="topbar" id="topbar" hidden>
@@ -23,10 +23,28 @@
       <a href="/jim-yass-06/">JimYass <span>06</span></a>
       <a href="/coin-toss-07/">CoinToss <span>07</span></a>
       <a href="/equb-08/">Equb <span>08</span></a><a href="/vip-09/">VIP <span>09</span></a>
-      <a href="qr/">QR-tech <span>05</span></a>
+      <a href="/qr/">QR-tech <span>05</span></a>
       <button class="icon-button signout" id="sign-out" type="button" aria-label="Sign out" title="Sign out">Sign out</button>
     </nav>
   </header>
+
+  <main id="notes-access" class="fj-access">
+    <section class="fj-access-card" aria-labelledby="notes-access-title">
+      <span class="fj-access-badge">03 / PRIVATE</span>
+      <h1 id="notes-access-title">Notes.</h1>
+      <p>Owner access only.</p>
+      <form id="notes-owner-signin" class="fj-access-form">
+        <label for="notes-owner-email">Email</label>
+        <input id="notes-owner-email" type="email" autocomplete="username" required>
+        <label for="notes-owner-password">Password</label>
+        <input id="notes-owner-password" type="password" autocomplete="current-password" required>
+        <button type="submit" class="primary-button">Unlock</button>
+      </form>
+      <p id="notes-access-status" role="status" aria-live="polite">Checking your session…</p>
+      <a href="/#account-access">Account &amp; password help</a>
+      <noscript>Enable JavaScript to sign in securely.</noscript>
+    </section>
+  </main>
 
   <!-- Main Protected Notes Section -->
   <main id="notes-app" class="protected-page notes-page" hidden>
@@ -148,6 +166,6 @@
     </footer>
   </main>
 
-  <script type="module" src="notes.js?v=20261117-owner-admin-1"></script>
+  <script type="module" src="/notes.js?v=20261225-access"></script>
 </body>
 </html>

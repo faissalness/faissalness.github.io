@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {fixture,project} from './studio-fixture.mjs';
 import {render} from './asset-overrides/studio/hosted-view.mjs';
 test('Hosted preview matches the real public response with unchanged CSP and safe actions',async()=>{
- const {publish,view}=fixture();
+ const {approve,publish,view}=fixture();
  const draft={...project,name:'   Café <script>   ',action:'Request a quote',language:'ar',theme:'linen',phone:'+46 (70)-1234567',whatsapp:'+46701234567',contact:'hello+online@example.com',botName:'Mira'};
- assert.equal((await publish('one','cafe',{project:draft})).status,200);
+ assert.equal((await approve('one','cafe',{project:draft})).status,200);
  const r=await view('cafe'),html=await r.text();
  assert.equal(r.headers.get('Content-Security-Policy'),"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
  assert.equal(html,render(draft,'cafe'));

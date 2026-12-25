@@ -11,12 +11,12 @@
   <meta property="og:url" content="https://fj-studio-commerce.jimyass.workers.dev/shop/">
   <meta name="twitter:card" content="summary">
   <link rel="stylesheet" href="/fj.css"><link rel="stylesheet" href="./shop.css">
-  <script type="module" src="/fj-shell.mjs"></script>
+  <script type="module" src="/fj-shell.mjs"></script><link rel="stylesheet" href="/inline-dialog.css">
 </head>
 <body class="fj-shop-page">
   <main class="shop">
-    <div class="shop-head"><div class="shop-heading"><h1>Shop<span>.</span></h1><p>Websites, design and digital spaces.</p></div><a class="order-link" href="/order/">Orders</a></div>
-    <div class="shop-layout">
+    <div class="shop-head"><div class="shop-heading"><h1>Shop<span>.</span></h1><p id="shop-intro">Websites, design and digital spaces.</p></div><div><a class="order-link" href="/order/">Orders</a> <button id="shop-manage" hidden type="button">Edit shop</button></div></div>
+    <section id="shop-editor" hidden><h2>Edit shop</h2><p><a href="/content-admin/">Edit public page details</a></p><form id="shop-edit-form"><label>Offer <select id="shop-edit-id"></select></label><label>Title <input id="shop-edit-title" required maxlength="100"></label><label>Description <textarea id="shop-edit-description" required maxlength="400"></textarea></label><label>Position <input id="shop-edit-position" type="number" min="1" max="4" required></label><label>New image (optional) <input id="shop-edit-image" type="file" accept="image/png,image/jpeg,image/webp"></label><label><input id="shop-edit-rights" type="checkbox" required> I have publishing rights.</label><div><button type="submit">Save</button> <button id="shop-edit-undo" type="button">Undo last edit</button> <button id="shop-edit-reset" type="button">Reset</button></div></form><p id="shop-edit-status" role="status"></p></section><div class="shop-layout">
       <section id="browse" aria-label="Browse offers">
         <section class="business-offer" id="business-offer" aria-labelledby="business-heading">
           <div class="business-head"><span class="business-kicker">FJ STUDIO / SMALL BUSINESS</span><a href="#svenska" class="language-link" id="swedish-link" hreflang="sv">På svenska</a></div>

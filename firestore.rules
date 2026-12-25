@@ -129,6 +129,27 @@ service cloud.firestore {
         && request.resource.data.deletionReadyAt == request.time;
     }
 
+    // Five restricted Meet gallery slots. No client list operation; guests must be verified and approved.
+    match /meetGallery/{slot} {
+      function validSlot() { return slot.matches('^[1-5]$'); }
+      function canView() {
+        return verifiedAccount() && (owner() || (exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.approved == true));
+      }
+      allow get: if validSlot() && canView();
+      allow list: if false;
+      allow create, update: if validSlot() && verifiedAccount() && owner()
+        && request.resource.data.keys().hasOnly(['description','mimeType','imageBase64','updatedAt'])
+        && request.resource.data.keys().hasAll(['description','mimeType','imageBase64','updatedAt'])
+        && request.resource.data.description is string && request.resource.data.description.size() > 0
+        && request.resource.data.description.size() <= 300
+        && request.resource.data.mimeType == 'image/jpeg'
+        && request.resource.data.imageBase64 is string && request.resource.data.imageBase64.size() >= 24
+        && request.resource.data.imageBase64.size() <= 349528
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if validSlot() && verifiedAccount() && owner();
+    }
+
     // ADMINISTRATORS
     // Only the owner can create, activate, deactivate or delete admins.
     // The owner and active admins may read admin records; every other identity

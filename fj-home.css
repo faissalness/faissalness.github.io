@@ -75,3 +75,20 @@ body.fj-region-open{overflow:hidden}
 }
 @media(max-width:350px){.fj-home-folds summary{grid-template-columns:19px minmax(0,1fr) 10px;gap:2px 4px}.fj-home-folds summary i{width:19px;height:19px}.fj-shortcuts{gap:2px 8px}.fj-shortcuts a{font-size:.72rem}}
 @media(prefers-reduced-motion:reduce){.fj-region-content{animation:none}.fj-home-folds *{transition:none!important}}
+
+/* Equal-density region surfaces: keep the animated map and all routes,
+   but show more destinations above the fold. */
+.fj-home-intro p{margin:8px auto 12px}
+.fj-map-hint{display:none}
+.fj-region-content{width:min(650px,100vw);padding:16px 22px 24px}
+.fj-region-head{margin:0 0 6px}
+.fj-region-head span{font-size:.75rem;letter-spacing:0;text-transform:none}
+.fj-region-content h2{font-size:clamp(1.35rem,3vw,1.8rem);line-height:1.15;margin:0 0 12px}
+.fj-region-content .fj-fold-links,.fj-region-content .fj-hub-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fj-region-content .fj-hub-grid+.fj-fold-links{margin-top:8px}
+.fj-hub .fj-region-content :is(.fj-fold-links,.fj-hub-grid)>a{min-height:65px;border:1px solid #303030;border-radius:7px;background:#111;padding:10px;gap:3px;overflow-wrap:anywhere}
+.fj-hub .fj-region-content :is(.fj-fold-links,.fj-hub-grid)>a strong{font-size:.95rem;line-height:1.22}
+.fj-hub .fj-region-content :is(.fj-fold-links,.fj-hub-grid)>a small{font-size:.78rem;line-height:1.35}
+.fj-hub .fj-region-content :is(.fj-fold-links,.fj-hub-grid)>a:hover,.fj-hub .fj-region-content :is(.fj-fold-links,.fj-hub-grid)>a:focus-visible{padding:10px;background:#202020;border-color:#aaa}
+@media(max-width:850px){.fj-region-content{width:100%;padding:14px 14px 24px}.fj-home-folds summary{min-height:54px}.fj-region-head button{width:44px;height:44px}}
+@media(max-width:350px){.fj-region-content{padding-inline:10px}.fj-hub .fj-region-content :is(.fj-fold-links,.fj-hub-grid)>a{padding:8px}.fj-hub .fj-region-content :is(.fj-fold-links,.fj-hub-grid)>a:hover,.fj-hub .fj-region-content :is(.fj-fold-links,.fj-hub-grid)>a:focus-visible{padding:8px}}

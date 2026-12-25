@@ -1,3 +1,4 @@
+import {renderEditorial} from './fj-editorial.mjs';
 import {directory,findGuide,routes,localChoice,canonicalProjectHref} from './guide/guide.mjs';
 const icons={
  cup:'M3 9h14v6a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6zM17 10h2a3 3 0 0 1 0 6h-2M6 3v2m4-2v2m4-2v2',
@@ -20,8 +21,8 @@ const base=location.pathname.replace(/index\.html$/,'');
 const hosted=location.origin==='https://fj-studio-commerce.jimyass.workers.dev';
 const projectHref=path=>hosted&&(/^\/(?:#.*)?$/).test(path)?'https://faissalness.github.io'+path:canonicalProjectHref(path,location.origin);
 const active=directory.find(x=>x[2]===base)?.[2]||'';
-const top=node('div',null,'fj-bar');
-top.innerHTML='<div class="fj-row"><a class="fj-logo" aria-label="FJ home" href="/">FJ<span>.</span></a><div class="fj-products"><a href="/services/">Services</a><a href="https://fj-studio-commerce.jimyass.workers.dev/studio/">Studio</a><a href="/games/">Games</a><a href="/equb-08/">Equb</a><a href="/museum/">Museum</a><a href="https://fj-studio-commerce.jimyass.workers.dev/shop/">Shop</a></div><button class="fj-menu" data-fj-open="menu" aria-label="Explore all products and services"><span data-fj-icon="search"></span>Explore</button><a class="fj-bot" href="https://fj-studio-commerce.jimyass.workers.dev/bot/" aria-label="Open FJ Bot"><span data-fj-icon="bot"></span>FJ Bot</a><a class="fj-account" href="/#account-access" aria-label="Account" title="Account"><span data-fj-icon="account"></span></a></div>';
+const top=node('nav',null,'fj-bar');
+top.innerHTML='<div class="fj-row"><a class="fj-logo" aria-label="FJ home" href="/">FJ<span>.</span></a><div class="fj-products"><a href="/services/">Services</a><a href="https://fj-studio-commerce.jimyass.workers.dev/studio/">Studio</a><a href="/games/">Games</a><a href="/equb-08/">Equb</a><a href="/museum/">Museum</a><a href="https://fj-studio-commerce.jimyass.workers.dev/shop/">Shop</a></div><button class="fj-menu" data-fj-open="menu" aria-label="Explore all products and services" aria-haspopup="dialog" aria-controls="fj-explore" aria-expanded="false"><span data-fj-icon="search"></span>Explore</button><a class="fj-bot" href="https://fj-studio-commerce.jimyass.workers.dev/bot/" aria-label="Open FJ Bot"><span data-fj-icon="bot"></span>FJ Bot</a><a class="fj-account" href="/#account-access" aria-label="Account" title="Account"><span data-fj-icon="account"></span></a></div>';
 top.setAttribute('role','navigation');top.setAttribute('aria-label','FJ products');
 document.body.prepend(top);
 for(const a of top.querySelectorAll('a[href]'))a.href=projectHref(a.getAttribute('href'));
@@ -31,8 +32,8 @@ for(const a of top.querySelectorAll('a'))if(new URL(a.href).origin===location.or
 const legacy=document.querySelector('body > .topbar');
 if(legacy){legacy.classList.add('fj-account-tools');if($('owner-open'))$('owner-open').textContent='Review';}
 const modal=node('dialog',null,'fj-modal');
-modal.setAttribute('aria-labelledby','fj-panel-title');
-modal.innerHTML='<div class="fj-modal-inner"><div class="fj-head"><h2 id="fj-panel-title">FJ Bot</h2><button id="fj-close" aria-label="Close"><span data-fj-icon="close"></span></button></div><p id="fj-intro"></p><form id="fj-ask"><input id="fj-query" autocomplete="off" maxlength="240" placeholder="Find a task" aria-label="Find a task"><button id="fj-go">Ask</button></form><div id="fj-chips"></div><div id="fj-answers" aria-live="polite"></div><div id="fj-foot"><label id="fj-enable" hidden><input id="fj-ai" type="checkbox"> Use on-device AI to match tasks</label><a href="https://fj-studio-commerce.jimyass.workers.dev/bot/">Full FJ Bot</a><a href="/guide/">Help directory</a><button id="fj-clear">Clear chat</button></div></div>';
+modal.id='fj-explore';modal.setAttribute('aria-labelledby','fj-panel-title');
+modal.innerHTML='<div class="fj-modal-inner"><div class="fj-head"><h2 id="fj-panel-title">FJ Bot</h2><button id="fj-close" aria-label="Close"><span data-fj-icon="close"></span></button></div><p id="fj-intro"></p><form id="fj-ask"><input id="fj-query" autocomplete="off" maxlength="240" placeholder="Find a task" aria-label="Find a task"><button id="fj-go">Ask</button></form><div id="fj-chips"></div><label id="fj-category-wrap" hidden>Service category <select id="fj-category" aria-label="Service category"></select></label><div id="fj-answers" aria-live="polite"></div><div id="fj-foot"><label id="fj-enable" hidden><input id="fj-ai" type="checkbox"> Use on-device AI to match tasks</label><a href="https://fj-studio-commerce.jimyass.workers.dev/bot/">Full FJ Bot</a><a href="/guide/">Help directory</a><button id="fj-clear">Clear chat</button></div></div>';
 document.body.append(modal);
 for(const a of modal.querySelectorAll('a[href]'))a.href=projectHref(a.getAttribute('href'));
 const supportURL='https://buymeacoffee.com/uniqueid'; // Only a verified public profile may be configured.
@@ -52,7 +53,7 @@ if($('fj-rings')){
   $('fj-rings').append(ring);
  }
 }
-let items=directory,serviceList=[],mode='menu',group='Products',context=active,ticket=0;
+let items=directory,serviceList=[],mode='menu',group='Products',context=active,ticket=0,opener=null;
 const results=$('fj-answers'),q=$('fj-query'),chips=$('fj-chips');
 const stored='fj.pins.1';let pins=[];
 try{const prior=JSON.parse(localStorage.getItem(stored));if(Array.isArray(prior))pins=prior.filter(x=>typeof x==='string').slice(0,20);}catch{}
@@ -74,19 +75,26 @@ function row(item,detail=false){
  box.append(a,star);return box;
 }
 const families={
- 'Work & create':['Services','Studio','Publish website','Custom website quote','Shop','Toolbox','Poster maker','Launch checklist'],
+ 'Work & create':['Services','Publish website','Studio','Custom website quote','Shop','Toolbox','Launch checklist'],
  'Games':['Games','Roll Run','Daily Doodle','Ocean Dive','Cognitive Benchmark','Karting','One Stroke','Timing','Discover games','Game Lab','ThinkGame 13','CoinToss'],
- 'Entertainment':['DJ 10','Find playlist 14','Piano 16','TV 17','Museum MEME','Silent story','Bored'],
+ 'Entertainment':['DJ 10','Find playlist 14','Piano 16','TV 17','Museum MEME','Poster maker','Silent story','Bored'],
  'Learn & unwind':['School 14','Help 18','Debate 12','Walk 11'],
  'Community':['Equb','PIP + Notes','Notes','VIP','JimYass','QR-tech','Meet me','To the gods'],
- 'Account & support':['FJ Bot','Account help']
+ 'Account & support':['Account help']
 };
 function showMenu(){
  results.replaceChildren();chips.replaceChildren();
- const groups=['Products','Pinned',...new Set(serviceList.map(t=>t.category))];
+ const categories=[...new Set(serviceList.map(t=>t.category))];
+ const groups=['Products','Pinned','Services'];
+ const select=$('fj-category');
+ select.replaceChildren(new Option('All services',''),...categories.map(c=>new Option(c,c)));
+ if(categories.includes(group))select.value=group;
+ $('fj-category-wrap').hidden=!(group==='Services'||categories.includes(group))||!!q.value.trim();
+ select.onchange=()=>{group=select.value||'Services';showMenu();select.focus()};
+
  for(const name of groups){
-  const b=node('button',name);b.setAttribute('aria-pressed',String(group===name&&!q.value));
-  b.onclick=()=>{group=name;q.value='';showMenu()};chips.append(b);
+  const b=node('button',name);b.setAttribute('aria-pressed',String((group===name||(name==='Services'&&categories.includes(group)))&&!q.value));
+  b.onclick=()=>{group=name;q.value='';showMenu();[...chips.children].find(el=>el.textContent===name)?.focus()};chips.append(b);
  }
  results.classList.toggle('fj-grouped',!q.value.trim()&&group==='Products');
  if(q.value.trim()){
@@ -96,15 +104,15 @@ function showMenu(){
   for(const [title,names] of Object.entries(families)){
    const section=node('section',null,'fj-group');section.append(node('h3',title));
    for(const name of names){const it=items.find(x=>x[1]===name);if(it)section.append(row(it));}
-   if(title==='Account & support'){const direct=node('a','Full FJ Bot');direct.href='https://fj-studio-commerce.jimyass.workers.dev/bot/';const box=node('div',null,'fj-hit');box.append(direct);section.append(box)}
+   if(title==='Account & support'){const guide=items.find(x=>x[1]==='FJ Bot');if(guide)section.append(row([...guide.slice(0,1),'Site guide',...guide.slice(2)]));const direct=node('a','FJ Bot');direct.href='https://fj-studio-commerce.jimyass.workers.dev/bot/';const box=node('div',null,'fj-hit');box.append(direct);section.append(box)}
    results.append(section);
   }
- }else for(const it of items.filter(x=>group==='Pinned'?pins.includes(x[2]):x[0]===group))results.append(row(it));
+ }else for(const it of items.filter(x=>group==='Pinned'?pins.includes(x[2]):group==='Services'?x[2].startsWith('/services/#'):x[0]===group))results.append(row(it));
  if(!results.childElementCount)results.append(node('p',group==='Pinned'?'Select a star beside a tool to pin it here.':'No match yet. Try “invoice”, “website” or “PDF”.'));
  results.scrollTop=0;
 }
 function suggest(){
- chips.replaceChildren();
+ chips.replaceChildren();$('fj-category-wrap').hidden=true;
  for(const term of [context?items.find(x=>x[2]===context)?.[1]:'Build a website','Make an invoice','Equb rotation','PDF tools'].filter(Boolean)){
   const b=node('button',term);b.onclick=()=>ask(term);chips.append(b);
  }
@@ -134,9 +142,9 @@ function openPanel(next,initial=''){
  ticket++;mode=next;group='Products';context=active;q.value='';results.replaceChildren();results.classList.remove('fj-grouped');
  const bot=mode==='bot';
  $('fj-panel-title').textContent=bot?'FJ Bot':'Explore FJ';
- $('fj-intro').textContent=bot?'Ask about FJ tools. For general questions, open the full FJ Bot.':'Find a tool. Star a favorite to pin it.';
+ $('fj-intro').textContent=bot?'Ask about FJ tools.':'Search or pin a favorite.';
  q.placeholder=bot?'Ask about FJ':'Find a tool, game or page';q.setAttribute('aria-label',q.placeholder);$('fj-go').textContent=bot?'Ask':'Open';$('fj-clear').hidden=!bot;$('fj-enable').hidden=true;
- if(!modal.open)modal.showModal();q.focus();
+ if(!modal.open){opener=document.activeElement;modal.showModal();top.querySelector('.fj-menu').setAttribute('aria-expanded','true')}q.focus();
  if(bot){
   suggest();
   if(initial)ask(initial);
@@ -148,7 +156,7 @@ function openPanel(next,initial=''){
 $('fj-ask').onsubmit=e=>{e.preventDefault();if(mode==='bot')ask(q.value);else results.querySelector('a')?.click()};
 q.oninput=()=>{if(mode==='menu')showMenu()};
 $('fj-close').onclick=()=>modal.close();$('fj-clear').onclick=()=>openPanel('bot');
-modal.onclose=()=>{ticket++;q.value='';results.replaceChildren();$('fj-ai').checked=false;};
+modal.onclose=()=>{ticket++;q.value='';results.replaceChildren();$('fj-ai').checked=false;top.querySelector('.fj-menu').setAttribute('aria-expanded','false');if(opener?.isConnected)opener.focus({preventScroll:true});opener=null;};
 modal.onclick=e=>{if(e.target===modal||e.target.closest('a'))modal.close()};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-fj-open],[data-fj-ask]');if(b)openPanel(b.dataset.fjOpen||'bot',b.dataset.fjAsk)});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openPanel('menu')}});
@@ -180,3 +188,5 @@ function showChecklistHash(){if(['#fj-project','#fj-checklist','#fj-flow'].inclu
 showChecklistHash();addEventListener('hashchange',showChecklistHash);
 pinboard();
 Promise.all([import('./services/catalog.mjs'),import('./services/creative.mjs')]).then(([{tools},{creativeTools,toolboxTools}])=>{serviceList=[...tools,...creativeTools,...toolboxTools];items=routes(serviceList);pinboard();checklist();if(modal.open&&mode==='menu')showMenu()}).catch(()=>{if($('fj-steps'))$('fj-steps').textContent='Checklist unavailable. Open Services to try the tools.'});
+
+renderEditorial();

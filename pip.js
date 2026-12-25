@@ -9,7 +9,7 @@ const $ = selector => document.querySelector(selector);
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
-if (location.hostname === "127.0.0.1") {
+if (location.hostname === "127.0.0.1" || location.hostname === "localhost") {
   connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
   connectFirestoreEmulator(db, "127.0.0.1", 8080);
 }
@@ -24,6 +24,7 @@ let selectedPalUid = null;
 let palRefreshTimer = null;
 let pendingApprovalTimer = null;
 let protectedNoteUnlocked = false;
+let accessVersion = 0;
 
 function stopPendingApprovalPoll() {
   if (pendingApprovalTimer) {
@@ -117,7 +118,7 @@ function createProfileAvatar(uid, name, large = false) {
     avatar.append(image);
     activeUser.getIdToken().then(token => fetch(
       `${API}/api/profiles/${encodeURIComponent(uid)}/photo`,
-      { headers: { Authorization: `Bearer ${token}` } }
+      { headers: { Authorization: `Bearer ${token}` }, cache: "no-store" }
     )).then(async response => {
       if (response.status === 404) return null;
       if (!response.ok) throw new Error("Profile photo unavailable");
@@ -350,7 +351,7 @@ $("#pip-save-profile-photo").addEventListener("click", async event => {
     const response = await fetch(`${API}/api/profiles/${encodeURIComponent(activeUser.uid)}/photo`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": file.type },
-      body: file
+      body: await file.arrayBuffer()
     });
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(result.error || "Profile photo upload failed");
@@ -615,6 +616,7 @@ function watchNotes(user) {
   notes = [];
   selectedId = null;
   unsubscribe = onSnapshot(query(noteCollection(user.uid), orderBy("updatedAt", "desc")), snapshot => {
+    if (activeUser?.uid !== user.uid) return;
     notes = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
     if (selectedId && !notes.some(item => item.id === selectedId)) selectedId = null;
     renderNotes();
@@ -624,6 +626,7 @@ function watchNotes(user) {
 async function syncAccountLifecycle(user) {
   const accountRef = doc(db, "yourNotes", user.uid);
   const snapshot = await getDoc(accountRef);
+  if (activeUser?.uid !== user.uid) return;
   accountDeletion = snapshot.exists() ? snapshot.data() : null;
   const scheduled = ["scheduled", "ready"].includes(accountDeletion?.deletionStatus);
   const deletionTime = accountDeletion?.deletionAt?.toDate?.() || null;
@@ -726,8 +729,7 @@ $("#pip-finalize-deletion-form").addEventListener("submit", async event => {
   } finally { button.disabled = false; }
 });
 
-// PIP and Your Notes authenticate through the main FJ website only — there is
-// no second login here. Unauthenticated users are sent back to the main site.
+// PIP uses the shared main-site login, with a visible signed-out state here.
 $("#pip-sign-out").addEventListener("click", async () => {
   try {
     await signOut(auth);
@@ -784,89 +786,73 @@ $("#pip-delete-note").addEventListener("click", async () => {
   } catch { status("Could not move this note to Trash.", "error"); } finally {button.disabled=false;}
 });
 
+function showPipAccess(message, user = null, retry = false) {
+  $("#pip-auth").hidden = false;
+  $("#pip-notes").hidden = true;
+  $("#pip-status").hidden = true;
+  $("#pip-access-message").textContent = message;
+  $("#pip-retry-access").hidden = !retry;
+  $("#pip-access-signout").hidden = !user;
+}
+
 async function showPrivateNotes(user) {
-  if (!user) {
-    activeUser = null;
-    $("#pip-notes").hidden = true;
-    stopPendingApprovalPoll();
-    clearInterval(palRefreshTimer);
-    palRefreshTimer = null;
-    unsubscribe?.();
-    unsubscribe = null;
-    notes = [];
-    selectedId = null;
-    protectedNoteUnlocked = false;
-    $("#pip-note-password").value = "";
-    $("#pip-note-content").value = "";
-    $("#pip-note-title").value = "";
-    return;
-  }
+  const version = ++accessVersion;
+  stopPendingApprovalPoll();
+  clearInterval(palRefreshTimer);
+  palRefreshTimer = null;
+  unsubscribe?.();
+  unsubscribe = null;
+  activeUser = null;
+  notes = [];
+  accountDeletion = null;
+  selectedPalUid = null;
+  selectedId = null;
+  protectedNoteUnlocked = false;
+  for (const id of ["#pip-note-password", "#pip-note-content", "#pip-note-title", "#pip-post-body", "#pip-pal-message"]) $(id).value = "";
+  for (const id of ["#pip-note-list", "#pip-trash-list", "#pip-note-attachment-list", "#pip-post-feed", "#pip-pal-list", "#pip-pal-messages", "#pip-noty-list", "#pip-pal-invitations", "#pip-profile-results", "#pip-own-avatar"]) $(id).replaceChildren();
+  showPipAccess(user ? "Checking access…" : "Sign in to access your private space.", user);
+  if (!user) return;
+  if (!user.emailVerified) { showPipAccess("Verify your email to continue.", user); return; }
+  const stillCurrent = () => version === accessVersion && auth.currentUser?.uid === user.uid;
   try {
     await ensureFirestoreAccountRecords(user);
+    if (!stillCurrent()) return;
     const registration = await palApiForUser(user, "/api/users/register", { method: "POST", body: "{}" });
-    // Registration records the account in D1. Ordinary users wait for owner
-    // approval: their D1 account stays pending until the owner grants access.
+    if (!stillCurrent()) return;
+    // Keep application approval distinct from the main FJ identity.
     if (registration.status !== "active" || registration.pipStatus !== "active") {
-      activeUser = null;
-      $("#pip-auth").hidden = true;
-      $("#pip-notes").hidden = true;
-      status("Your PIP and Your Notes access is pending owner approval.", "info");
-      stopPendingApprovalPoll();
-      // Poll for the owner's approval instead of requiring a reload.
-      pendingApprovalTimer = setInterval(() => {
-        palApi("/api/users/register", { method: "POST", body: "{}" })
-          .then(registrationResult => {
-            if (registrationResult.status === "active") {
-              stopPendingApprovalPoll();
-              showPrivateNotes(user);
-            }
-          })
-          .catch(() => {});
+      showPipAccess("Waiting for owner approval.", user, true);
+      // The pending user has no active application identity; use the verified
+      // Firebase user directly for this status endpoint, not palApi(activeUser).
+      let checking = false;
+      pendingApprovalTimer = setInterval(async () => {
+        if (checking || !stillCurrent()) return;
+        checking = true;
+        try {
+          const result = await palApiForUser(user, "/api/users/register", { method: "POST", body: "{}" });
+          if (stillCurrent() && result.status === "active" && result.pipStatus === "active") showPrivateNotes(user);
+        } catch { /* Retry on the next poll. */ }
+        finally { checking = false; }
       }, 5000);
       return;
     }
-  } catch (error) {
-    activeUser = null;
-    $("#pip-auth").hidden = true;
-    $("#pip-notes").hidden = true;
-    status(error.message || "Could not verify application access.", "error");
+  } catch {
+    if (stillCurrent()) showPipAccess("Could not check access. Try again.", user, true);
     return;
   }
   stopPendingApprovalPoll();
   activeUser = user;
-  $("#pip-auth").hidden = Boolean(user);
-  $("#pip-notes").hidden = !user;
+  $("#pip-auth").hidden = true;
+  $("#pip-notes").hidden = false;
+  $("#pip-notes-layout").hidden = true;
   $("#pip-status").hidden = true;
-  if (user) {
-    showOwnProfilePhoto();
-    $("#pip-welcome").textContent = user.displayName ? `${user.displayName}'s Notes.` : "Your Notes.";
-    syncAccountLifecycle(user).catch(() => status("Could not load account status. Notes remain protected until it can be checked.", "error"));
-    palApi("/api/users/register", { method: "POST", body: "{}" })
-      .then(refreshPalExperience)
-      .catch(() => status("Your private notes are available; the public account count and Post It Pal could not sync.", "error"));
-    clearInterval(palRefreshTimer);
-    palRefreshTimer = setInterval(() => refreshPalExperience().catch(() => {}), 30000);
-  } else {
-    clearInterval(palRefreshTimer);
-    palRefreshTimer = null;
-    unsubscribe?.();
-    unsubscribe = null;
-    notes = [];
-    selectedId = null;
-    protectedNoteUnlocked = false;
-    $("#pip-note-password").value = "";
-    $("#pip-note-content").value = "";
-    $("#pip-note-title").value = "";
-  }
+  showOwnProfilePhoto();
+  $("#pip-welcome").textContent = user.displayName ? `${user.displayName}'s Notes.` : "Your Notes.";
+  syncAccountLifecycle(user).catch(() => { if (stillCurrent()) status("Could not load account status. Try again.", "error"); });
+  refreshPalExperience().catch(() => { if (stillCurrent()) status("Could not sync PIP. Try again.", "error"); });
+  palRefreshTimer = setInterval(() => { if (stillCurrent()) refreshPalExperience().catch(() => {}); }, 30000);
 }
 
-// PIP and Your Notes use the main FJ website session only — there is no
-// second login. Users sign in through the main website; unauthenticated
-// sessions are sent back there.
-onAuthStateChanged(auth, user => {
-  if (!user) {
-    window.location.href = "/";
-    return;
-  }
-  showPrivateNotes(user);
-});
+$("#pip-retry-access").addEventListener("click", () => showPrivateNotes(auth.currentUser));
+$("#pip-access-signout").addEventListener("click", () => signOut(auth).catch(() => showPipAccess("Could not sign out. Try again.", auth.currentUser)));
+onAuthStateChanged(auth, user => showPrivateNotes(user), () => showPipAccess("Could not check your session. Reload to try again."));

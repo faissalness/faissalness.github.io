@@ -93,10 +93,10 @@ assert.ok(!pipPage.includes('id="pip-login-form"') && !pipPage.includes('id="pip
   && !pipPage.includes('id="pip-returning"') && !pipScript.includes('signInWithEmailAndPassword')
   && !pipScript.includes('createUserWithEmailAndPassword') && !pipScript.includes('sendPasswordResetEmail'),
   'The separate PIP/Notes login screens must be removed; authentication happens on the main FJ website only');
-assert.ok((pipScript.includes('window.location.replace("/")') || pipScript.includes('window.location.href = "/"'))
+assert.ok((pipPage.includes('href="/#account-access"') && pipScript.includes("showPipAccess"))
   && pipScript.includes('const app = initializeApp(firebaseConfig);')
   && !pipScript.includes('initializeApp(firebaseConfig,'),
-  'PIP must use the shared default Firebase app and redirect unauthenticated users home');
+  'PIP must use the shared default Firebase app and show unauthenticated users the shared sign-in link');
 const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const groundZeroNavFirst = indexHtml.indexOf('id="gz-nav"') > -1 && indexHtml.indexOf('id="gz-nav"') < indexHtml.indexOf('href="/meet/"');
 assert.ok(groundZeroNavFirst && indexHtml.includes('Ground Zero 00'),
@@ -107,7 +107,7 @@ assert.ok(pipScript.includes('/api/users/register') && fs.readFileSync(path.join
   && fs.readFileSync(path.join(ROOT, 'backend', 'worker.js'), 'utf8').includes('/api/admin/users')
   && fs.readFileSync(path.join(ROOT, 'backend', 'worker.js'), 'utf8').includes('/api/admin/lookup'),
   'The owner approval dashboard must use the Worker-managed account list and granular permissions endpoints');
-assert.ok(pipScript.includes('status !== "active"') && pipScript.includes('pending owner approval'),
+assert.ok(pipScript.includes('status !== "active"') && pipScript.includes('Waiting for owner approval.'),
   'PIP and Notes access for ordinary users must remain blocked while the server-side D1 account status is pending or not active');
 assert.ok(appScript.includes('loadOwnerUsers') && appScript.includes('dashboardAppStatus') && appScript.includes('dashAction'),
   'The owner approval dashboard must render account status, PIP/Notes status, and granular actions');

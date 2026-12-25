@@ -25,8 +25,8 @@ test('Verified owner, consent, bounded body, no URLs, no invented owner or priva
  assert.equal(sql.prepare('select count(*) n from studio_export_bots').get().n,0);
 });
 test('Independent links despite full hosting, public-only data, isolated account and revocation',async()=>{
- const {manage,read,sql,publish}=setup();
- assert.equal((await publish('owner','occupied')).status,200);
+ const {manage,read,sql,approve}=setup();
+ assert.equal((await approve('owner','occupied')).status,200);
  const first=await(await manage('alice',save({contact:'private-invalid',phone:'private-invalid',whatsapp:'private-invalid'}))).json();
  assert.match(first.id,/^x_[0-9a-f]{32}$/);
  const r=await read(first.id);assert.equal(r.headers.get('cache-control'),'no-store');

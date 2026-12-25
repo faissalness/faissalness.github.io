@@ -92,6 +92,91 @@ function freeReady(e){
 const getSite=(db,id)=>db.prepare('SELECT * FROM studio_sites WHERE id=?').bind(id).first();
 const bySlug=(db,slug)=>db.prepare('SELECT * FROM studio_sites WHERE slug=?').bind(slug).first();
 const countFree=(db,uid)=>db.prepare('SELECT id,slug,free_slot,state,published_at,hosting_expires_at,terms_version FROM studio_sites WHERE uid=? AND free_slot=1').bind(uid).first();
+const REVIEW_LIFE=7*86400;
+const reviewInfo=(db,uid)=>db.prepare("SELECT id,slug,state FROM studio_free_reviews WHERE uid=? AND created>?").bind(uid,nowSec()-REVIEW_LIFE).first();
+export async function expireReviews(e){
+ if(e.COMMERCE_DB&&e.STUDIO_ENABLED==='true')await e.COMMERCE_DB.prepare("DELETE FROM studio_free_reviews WHERE created<=?").bind(nowSec()-REVIEW_LIFE).run();
+}
+const changed=r=>Number(r.meta?.changes??r.changes)===1;
+async function reviewRoute(req,e,user,data){
+ const db=e.COMMERCE_DB,uid=user.sub,owner=verifiedOwner(e,user),now=nowSec(),cutoff=now-REVIEW_LIFE;
+ if(e.PUBLICATION_ENABLED!=='true'&&['approve','request'].includes(data?.operation))throw fail(503,'Public hosting unavailable');
+ if(req.method==='GET'){
+  if(!owner)throw fail(403,'Owner only');
+  const id=new URL(req.url).searchParams.get('id');
+  if(id){
+   const row=await db.prepare("SELECT id,slug,project FROM studio_free_reviews WHERE id=? AND state='pending' AND created>?").bind(id,cutoff).first();
+   if(!row)throw fail(404,'Request unavailable');
+   return json({...row,project:JSON.parse(row.project)});
+  }
+  const rows=await db.prepare("SELECT id,slug,created FROM studio_free_reviews WHERE state='pending' AND created>? ORDER BY created LIMIT 100").bind(cutoff).all();
+  return json({requests:rows.results});
+ }
+ if(req.headers.get('Origin')!==e.COMMERCE_ORIGIN||!/^application\/json(?:;|$)/i.test(req.headers.get('Content-Type')||''))throw fail(403,'Use Studio');
+ if(!data||data.confirm!==true)throw fail(400,'Confirm this request');
+ if(data.operation==='request'){
+  if(uid===OWNER_UID)throw fail(409,'Use owner publishing');
+  if(!freeReady(e)||data.acceptedTermsVersion!==FREE_VERSION)throw fail(400,'Accept current hosting terms');
+  const project=JSON.stringify(validate(data)),slug=data.slug;
+  const existing=await countFree(db,uid);
+  const found=await bySlug(db,slug);
+  if(existing&&(existing.state!=='reserved'||existing.slug!==slug||found?.project!==project))throw fail(409,'A free page already exists');
+  if(found&&(!existing||found.uid!==uid||found.free_slot!==1))throw fail(409,'Address unavailable');
+  const prior=await db.prepare('SELECT id,slug,project,state,created FROM studio_free_reviews WHERE uid=?').bind(uid).first();
+  if(prior?.created>cutoff&&prior.state==='pending'){
+   if(prior.slug===slug&&prior.project===project)return json({status:'pending',id:prior.id});
+   throw fail(409,'Withdraw your pending request first.');
+  }
+  if(prior?.created>now-60)throw fail(429,'Wait one minute between requests.');
+  await expireReviews(e);
+  const id=crypto.randomUUID();
+  const r=await db.prepare(`INSERT INTO studio_free_reviews(uid,id,slug,project,terms,created,state)
+    SELECT ?,?,?,?,?,?,'pending'
+    WHERE ((SELECT COUNT(*) FROM studio_free_reviews)<100 OR EXISTS(SELECT 1 FROM studio_free_reviews WHERE uid=?))
+    AND (?=1 OR ((SELECT COUNT(*) FROM studio_sites)<? AND (SELECT COUNT(*) FROM studio_sites WHERE uid=?)<20))
+    AND NOT EXISTS(SELECT 1 FROM studio_sites WHERE uid=? AND free_slot=1 AND state<>'reserved')
+    ON CONFLICT(uid) DO UPDATE SET id=excluded.id,slug=excluded.slug,project=excluded.project,terms=excluded.terms,created=excluded.created,state='pending'
+    WHERE studio_free_reviews.state<>'pending' AND studio_free_reviews.created<=?`)
+   .bind(uid,id,slug,project,FREE_VERSION,now,uid,existing?1:0,Number(e.STUDIO_MAX_SITES),uid,uid,now-60).run();
+  if(!changed(r))throw fail(409,'Review or hosting capacity changed. Refresh Studio.');
+  return json({status:'pending',id});
+ }
+ if(!/^[0-9a-f-]{36}$/.test(data.id))throw fail(400,'Invalid request');
+ if(data.operation==='withdraw'||data.operation==='decline'){
+  const withdraw=data.operation==='withdraw';
+  if(!withdraw&&!owner)throw fail(403,'Owner only');
+  const state=withdraw?'withdrawn':'declined';
+  const r=await db.prepare(`UPDATE studio_free_reviews SET state=?,project=NULL
+   WHERE id=? AND (uid=? OR ?=1) AND state='pending' AND created>?
+   AND NOT EXISTS(SELECT 1 FROM studio_sites s WHERE s.uid=studio_free_reviews.uid AND s.free_slot=1 AND s.state<>'reserved')`)
+   .bind(state,data.id,uid,withdraw?0:1,cutoff).run();
+  if(!changed(r))throw fail(409,'Request changed. Refresh Studio.');
+  return json({status:state});
+ }
+ if(!owner)throw fail(403,'Owner only');
+ if(data.operation!=='approve')throw fail(400,'Invalid decision');
+ if(!freeReady(e))throw fail(503,'Free hosting unavailable');
+ const row=await db.prepare("SELECT uid,slug,project FROM studio_free_reviews WHERE id=? AND state='pending' AND terms=? AND created>?").bind(data.id,FREE_VERSION,cutoff).first();
+ if(!row||row.uid===OWNER_UID)throw fail(404,'Request unavailable');
+ if(JSON.stringify(validate({slug:row.slug,pageCount:1,project:JSON.parse(row.project)}))!==row.project)throw fail(409,'Review criteria changed');
+ // Read only from the exact immutable request, never the owner's client-supplied project.
+ // A concurrent withdrawal, decision or capacity change must win or lose atomically.
+ const prev=await countFree(db,row.uid);
+ const r=prev?await db.prepare(`UPDATE studio_sites SET state='published',published_at=?,terms_version=?
+    WHERE id=? AND uid=? AND slug=? AND project=? AND state='reserved' AND free_slot=1 AND hosting_expires_at IS NULL
+    AND EXISTS(SELECT 1 FROM studio_free_reviews WHERE id=? AND state='pending' AND created>?)`)
+   .bind(now,FREE_VERSION,prev.id,row.uid,row.slug,row.project,data.id,cutoff).run():
+   await db.prepare(`INSERT OR IGNORE INTO studio_sites(id,uid,slug,project,terms_version,free_slot,state,created_at,published_at)
+    SELECT ?,r.uid,r.slug,r.project,r.terms,1,'published',?,? FROM studio_free_reviews r
+    WHERE r.id=? AND r.state='pending' AND r.created>? AND r.terms=?
+    AND (SELECT COUNT(*) FROM studio_sites)<? AND (SELECT COUNT(*) FROM studio_sites WHERE uid=r.uid)<20`)
+   .bind(crypto.randomUUID(),now,now,data.id,cutoff,FREE_VERSION,Number(e.STUDIO_MAX_SITES)).run();
+ if(!changed(r))throw fail(409,'Request, address or capacity changed. Refresh Studio.');
+ await db.prepare('DELETE FROM studio_free_reviews WHERE id=?').bind(data.id).run();
+ const site=await bySlug(db,row.slug);
+ if(!activeSite(site,e)||site.uid!==row.uid)throw fail(409,'Publication unavailable');
+ return verifyPublication(site,e);
+}
 export async function studioRoute(req,e,identity,{checkout,paidTerms,freshMerchantReady}){
  const path=new URL(req.url).pathname,db=e.COMMERCE_DB;
  if(path==='/studio/status'&&req.method==='GET'){
@@ -100,28 +185,33 @@ export async function studioRoute(req,e,identity,{checkout,paidTerms,freshMercha
   const ownFree=verified?await countFree(db,identity.sub):null;
   const owner=verified&&verifiedOwner(e,identity);
   const assistantPages=verified?(await db.prepare("SELECT slug,uid,state,free_slot,terms_version,published_at,hosting_expires_at FROM studio_sites WHERE uid=? AND state='published' LIMIT 20").bind(identity.sub).all()).results.filter(s=>freeSite(s,e)).map(s=>s.slug):[];
-  const firstPageFree=verified?(!ownFree||owner):null;
-  const paid=ownFree&&identity.sub!==OWNER_UID?paidTerms(e):null;
+  const requiresReview=!!(verified&&!owner&&(!ownFree||ownFree.state==='reserved'));
+  const review=requiresReview?(await reviewInfo(db,identity.sub)??null):null;
+  const firstPageFree=verified?(requiresReview||owner):null;
+  const paid=ownFree&&!requiresReview&&identity.sub!==OWNER_UID?paidTerms(e):null;
   const usage=verified?await db.prepare('SELECT COUNT(*) AS n, (SELECT COUNT(*) FROM studio_sites WHERE uid=?) AS mine FROM studio_sites').bind(identity.sub).first():null;
-  const capacityFull=verified&&(usage.n>=Number(e.STUDIO_MAX_SITES)||usage.mine>=20);
+  const capacityFull=verified&&!(requiresReview&&ownFree)&&(usage.n>=Number(e.STUDIO_MAX_SITES)||usage.mine>=20);
   const checkoutReady=!!(ready&&paid&&!capacityFull&&await freshMerchantReady(e));
   const configured=ready&&((verified&&!firstPageFree)||freeReady(e));
   const selected=owner&&configured?{text:'Owner pages are free within capacity. '+FREE_TERMS,version:OWNER_VERSION}:
-    ownFree?paid:configured?{text:FREE_TERMS,version:FREE_VERSION}:null;
+    ownFree&&!requiresReview?paid:configured?{text:FREE_TERMS,version:FREE_VERSION}:null;
   const reason=!configured?'Hosting unavailable. You can still export your site.':
     capacityFull?'FJ hosting is full. Use the optional free hosting guide or try again later.':
     owner?'Free owner page. No renewal.':ownFree&&!checkoutReady?'Additional-page checkout is unavailable. Your free page does not require renewal.':
     ownFree?'Additional pages renew annually until cancelled.':'One eligible free page with no scheduled expiry or renewal. Capacity limits apply.';
-  return json({publicationReady:configured,firstPageFree,assistantPages,ownerPublishing:owner,capacityFull,checkoutReady,
+  return json({publicationReady:configured,firstPageFree,requiresReview,review,assistantPages,ownerPublishing:owner,capacityFull,checkoutReady,
    publicationOrigin:ready?e.PUBLICATION_ORIGIN:null,termsText:selected?.text??null,termsVersion:selected?.version??null,
    freePageURL:activeSite(ownFree,e)?e.PUBLICATION_ORIGIN+'/s/'+ownFree.slug:null,
    additionalPagePrice:{amount:1000,currency:'USD'},paidHostingDays:paid?365:null,paidBilling:paid?'annual_subscription':null,reason});
  }
- if(path!=='/studio/publish'||req.method!=='POST')return json({error:'Not found'},404);
+ const reviews=path==='/studio/reviews';
+ if((path!=='/studio/publish'&&!reviews)||(req.method!=='POST'&&!(reviews&&req.method==='GET')))return json({error:'Not found'},404);
  if(!studioReady(e))throw fail(503,'Live hosting not yet configured');
  if(!identity?.sub||identity.email_verified!==true)throw fail(401,'Verified email sign-in required');
+ if(reviews&&req.method==='GET')return reviewRoute(req,e,identity);
  if(Number(req.headers.get('Content-Length'))>70000)throw fail(413,'Project too large');
  const reader=req.body?.getReader();let size=0;const chunks=[];if(reader)while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>70000){await reader.cancel();throw fail(413,'Project too large')}chunks.push(value)}const bytes=new Uint8Array(size);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.length}const raw=new TextDecoder().decode(bytes);let data;try{data=JSON.parse(raw)}catch{throw fail(400,'Invalid JSON')};
+ if(reviews)return reviewRoute(req,e,identity,data);
  if(data?.operation==='assistant')return editBot(db,e,identity,data);
  const project=JSON.stringify(validate(data));
  let site=await bySlug(db,data.slug);
@@ -135,6 +225,7 @@ export async function studioRoute(req,e,identity,{checkout,paidTerms,freshMercha
   const chosen=owner?OWNER_VERSION:existingFree?paid?.version:FREE_VERSION;
   if(existingFree&&!owner&&(!paid||data.territoryConfirmed!==true||data.recurringConfirmed!==true||!await freshMerchantReady(e)))throw fail(503,'Paid additional page checkout is not ready');
   if(!chosen||data.acceptedTermsVersion!==chosen)throw fail(400,'Accept current hosting terms');
+  if(!owner&&!existingFree)throw fail(403,'Request FJ approval for your free page.');
   const now=Math.floor(Date.now()/1000);
   // D1 executes individual write atomically; ensure total capacity and an owner cap in INSERT itself.
   await db.prepare(`INSERT OR IGNORE INTO studio_sites(id,uid,slug,project,terms_version,free_slot,created_at)
@@ -162,7 +253,8 @@ export async function studioRoute(req,e,identity,{checkout,paidTerms,freshMercha
  if(!site.free_slot&&!ownerGrant(site)){
   site=await getSite(db,site.id);if(site.state!=='published'||!site.hosting_expires_at)return json({status:'publication_pending',reason:'Payment reconciliation pending; check Orders'},202);}
  if((site.free_slot===1||ownerGrant(site))&&site.state==='reserved'){
-  const version=verifiedOwner(e,identity)?OWNER_VERSION:FREE_VERSION;
+  if(!verifiedOwner(e,identity))throw fail(403,'Request FJ approval for your free page.');
+  const version=OWNER_VERSION;
   if(site.uid===OWNER_UID&&version!==OWNER_VERSION)throw fail(503,'Owner configuration unavailable');
   if(!freeReady(e)||data.acceptedTermsVersion!==version)throw fail(400,'Accept current free hosting terms');
   await db.prepare("UPDATE studio_sites SET state='published',published_at=?,terms_version=? WHERE id=? AND uid=? AND free_slot=? AND state='reserved' AND hosting_expires_at IS NULL")

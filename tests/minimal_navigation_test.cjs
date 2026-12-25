@@ -1,0 +1,41 @@
+const browsers=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
+const root=path.dirname(__dirname),origin='https://faissalness.github.io';
+const mime={'.html':'text/html','.css':'text/css','.js':'text/javascript','.mjs':'text/javascript','.svg':'image/svg+xml','.json':'application/json','.png':'image/png'};
+(async()=>{const engine=process.env.FJ_BROWSER||'chromium',type=browsers[engine];if(!type)throw Error('Unsupported browser engine');const options=process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:engine==='chromium'?{executablePath:'/usr/bin/chromium'}:{};if(engine==='chromium')options.args=['--no-sandbox'];const browser=await type.launch(options);
+try {
+ const context=await browser.newContext(),page=await context.newPage(),errors=[],dialogs=[];
+ page.on('pageerror',err=>errors.push(err.message));page.on('dialog',d=>{dialogs.push(d.type());d.dismiss()});
+ await context.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin!==origin)return r.abort();let p=u.pathname.replace(/^\//,'')||'index.html';if(p.endsWith('/'))p+='index.html';try{return r.fulfill({body:await fs.readFile(path.join(root,p)),contentType:mime[path.extname(p)]||'application/octet-stream'})}catch{return r.fulfill({status:404,body:'Not found'})}});
+ for(const width of [320,390,1280]){
+  await page.setViewportSize({width,height:844});
+  await page.goto(origin+'/services/',{waitUntil:'domcontentloaded'});
+  await page.locator('.fj-menu').waitFor();
+  await page.locator('#tool-count').getByText('165 tools').count();
+  await page.locator('.fj-menu').focus();await page.keyboard.press('Enter');
+  const menu=page.locator('.fj-modal'),filters=menu.locator('#fj-chips');await menu.waitFor();
+  assert.equal(await page.locator('.fj-menu').getAttribute('aria-expanded'),'true');
+  await filters.getByRole('button',{name:'Services',exact:true}).click();
+  const select=menu.locator('#fj-category');await select.waitFor();await page.waitForFunction(()=>document.querySelector('#fj-category').options.length>2);
+  assert.equal(await menu.locator('#fj-answers .fj-hit').count(),165);
+  const target=await select.locator('option').nth(1).getAttribute('value');
+  await select.selectOption(target);
+  const n=await menu.locator('#fj-answers .fj-hit').count();
+  assert(n>0&&n<165);
+  assert.equal(await select.inputValue(),target);
+  await menu.locator('#fj-query').fill('Website to PDF');
+  assert.equal(await menu.locator('#fj-answers .fj-hit').first().locator('a').textContent(),'Website to PDF');
+  assert.equal(await select.isVisible(),false);
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(()=>document.querySelector(".fj-menu").getAttribute("aria-expanded")==="false");
+  assert.equal(await page.locator('.fj-menu').getAttribute('aria-expanded'),'false');
+  assert(await page.locator('.fj-menu').evaluate(el=>document.activeElement===el));
+  await page.locator('#search').fill('website to pdf');await page.locator('#search').press('Enter');
+  assert.equal(await page.locator('#title').textContent(),'Website to PDF');
+  assert(await page.locator('#title').evaluate(el=>document.activeElement===el));
+  assert.equal(await page.locator('#browse').getAttribute('open'),width<=720?null:'');
+  assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ }
+ assert.deepEqual(errors,[]);assert.deepEqual(dialogs,[]);
+ console.log('PASS: service category navigation, 165 results, search, Escape, restored focus, one-step keyboard tool open across 320/390/1280 widths.');
+}finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

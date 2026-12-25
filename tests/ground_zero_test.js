@@ -43,7 +43,7 @@ check('Homepage Ground Zero 00 navigation routes into the dedicated Ground Zero 
 check('Homepage Ground Zero 00 navigation does not target a raw .html artifact path', !indexHtml.includes('href="/ground-zero.html"'));
 
 console.log("\n3. Owner/admin-exclusive access");
-check('Ground Zero redirects unauthenticated visitors to the main website', groundZeroJs.includes('window.location.href = "/"'));
+check('Ground Zero renders a visible account access gate', groundZeroJs.includes('showGzAccess("Sign in to check access.")'));
 check('Ground Zero allows the owner by the immutable UID', groundZeroJs.includes('gzUser.uid === ownerUid') && groundZeroJs.includes('admins.has(gzUser.uid)'));
 check('Ground Zero reads the admins collection for authorized admins', groundZeroJs.includes('collection(db, "admins")'));
 check('Ground Zero uses the shared default Firebase app instance for auth state', groundZeroJs.includes('const app = initializeApp(firebaseConfig);'));
@@ -86,12 +86,12 @@ const pipJs = fs.readFileSync(path.join(ROOT, 'pip.js'), 'utf8');
 for (const removed of ['pip-login-form', 'pip-register-form', 'pip-returning', 'pip-switch-account', 'pip-reset']) {
   check(`PIP has no "${removed}"`, !pipHtml.includes(`id="${removed}"`));
 }
-check('PIP redirects unauthenticated users to the main website', pipJs.includes('window.location.href = "/"'));
+check('PIP renders a visible signed-out gate', pipJs.includes('showPipAccess(user ? "Checking access…"'));
 check('PIP + Notes use the shared default Firebase app instance', pipJs.includes('const app = initializeApp(firebaseConfig);') && !pipJs.includes('initializeApp(firebaseConfig, "FJYourNotes")'));
-check('PIP page copy says authentication happens on the main website', pipHtml.includes('Users authenticate on the main FJ website'));
+check('PIP page links to shared sign-in', pipHtml.includes('href="/#account-access"'));
 check('Notes has no neon gate or second login', !notesHtml.includes('unauthorized-gate') && !notesHtml.includes('notes-gate-password'));
 const notesJs = fs.readFileSync(path.join(ROOT, 'notes.js'), 'utf8');
-check('Notes redirects unauthenticated users to the main website', notesJs.includes('window.location.href = "/"'));
+check('Notes accepts the shared verified owner credentials', notesJs.includes('signInWithEmailAndPassword(auth,') && notesJs.includes('isOwner && user.emailVerified'));
 check('Notes page has no second login (neon gate removed from JS)', !notesJs.includes('verifyNotesCredentials') && !notesJs.includes('notes-gate-password'));
 
 console.log(`\n=== GROUND ZERO TEST COUNT: ${count} ===`);

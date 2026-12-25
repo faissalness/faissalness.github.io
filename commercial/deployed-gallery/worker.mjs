@@ -1,10 +1,12 @@
 import {starterRoute,starterWebhook,reconcileStarterPending} from './starter.mjs';
 import {checkoutEnv,configuredSeller} from './checkout-profile.mjs';
-import {museumRoute,museumReconcilePending} from './museum.mjs';
+import {ownerContentRoute} from './owner-content.mjs';
+import {museumRoute,museumReconcilePending,imageData} from './museum.mjs';
 import {handleCustomSites,purgeExpiredCustomSites} from './custom-sites.mjs';
 import {handleBot} from './bot.mjs';
+import {externalHost} from './external-hosts.mjs';
 import {manageExportBot} from './export-bot.mjs';
-import {studioReady,studioRoute,publicSite} from './studio.mjs';
+import {expireReviews,studioReady,studioRoute,publicSite} from './studio.mjs';
 import {verifyFirebaseIdToken} from './auth.mjs';
 import {ready,paidTerms,freshMerchantReady,gateway,checkout,byId,reconcile,publicOrder,reconcilePending,cancelRenewal} from './merchant.mjs';
 const catalog = Object.freeze({website:{sku:'website',name:'FJ additional web pages',currency:'sek',unitAmount:75000,firstPageFree:false,maxPages:100},publish:{sku:'publish',name:'FJ self-service standalone additional page',currency:'usd',unitAmount:1000,billing:'annual_subscription',autoRenew:true,hostingTermsRequired:true}});
@@ -26,14 +28,18 @@ async function bodyJSON(req){
 export function makeWorker({authenticate=verifyFirebaseIdToken}={}){
  async function identity(req){const bearer=req.headers.get('Authorization')?.match(/^Bearer (\S+)$/);return bearer&&await authenticate(bearer[1]);}
  return {
- async scheduled(controller,env){try{await reconcilePending(env);await museumReconcilePending(env);await purgeExpiredCustomSites(env);}finally{try{await reconcileStarterPending(env);}catch{}}},
+ async scheduled(controller,env){try{await reconcilePending(env);await museumReconcilePending(env);await purgeExpiredCustomSites(env);await expireReviews(env);}finally{try{await reconcileStarterPending(env);}catch{}}},
  async fetch(req,env){try{
     const url=new URL(req.url),path=url.pathname;
     if(env.PUBLICATION_ORIGIN&&url.origin===env.PUBLICATION_ORIGIN)return await publicSite(req,env);
     if(env.COMMERCE_ORIGIN&&url.origin!==env.COMMERCE_ORIGIN)throw error(403,'Host not allowed');
     // Only the two AI endpoints run their own narrowly scoped Help CORS policy.
     if(path==='/bot/status'||path==='/bot/ask')return await handleBot(req,env,{verifyFirebaseIdToken:authenticate});
-    const origin=req.headers.get('Origin');if(origin&&origin!==env.COMMERCE_ORIGIN)throw error(403,'Origin not allowed');
+    const origin=req.headers.get('Origin');
+    // Public, read-only editorial metadata for the exact FJ Pages origin. Never forwards credentials.
+    if(origin==='https://faissalness.github.io'&&req.method==='GET'&&!req.headers.has('Authorization')&&/^\/owner-content\/(?:public|image)\/site\/[a-z-]+$/.test(path)){const response=await ownerContentRoute(req,env,null,imageData),headers=new Headers(response.headers);headers.set('Access-Control-Allow-Origin',origin);headers.set('Vary','Origin');return new Response(response.body,{status:response.status,headers});}
+    if(origin&&origin!==env.COMMERCE_ORIGIN)throw error(403,'Origin not allowed');
+    if(path.startsWith('/owner-content/'))return await ownerContentRoute(req,env,await identity(req),imageData);
     if(path==='/starter/webhook')return await starterWebhook(req,env);
     if(['/starter/status','/starter/checkout','/starter/order','/starter/download','/starter/ledger'].includes(path))return await starterRoute(req,env,await identity(req));
     const canonical=["/meet/","/gods/","/notes/","/pip/","/qr/","/jim-yass-06/","/coin-toss-07/","/vip-09/","/ground-zero/","/equb-08/","/toolbox/","/services/","/guide/","/games/","/walk-11/","/debate-12/","/dj-10/","/playlist/","/school/","/thinkgame-13/","/bored/","/piano-16/","/tv-17/","/help-18/","/museum/posters.html"].find(p=>path===p||(!p.endsWith('.html')&&path===p.slice(0,-1)));if(canonical)return Response.redirect('https://faissalness.github.io'+canonical,302);
@@ -43,6 +49,7 @@ export function makeWorker({authenticate=verifyFirebaseIdToken}={}){
     if(path==='/custom-sites/status'||path==='/custom-sites/request'||path==='/custom-sites/requests'||path.startsWith('/custom-sites/requests/'))
       return await handleCustomSites(req,env,{verifyFirebaseIdToken:authenticate});
     if(path==='/studio/export-bot')return json(await manageExportBot(req,env,await identity(req),bodyJSON));
+    if(path.startsWith('/studio/external/'))return json(await externalHost(req,env,await identity(req),bodyJSON));
     if(path.startsWith('/studio/')){const u=await identity(req); return await studioRoute(req,await checkoutEnv(env,u),u,{checkout,paidTerms,freshMerchantReady});}
     if(path==='/catalog'&&req.method==='GET')return json({services:Object.values(catalog),checkoutConfigured:!!ready(env),publishingConfigured:!!(ready(env)&&studioReady(env)),equbPayments:false});
     if(path==='/quote'&&req.method==='POST')return json(quote(await bodyJSON(req)));

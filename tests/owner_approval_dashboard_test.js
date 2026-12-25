@@ -51,8 +51,8 @@ assert.ok(notesJs.includes("The owner bypasses the trusted-session and secondary
   'The owner Notes path must be explicitly marked as the master key');
 assert.ok(notesJs.includes("isNotesUnlocked = true"),
   'Owner must unlock the Notes page immediately after main-website authentication');
-assert.ok(notesJs.includes('window.location.href = "/"'),
-  'Unauthenticated users must be redirected to the main website');
+assert.ok(notesJs.includes("signInWithEmailAndPassword(auth,") && notesJs.includes("isOwner && user.emailVerified"),
+  'Owner can sign in directly with the verified FJ account');
 console.log(" PASS: Owner Notes access bypasses password and trusted-session gates.");
 
 // 3. Owner master access on the main website (app.js)
@@ -73,9 +73,9 @@ console.log("\n4. Checking PIP Approval Gate Restore (pip.js)...");
 const pipJs = fs.readFileSync(path.join(ROOT, 'pip.js'), 'utf8');
 assert.ok(pipJs.includes('registration.status !== "active" || registration.pipStatus !== "active"'),
   'PIP and Notes access for ordinary users must be gated by the D1 account status');
-assert.ok(pipJs.includes('Your PIP and Your Notes access is pending owner approval.'),
+assert.ok(pipJs.includes('Waiting for owner approval.'),
   'Ordinary users must see the pending-approval message while unapproved');
-assert.ok(pipJs.includes("setInterval(() => {") && pipJs.includes("showPrivateNotes(user);"),
+assert.ok(pipJs.includes("setInterval(async () => {") && pipJs.includes("showPrivateNotes(user);") && pipJs.includes("palApiForUser(user,"),
   'The PIP gate must poll for owner approval so access activates without reload');
 console.log(" PASS: Ordinary users cannot bypass the D1 approval gate.");
 

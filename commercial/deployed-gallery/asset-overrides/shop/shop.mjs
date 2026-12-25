@@ -1,10 +1,12 @@
+import {askConfirm} from '../inline-dialog.mjs';
+import {encodeImage} from '../owner-image.mjs';
 export const offers=Object.freeze([
  {id:"starter",title:"Small Business Website Starter Pack",kind:"Digital download",art:"custom",mark:"ZIP",price:"$7 USD one-time",description:"Three editable Swedish-first HTML templates, offline editor and client-use license. Domain and hosting not included.",link:"/starter-pack/",cta:"View Starter Pack"},
  {id:'studio',title:'Publish your own website',kind:'Digital service',art:'studio',mark:'WEB',price:'First eligible page free · extra $10/year',description:'Build a mobile-ready page. One eligible page free with no scheduled expiry or renewal. Capacity limits apply. Additional pages, if offered, are $10/year each and renew annually until cancelled.',link:'/studio/',cta:'Build & publish'},
  {id:'custom',title:'A website built for you',kind:'Design service',art:'custom',mark:'FJ',price:'750 SEK/page',description:'Request bespoke design, one revision included. Domain and hosting are quoted separately. No purchase until an offer is agreed.',link:'/custom-sites/',cta:'Request quote'},
  {id:'museum',title:'Display your work in Museum MEME',kind:'Creative space',art:'gallery',mark:'MEME',price:'$5 / 30 days',description:'Reserve a guest slot, submit an image you have rights to use and pay only after approval. One-time rental.',link:'/museum/',cta:'View available slots'}
 ]);
-export function filtered(query,view,liked,basket,history){const ids={liked,basket,history}[view];const q=String(query||'').trim().toLowerCase();return offers.filter(x=>(!ids||ids.includes(x.id))&&(!q||[x.title,x.kind,x.description,x.price].join(' ').toLowerCase().includes(q)))}
+export function filtered(query,view,liked,basket,history,source=offers){const ids={liked,basket,history}[view];const q=String(query||'').trim().toLowerCase();return source.filter(x=>(!ids||ids.includes(x.id))&&(!q||[x.title,x.kind,x.description,x.price].join(' ').toLowerCase().includes(q)))}
 // Original vector previews illustrate the offered digital services; no supplier photos or inventory.
 const artwork={
  studio:'<svg viewBox="0 0 360 310" xmlns="http://www.w3.org/2000/svg"><rect x="18" y="34" width="302" height="215" rx="13" fill="#222" stroke="#646464"/><rect x="19" y="35" width="300" height="35" rx="12" fill="#353535"/><circle cx="36" cy="52" r="3" fill="#eee"/><circle cx="46" cy="52" r="3" fill="#999"/><circle cx="56" cy="52" r="3" fill="#666"/><rect x="38" y="87" width="262" height="97" rx="5" fill="#161c13"/><path d="M38 182 130 102l61 50 42-29 67 59z" fill="#343f2b"/><text x="54" y="120" font-family="system-ui,sans-serif" fill="#ddf3c7" font-size="12" font-weight="700">CREATE · PUBLISH</text><text x="54" y="147" font-family="system-ui,sans-serif" fill="#fff" font-size="20" font-weight="700">Your next idea.</text><rect x="38" y="198" width="77" height="35" rx="4" fill="#383838"/><rect x="132" y="198" width="77" height="35" rx="4" fill="#383838"/><rect x="226" y="198" width="74" height="35" rx="4" fill="#383838"/><rect x="253" y="115" width="88" height="160" rx="12" fill="#0b0b0b" stroke="#aaa" stroke-width="1.5"/><rect x="263" y="130" width="68" height="126" rx="7" fill="#292e22"/><rect x="274" y="148" width="46" height="6" rx="3" fill="#d9f9af"/><rect x="274" y="163" width="35" height="4" rx="2" fill="#a9b69b"/><rect x="274" y="178" width="46" height="38" rx="4" fill="#434d35"/><rect x="274" y="223" width="46" height="11" rx="5" fill="#d9f9af"/></svg>',
@@ -17,15 +19,15 @@ function put(key,value){try{localStorage.setItem('fj.shop.'+key,JSON.stringify(v
 function button(text,on,pressed){let b=document.createElement('button');b.textContent=text;b.onclick=on;if(pressed!==undefined)b.setAttribute('aria-pressed',String(pressed));return b}
 function node(tag,text){const n=document.createElement(tag);if(text)n.textContent=text;return n}
 if(typeof document!=='undefined'){
-let view='discover',index=0,liked=load('liked'),basket=load('basket'),history=load('history'),designs=load('designs'),timer=null;
+let currentOffers=offers,ownerUser=null,edits=[],view='discover',index=0,liked=load('liked'),basket=load('basket'),history=load('history'),designs=load('designs'),timer=null;
 function toggle(arr,id){return arr.includes(id)?arr.filter(x=>x!==id):[id,...arr]}
 function render(){
- const list=filtered($('search').value,view,liked,basket,history);if(index>=list.length)index=0;
+ const list=filtered($('search').value,view,liked,basket,history,currentOffers);if(index>=list.length)index=0;
  $('business-offer').hidden=view!=='discover'||!!$('search').value.trim();$('discover-heading').textContent=({discover:'Explore FJ',liked:'Liked offers',history:'Recently viewed',basket:'Saved offers'})[view]||'Explore FJ';
  const card=$('card');card.replaceChildren();const strip=$('offer-strip');strip.replaceChildren();$('counter').textContent=list.length?(index+1)+' / '+list.length:'0 / 0';$('prev').disabled=$('next').disabled=list.length<2;
  if(!list.length){const p=node('p','No offers match. Try Discover or clear search.');p.className='empty';card.append(p);return}
  const offer=list[index];history=[offer.id,...history.filter(x=>x!==offer.id)].slice(0,30);put('history',history);
- let art=node('div');art.className='art';art.dataset.art=offer.art;art.setAttribute('aria-hidden','true');art.innerHTML=artwork[offer.art];
+ let art=node('div');art.className='art';art.dataset.art=offer.art;art.setAttribute('aria-hidden','true');if(offer.imageUrl){const img=node('img');img.src=offer.imageUrl;img.alt='';art.append(img)}else art.innerHTML=artwork[offer.art];
  const body=node('div');body.className='item';
  const kind=node('p',offer.kind);kind.className='kind';body.append(kind,node('h2',offer.title));let price=node('p',offer.price);price.className='price';body.append(price,node('p',offer.description));
  const actions=node('div');actions.className='actions';const a=node('a',offer.cta);a.className='primary';a.href=offer.link;
@@ -33,14 +35,14 @@ function render(){
  body.append(actions);card.append(art,body);
  list.forEach((entry,i)=>{
   const thumb=button('',()=>{index=i;render();if(matchMedia('(max-width:510px)').matches)$('card').scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})},i===index);
-  const mark=node('span');mark.className='mini';mark.setAttribute('aria-hidden','true');mark.innerHTML=artwork[entry.art];
+  const mark=node('span');mark.className='mini';mark.setAttribute('aria-hidden','true');if(entry.imageUrl){const img=node('img');img.src=entry.imageUrl;img.alt='';mark.append(img)}else mark.innerHTML=artwork[entry.art];
   const info=node('span');info.className='mini-info';const title=node('strong',entry.title);const cost=node('span',entry.price);cost.className='mini-price';info.append(title,cost);thumb.append(mark,info);const tile=node('div');tile.className='offer-tile';const link=node('a',entry.cta);link.className='mini-cta';link.href=entry.link;tile.append(thumb,link);strip.append(tile)
  });
- if(view==='discover'&&list.length===offers.length&&!$('search').value.trim()){
+ if(view==='discover'&&list.length===currentOffers.length&&!$('search').value.trim()){
   const mock=button('',()=>document.querySelector('[data-view="design"]').click());mock.className='design-tile';const mark=node('span','+');mark.className='mini';mark.setAttribute('aria-hidden','true');const info=node('span');info.className='mini-info';const cost=node('span','Free digital mock-up');cost.className='mini-price';info.append(node('strong','Your design'),cost);mock.append(mark,info);const tile=node('div');tile.className='offer-tile';const launch=button('Open designer',()=>document.querySelector('[data-view="design"]').click());launch.className='mini-cta';tile.append(mock,launch);strip.append(tile)
  }
 }
-function move(delta){const n=filtered($('search').value,view,liked,basket,history).length;if(n){index=(index+delta+n)%n;render()}}
+function move(delta){const n=filtered($('search').value,view,liked,basket,history,currentOffers).length;if(n){index=(index+delta+n)%n;render()}}
 function stop(){if(timer)clearInterval(timer);timer=null;$('autoplay').setAttribute('aria-pressed','false');$('autoplay').textContent='Auto browse'}
 function auto(){if(timer){stop();return}timer=setInterval(()=>move(1),Number($('speed').value));$('autoplay').setAttribute('aria-pressed','true');$('autoplay').textContent='Pause'}
 $('autoplay').onclick=auto;$('speed').onchange=()=>{if(timer){stop();auto()}};document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
@@ -67,7 +69,17 @@ for(const b of document.querySelectorAll('[data-demo]'))b.onclick=()=>{
  document.querySelectorAll('[data-demo]').forEach(n=>n.setAttribute('aria-pressed',String(n===b)));
 };
 $('swedish-link').onclick=()=>$('svenska').open=true;
-const params=new URLSearchParams(location.search);const selected=params.get('offer');const n=offers.findIndex(x=>x.id===selected);if(n>=0)index=n;render();
+const params=new URLSearchParams(location.search);const selected=params.get('offer');const n=currentOffers.findIndex(x=>x.id===selected);if(n>=0)index=n;render();
+const host='https://fj-studio-commerce.jimyass.workers.dev';
+const ownerUID='hDbzbNTC7pOuU2UFCjFksopbgaG3';
+async function contentRequest(path,body,auth=false){const headers={Accept:'application/json'};if(auth){const u=ownerUser;if(!u)throw Error('Sign in as owner.');headers.Authorization='Bearer '+await u.getIdToken();if(u!==ownerUser)throw Error('Account changed.')}if(body)headers['Content-Type']='application/json';const r=await fetch(path,{headers,method:body?'POST':'GET',body:body?JSON.stringify(body):undefined,credentials:'omit',cache:'no-store'});const d=await r.json();if(!r.ok)throw Error(d.error||'Content unavailable.');return d;}
+function mergeItems(items){return offers.map((x,i)=>{const a=items.find(y=>y.id===x.id);return {...x,title:a?.title||x.title,description:a?.description||x.description,position:a?.position||i+1,...(a?.imageUrl===`/owner-content/image/shop/${x.id}`?{imageUrl:a.imageUrl}:{})}}).sort((a,b)=>a.position-b.position||offers.findIndex(x=>x.id===a.id)-offers.findIndex(x=>x.id===b.id))}
+async function loadContent(){try{const prior=currentOffers[index]?.id;const d=await contentRequest('/owner-content/public/shop');currentOffers=mergeItems(d.items||[]);index=Math.max(0,currentOffers.findIndex(x=>x.id===(selected||prior)));render()}catch{}}
+function fillEditor(){const id=$('shop-edit-id').value,offer=currentOffers.find(x=>x.id===id),edit=edits.find(x=>x.id===id);if(!offer)return;$('shop-edit-title').value=offer.title;$('shop-edit-description').value=offer.description;$('shop-edit-position').value=offer.position||offers.findIndex(x=>x.id===id)+1;$('shop-edit-image').value='';$('shop-edit-rights').checked=false;$('shop-edit-undo').disabled=$('shop-edit-reset').disabled=!edit?.revision}
+async function loadEditor(){edits=(await contentRequest('/owner-content/manage/shop',null,true)).items||[];fillEditor()}
+async function saveEditor(action){const id=$('shop-edit-id').value,edit=edits.find(x=>x.id===id),base={id,action,revision:edit?.revision||0};try{if(action==='save'){if(!$('shop-edit-rights').checked)throw Error('Confirm publishing rights.');const file=$('shop-edit-image').files[0];Object.assign(base,{title:$('shop-edit-title').value,description:$('shop-edit-description').value,position:Number($('shop-edit-position').value),rightsConfirmed:true,...(file?await encodeImage(file):{})})}else{if(!await askConfirm(action==='undo'?'Undo the last edit?':'Restore original offer?'))return;base.confirm=true;}await contentRequest('/owner-content/manage/shop',base,true);await loadContent();await loadEditor();$('shop-edit-status').textContent='Saved.'}catch(e){$('shop-edit-status').textContent=e.message}}
+if(location.origin===host){loadContent();Promise.all([import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js'),import('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js'),import('/firebase-config.js')]).then(([a,b,c])=>{const app=a.getApps()[0]||a.initializeApp(c.firebaseConfig);b.onAuthStateChanged(b.getAuth(app),u=>{ownerUser=u?.emailVerified&&u.uid===ownerUID?u:null;$('shop-manage').hidden=!ownerUser;$('shop-editor').hidden=true;edits=[]})}).catch(()=>{});}
+for(const x of offers){const o=node('option',x.title);o.value=x.id;$('shop-edit-id').append(o)}$('shop-edit-id').onchange=fillEditor;$('shop-manage').onclick=async()=>{if(!ownerUser)return;$('shop-editor').hidden=!$('shop-editor').hidden;if(!$('shop-editor').hidden){$('shop-edit-form').hidden=true;try{await loadEditor();if(ownerUser&&!$('shop-editor').hidden)$('shop-edit-form').hidden=false}catch(e){$('shop-edit-status').textContent=e.message}}};$('shop-edit-form').onsubmit=e=>{e.preventDefault();saveEditor('save')};$('shop-edit-undo').onclick=()=>saveEditor('undo');$('shop-edit-reset').onclick=()=>saveEditor('reset');
 if(params.get('lang')==='sv'){$('svenska').open=true;requestAnimationFrame(()=>$('svenska').scrollIntoView({block:'nearest'}))}
 else if(n>=0)requestAnimationFrame(()=>$('card').scrollIntoView({block:'nearest'}));
 }

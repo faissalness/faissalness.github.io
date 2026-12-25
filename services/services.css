@@ -61,3 +61,13 @@ body,body.fj-unified{background:#060606!important}
 .website-local{border-top:1px solid #333;padding-top:14px;margin-bottom:8px}
 @media(max-width:440px){.website-pdf-form .action>*{flex:1 0 100%;text-align:center}}
 @media print{body,body.fj-unified{background:white!important}.website-pdf-form,.website-hint,.website-local{display:none!important}}
+
+/* Search-first service catalog with compact results and clear touch targets. */
+.catalog,#workspace{box-shadow:none;border-radius:9px}
+.tool{min-height:48px;padding:8px;gap:3px}
+#tools{max-height:min(480px,54vh)}
+.catalog nav button{min-height:34px}
+#title{font-size:clamp(1.5rem,3vw,2rem);line-height:1.15}
+#desc{margin:0 0 12px}
+#status:empty{min-height:0;margin:0}
+@media(max-width:720px){.tool{min-height:44px}.catalog nav{max-height:112px}.catalog #tools{max-height:220px}.catalog #search{margin-bottom:3px}#workspace{min-height:0}}

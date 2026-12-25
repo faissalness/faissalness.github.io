@@ -1,3 +1,4 @@
+import {overlayList,applyMuseumOverlay} from './owner-content.mjs';
 import {gallerySeed} from './gallery-seed.mjs';
 import {billingCountry,recordReceipt} from './sales-ledger.mjs';
 import {gateway,gatewayAvailable,ownerRef} from './merchant.mjs';
@@ -112,10 +113,10 @@ export async function museumRoute(req,e,user){
  if(path==='/museum/exhibits'&&req.method==='GET'){
   const q=await db.prepare('SELECT id,caption,created_at,credit,source_url,license_url FROM museum_exhibits ORDER BY created_at DESC LIMIT 40').all();
   const stored=(q.results||[]).map(r=>({id:r.id,caption:r.caption,createdAt:r.created_at,credit:r.credit||null,sourceUrl:r.source_url||null,licenseUrl:r.license_url||null,imageUrl:'/museum/exhibit-image/'+r.id,seed:gallerySeed.some(s=>s.id===r.id),overridden:true}));
-  const ids=new Set(stored.map(x=>x.id));return json({exhibits:[...gallerySeed.filter(s=>!ids.has(s.id)).map(({sha256,...s})=>s),...stored]});
+  const ids=new Set(stored.map(x=>x.id));const base=[...gallerySeed.filter(s=>!ids.has(s.id)).map(({sha256,...s})=>s),...stored];const edits=await overlayList(db,'museum',isOwner(e,user));return json({exhibits:applyMuseumOverlay(base,edits,isOwner(e,user))});
  }
  const exhibit=path.match(/^\/museum\/exhibit-image\/([0-9a-f-]{36})$/);
- if(exhibit&&req.method==='GET'){const r=await db.prepare('SELECT * FROM museum_exhibits WHERE id=?').bind(exhibit[1]).first();if(!r)throw err(404,'Exhibit unavailable');return media(r);}
+ if(exhibit&&req.method==='GET'){const r=await db.prepare('SELECT * FROM museum_exhibits WHERE id=?').bind(exhibit[1]).first();if(!r||(await overlayList(db,'museum')).find(x=>x.id===exhibit[1])?.hidden)throw err(404,'Exhibit unavailable');return media(r);}
  if(!user?.sub||user.email_verified!==true)throw err(401,'Verified email sign-in required');
  const owner=isOwner(e,user);
  if(path.startsWith('/museum/owner/')&&!owner)throw err(403,'Owner only');
@@ -153,7 +154,7 @@ export async function museumRoute(req,e,user){
   return json({id,caption:d.caption.trim(),imageUrl:'/museum/exhibit-image/'+id},201);
  }
  if(path==='/museum/owner/exhibit-remove'){
-  if(!owner||!uuid(d.exhibitId))throw err(400,'Valid exhibit required');
+  if(!owner||!uuid(d.exhibitId)||d.confirm!==true)throw err(400,'Confirm removal of this exhibit');
   const r=await db.prepare('DELETE FROM museum_exhibits WHERE id=?').bind(d.exhibitId).run();if(!r.meta.changes)throw err(404,'Exhibit not found');
   return json({removed:true});
  }

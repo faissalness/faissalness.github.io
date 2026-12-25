@@ -10,13 +10,21 @@ const env=()=>({COMMERCE_DB:database(),COMMERCE_ORIGIN:origin,PUBLICATION_ORIGIN
 const request=(path,body,user='alice',country='SE')=>{const r=new Request(origin+path,{method:body===undefined?'GET':'POST',headers:{Authorization:'Bearer '+user,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});Object.defineProperty(r,'cf',{value:{country}});return r;};
 const project={version:1,theme:'orbit',language:'en',name:'Test page',tagline:'Hello',blocks:[{title:'Test',body:'Public info'}]};
 let paidVersion='paid-v1';const draft=(slug,paid=false)=>({slug,pageCount:1,project,acceptedTermsVersion:paid?paidVersion:FREE_VERSION,territoryConfirmed:paid,recurringConfirmed:paid});
+import {owner as reviewer} from './studio-fixture.mjs';
+async function reviewedPage(w,e){
+ e.MUSEUM_OWNER_UID=reviewer;
+ const call=(user,data)=>{const r=request('/studio/reviews',data,user);r.headers.set('Origin',origin);return w.fetch(r,e)};
+ const review=await call('alice',{...draft('free-page'),operation:'request',confirm:true});
+ assert.equal(review.status,200);
+ return call(reviewer,{operation:'approve',id:(await review.json()).id,confirm:true});
+}
 const auth=async t=>({sub:t,email_verified:true});
 test('free and paid gated, authoritative quote and no direct checkout',async()=>{
  const e=env();const w=makeWorker({authenticate:auth});
  assert.equal(ready(e),false);assert.equal(quote({sku:'publish',subtotal:1}).subtotal,1000);
  assert.throws(()=>quote({sku:'equb'}));
  assert.equal((await w.fetch(request('/checkout',{sku:'publish'}),e)).status,503);
- assert.equal((await w.fetch(request('/studio/publish',draft('free-page')),e)).status,200);
+ assert.equal((await reviewedPage(w,e)).status,200);
  assert.equal((await w.fetch(request('/studio/publish',draft('paid-page',true)),e)).status,503);
 });
 test('private provider, international scope, no payment on redirect, exact proof and idempotent fulfillment',async()=>{
@@ -29,7 +37,7 @@ test('private provider, international scope, no payment on redirect, exact proof
   throw Error('Unexpected private operation');
  }};
  const w=makeWorker({authenticate:auth});
- assert.equal((await w.fetch(request('/studio/publish',draft('free-page')),e)).status,200);
+ assert.equal((await reviewedPage(w,e)).status,200);
  const s=await (await w.fetch(request('/studio/status'),e)).json();assert.equal(s.checkoutReady,true);assert.match(s.termsVersion,/^paid-v1-[0-9a-f]{16}$/);paidVersion=s.termsVersion;assert.ok(s.termsText.includes('Synthetic authorized address (test only)'));const a=await (await w.fetch(new Request(origin+'/studio/status'),e)).json();assert.ok(!a.termsText.includes('Synthetic authorized address (test only)'));assert.equal(a.checkoutReady,false);
  const p=await (await w.fetch(request('/studio/publish',draft('paid-page',true),'alice','US'),e)).json();assert.equal(p.status,'checkout_required');assert.equal(created,1);
  assert.equal((await w.fetch(new Request(pub+'/s/paid-page'),e)).status,404);

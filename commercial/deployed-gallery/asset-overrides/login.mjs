@@ -39,13 +39,13 @@ const copy={
 if(studio){
  Object.assign(copy.en,{
   back:"Back to Studio",info:"Sign in with your verified FJ email to publish.",
-  membership:"Creating an FJ account also requests membership. Only private tools need separate approval.",
+  membership:"Creating an FJ account also requests membership. Free FJ hosting and private tools have separate approvals.",
   returnHere:"Return to this tab and sign in. If you closed it, reopen Studio in this browser and choose Publish.",
   verified:"Signed in. Choose “Back to Studio” to continue."
  });
  Object.assign(copy.sv,{
   back:"Tillbaka till Studio",info:"Logga in med din bekräftade FJ-e-postadress för att publicera.",
-  membership:"När du skapar ett FJ-konto ansöker du också om medlemskap. Bara privata verktyg kräver separat godkännande.",
+  membership:"När du skapar ett FJ-konto ansöker du också om medlemskap. Gratis webbhotell hos FJ och privata verktyg har separata godkännanden.",
   returnHere:"Gå tillbaka till den här fliken och logga in. Om du stängt fliken öppnar du Studio i samma webbläsare och väljer Publish.",
   verified:"Du är inloggad. Välj ”Tillbaka till Studio” för att fortsätta."
  });

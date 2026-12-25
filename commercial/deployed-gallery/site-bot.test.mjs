@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import {fixture,owner,project,host} from './studio-fixture.mjs';
 import {handleBot} from './bot.mjs';
 test('Opt-in, strict names, owner-only change with cooldown, paid and suspended exclusions',async()=>{
- const {publish,api,view,sql,w,e}=fixture();
- for(const botName of ['<script>','FJ Admin','evil.test','\u202e','a'.repeat(33)])assert.equal((await publish('a','alpha',{project:{...project,botName}})).status,400);
- assert.equal((await publish('a','alpha')).status,200);
+ const {approve,publish,api,view,sql,w,e}=fixture();
+ for(const botName of ['<script>','FJ Admin','evil.test','\u202e','a'.repeat(33)])assert.equal((await approve('a','alpha',{project:{...project,botName}})).status,400);
+ assert.equal((await approve('a','alpha')).status,200);
  assert(!(await(await view('alpha')).text()).includes('/bot/?site'));
  const change=(account,botName)=>api(account,{operation:'assistant',slug:'alpha',confirm:true,botName});
  assert.equal((await change('b','Bogus')).status,404);
@@ -33,8 +33,8 @@ test('Opt-in, strict names, owner-only change with cooldown, paid and suspended 
  assert.equal((await w.fetch(new Request(host+'/bot/status?site=two'),e)).status,404);
 });
 test('Isolated public context, visitor auth, consent, shared quota and origin gates',async()=>{
- const {publish,e,sql}=fixture();
- for(const key of ['red','blue'])assert.equal((await publish(key,key,{project:{...project,name:key+'-store',botName:'Guide',contact:'contact@example.com',blocks:[{title:'Menu',body:key+'-soup'}]}})).status,200);
+ const {approve,publish,e,sql}=fixture();
+ for(const key of ['red','blue'])assert.equal((await approve(key,key,{project:{...project,name:key+'-store',botName:'Guide',contact:'contact@example.com',blocks:[{title:'Menu',body:key+'-soup'}]}})).status,200);
  let count=0,input='';
  Object.assign(e,{BOT_AI_ENABLED:'true',BOT_FREE_PLAN_REVIEWED:'true',AI:{run:async(model,opt)=>{count++;input=JSON.stringify(opt.messages);return {choices:[{message:{content:'The soup is ready.'},finish_reason:'stop'}]}}}});
  const send=(slug,uid='visitor',body={},origin=host,when=1810000000)=>handleBot(new Request(host+'/bot/ask?site='+slug,{method:'POST',headers:{Origin:origin,Authorization:'Bearer '+uid,'Content-Type':'application/json'},body:JSON.stringify({consent:true,mode:'chat',question:'What is on the menu?',...body})}),e,{verifyFirebaseIdToken:async token=>({sub:token,email_verified:token!=='pending'}),now:()=>when,fetcher:()=>{throw Error('external call blocked')}});
