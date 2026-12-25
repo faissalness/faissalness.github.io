@@ -1,4 +1,5 @@
-import {pageHTML,tagged,verifiedView} from './external-hosts.mjs';
+import {settleVerification} from './external-verification.mjs';
+import {pageHTML,tagged} from './external-hosts.mjs';
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 const API='https://api.github.com',enc=new TextEncoder();
 const loginOK=s=>typeof s==='string'&&/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/.test(s);
@@ -50,7 +51,7 @@ export async function selectedInstallation(fetcher,c,token,repo){
  return {id:r.json.id,jwt};
 }
 export function installURL(c){return 'https://github.com/apps/'+c.appSlug+'/installations/new';}
-export async function deployGitHub(fetcher,c,repo,html,installation){
+export async function deployGitHub(fetcher,c,repo,html,installation,e,user){
  const path='/repos/'+repo.owner+'/'+repo.name;
  const r=await gh(fetcher,'/app/installations/'+installation.id+'/access_tokens','POST',installation.jwt,{repository_ids:[repo.id],permissions:{contents:'write',pages:'write',administration:'write',metadata:'read'}});
  const token=r.json?.token;
@@ -70,7 +71,7 @@ export async function deployGitHub(fetcher,c,repo,html,installation){
   const expected='https://'+repo.owner.toLowerCase()+'.github.io/'+repo.name+'/';
   let canonical=pages.json?.html_url;if(!canonical){const check=await gh(fetcher,path+'/pages','GET',token);canonical=check.ok?check.json?.html_url:null;}
   if(canonical!==expected&&canonical!==expected.slice(0,-1))throw fail(502,'GitHub accepted setup but did not confirm the expected Pages address. Check your new repository.');
-  result={status:await verifiedView(fetcher,expected,repo.marker)?'published':'provider_accepted',url:expected};
+  result=await settleVerification(e,user,fetcher,{provider:'github',slug:repo.name,url:expected,marker:repo.marker});
  }finally{try{revoked=(await gh(fetcher,'/installation/token','DELETE',token)).ok;}catch{}}
  return {...result,repositoryTokenRevoked:revoked};
 }

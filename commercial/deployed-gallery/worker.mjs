@@ -1,3 +1,4 @@
+import {verifyExternal,expireExternalVerification} from './external-verification.mjs';
 import {frequencyBridge} from './frequency-bridge.mjs';
 import {safeSignInNext} from './sign-in-next.mjs';
 import {starterRoute,starterWebhook,reconcileStarterPending} from './starter.mjs';
@@ -31,7 +32,7 @@ async function bodyJSON(req,limit=32768){
 export function makeWorker({authenticate=verifyFirebaseIdToken}={}){
  async function identity(req){const bearer=req.headers.get('Authorization')?.match(/^Bearer (\S+)$/);return bearer&&await authenticate(bearer[1]);}
  return {
- async scheduled(controller,env){try{await reconcilePending(env);await museumReconcilePending(env);await purgeExpiredCustomSites(env);await expireReviews(env);}finally{try{await reconcileStarterPending(env);}catch{}}},
+ async scheduled(controller,env){try{await reconcilePending(env);await museumReconcilePending(env);await purgeExpiredCustomSites(env);await expireReviews(env);}finally{try{await reconcileStarterPending(env);}catch{}try{await expireExternalVerification(env);}catch{}}},
  async fetch(req,env){try{
     const url=new URL(req.url),path=url.pathname;
     if(env.PUBLICATION_ORIGIN&&url.origin===env.PUBLICATION_ORIGIN)return await publicSite(req,env);
@@ -76,6 +77,7 @@ export function makeWorker({authenticate=verifyFirebaseIdToken}={}){
     if(path==='/studio/export-bot')return json(await manageExportBot(req,env,await identity(req),bodyJSON));
     if(path.startsWith('/studio/external/callback/'))return callbackPage(req);
     if(path.startsWith('/studio/external/oauth/'))return json(await oauthRoute(req,env,await identity(req),path==='/studio/external/oauth/drop/publish'?r=>bodyJSON(r,524288):/^\/studio\/external\/oauth\/(?:pages|netlify|github)\/(?:publish|resume)$/.test(path)||path==='/studio/external/oauth/drop/start'?r=>bodyJSON(r,98304):bodyJSON));
+    if(path==='/studio/external/verify')return json(await verifyExternal(req,env,await identity(req),r=>bodyJSON(r,16384)));
     if(path==='/studio/external/status'){const user=await identity(req);return json({...await externalHost(req,env,user,bodyJSON),connections:oauthStatus(env,user)});}
     if(path.startsWith('/studio/external/'))return json(await externalHost(req,env,await identity(req),['/studio/external/pages/publish','/studio/external/boomurl/request','/studio/external/boomurl/publish'].includes(path)?r=>bodyJSON(r,98304):bodyJSON));
     if(path==='/studio/sites')return await manageSites(req,env,await identity(req),r=>bodyJSON(r,2048));

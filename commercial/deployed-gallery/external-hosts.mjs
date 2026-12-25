@@ -1,3 +1,4 @@
+import {settleVerification} from './external-verification.mjs';
 import {blake3} from './vendor/noble-hashes/blake3.js';
 import {validate} from './studio.mjs';
 import {renderExport,validEmail,internationalNumber} from './asset-overrides/studio/hosted-view.mjs';
@@ -11,7 +12,7 @@ const epoch=()=>Math.floor(Date.now()/1000);
 const BASE='https://boomurl.com/api/v1';
 const CF='https://api.cloudflare.com/client/v4';
 export async function tagged(html){const marker=await digest(html);return {html:html.replace('</head>','<meta name="fj-publication" content="'+marker+'"></head>'),marker};}
-export async function verifiedView(fetcher,url,marker){try{const r=await fetcher(url,{method:'GET',redirect:'error',signal:AbortSignal.timeout(7000)});if(!r.ok||!r.headers.get('Content-Type')?.toLowerCase().includes('text/html')||!r.body)return false;const reader=r.body.getReader(),decoder=new TextDecoder();let size=0,all='';while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>262144){await reader.cancel();return false;}all+=decoder.decode(value,{stream:true});}all+=decoder.decode();return all.includes('name=\"fj-publication\" content=\"'+marker+'\"');}catch{return false;}}
+export {verifiedView} from './external-verification.mjs';
 
 async function provider(fetcher,path,method='GET',body,key){
  let r;try{r=await fetcher(BASE+path,{method,headers:{Accept:'application/json',...(body?{'Content-Type':'application/json'}:{}),...(key?{Authorization:'Bearer '+key}:{})},...(body?{body:JSON.stringify(body)}:{}),redirect:'error',signal:AbortSignal.timeout(9000)})}catch{throw fail(503,'Hosting provider unavailable. Check your account before retrying.');}
@@ -95,7 +96,7 @@ export async function externalHost(req,e,user,readBody,fetcher=fetch){
   const url=siteURL(r.json?.url,data.slug);
   if(!url)throw fail(502,'Provider returned an unexpected address. Check your account.');
   // Provider-confirmed canonical URL; confirm public GET before reporting live. Fixed host only, no redirects.
-  result={status:await verifiedView(fetcher,url,marker)?'published':'provider_accepted',url};
+  result=await settleVerification(e,user,fetcher,{provider:'boomurl',slug:data.slug,url,marker});
  }catch(e){problem=e;}finally{revoked=await revoke(fetcher,key,label);}
  if(problem)throw fail(problem.status||503,problem.message+(revoked?'':' Review and revoke the temporary FJ-Studio key in BoomURL if it remains.'));
  return {...result,temporaryKeyRevoked:revoked};
@@ -146,5 +147,5 @@ export async function deployPages(e,user,d,fetcher,token,rateLimited=false){
  const form=new FormData();form.set('manifest',JSON.stringify({'/index.html':hash}));form.set('branch','main');
  const deployment=await cf(fetcher,path+'/deployments','POST',token,form);
  if(!deployment.ok||!deployment.result?.id)throw fail(502,'Cloudflare did not confirm deployment. Check your project dashboard.');
- return {url,status:await verifiedView(fetcher,url,marker)?'published':'provider_accepted',revokeToken:true};
+ return {...await settleVerification(e,user,fetcher,{provider:'pages',slug:d.slug,url,marker}),revokeToken:true};
 }

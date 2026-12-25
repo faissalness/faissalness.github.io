@@ -1,3 +1,4 @@
+import {settleVerification} from './external-verification.mjs';
 import {pageHTML,tagged,verifiedView} from './external-hosts.mjs';
 import {verifiedOwner} from './studio.mjs';
 const CF='https://api.cloudflare.com/client/v4',terms='https://www.cloudflare.com/terms/',privacy='https://www.cloudflare.com/privacypolicy/';
@@ -70,5 +71,5 @@ export async function dropRoute(req,e,user,readBody,fetcher,seal,unseal){
   // If route propagation has lagged, explicitly enable only the newly uploaded script.
   try{await call(fetcher,base+'/scripts/'+d.slug+'/subdomain','POST',{enabled:true,previews_enabled:false},account.apiToken);}catch{}
  }
- return {status:(verified||await verifiedView(fetcher,url,marker))?'preview':'provider_accepted',url,claimUrl,expires};
+ return await settleVerification(e,user,fetcher,{provider:'drop',slug:d.slug,url,marker,claimUrl,expires},verified);
 }

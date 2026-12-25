@@ -50,7 +50,11 @@ test('Fail closed for unsupported challenge, forge/missing consent, cooldown, in
  delete f.e.STUDIO_DROP_READY;assert.equal(oauthStatus(f.e).drop,false);await assert.rejects(()=>f.api('start',d),{status:503});
  const bad=await setup({malformedChallenge:true});await assert.rejects(()=>bad.api('start',bad.payload),{status:502});
  const badClaim=await setup({invalidClaim:true}),b=await badClaim.api('start',badClaim.payload);await assert.rejects(()=>badClaim.api('publish',{...badClaim.payload,ticket:b.ticket,checkpoints:proof()}),{status:502});assert.equal(badClaim.calls.length,2);
- const ph=await setup({placeholder:true}),p=await ph.api('start',ph.payload);assert.equal((await ph.api('publish',{...ph.payload,ticket:p.ticket,checkpoints:proof()})).status,'provider_accepted');
+ const ph=await setup({placeholder:true}),p=await ph.api('start',ph.payload);const accepted=await ph.api('publish',{...ph.payload,ticket:p.ticket,checkpoints:proof()});assert.equal(accepted.status,'provider_accepted');assert(!('url' in accepted));assert(!('claimUrl' in accepted));assert.doesNotMatch(JSON.stringify(accepted),/claimToken|synthetic-temporary/);
+ ph.sql.exec('UPDATE studio_external_verifications SET checked_at=0');
+ const {verifyExternal}=await import('./external-verification.mjs');const before=ph.calls.length;
+ const out=await verifyExternal(new Request(host+'/studio/external/verify',{method:'POST',headers:{Origin:host,'Content-Type':'application/json'},body:JSON.stringify({ticket:accepted.verificationTicket})}),ph.e,user,r=>r.json(),async(url,opt)=>{assert.equal(url,'https://test-site.new-preview.workers.dev/');assert.equal(opt.method,'GET');assert(!opt.headers);return new Response(ph.page(),{headers:{'Content-Type':'text/html'}})});
+ assert.equal(out.status,'preview');assert.equal(out.claimUrl,claimUrl);assert.equal(ph.calls.length,before);
 });
 test('Only project-bearing endpoints permit bounded larger JSON; Drop checkpoint cap stays 512KiB',async()=>{
  const {e,w,payload}=await setup(),body=JSON.stringify({...payload,ticket:'x'.repeat(40000),checkpoints:'x'});

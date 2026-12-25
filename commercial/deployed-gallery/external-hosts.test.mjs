@@ -26,9 +26,9 @@ test('direct publishing verifies a code, builds a static export, validates live 
 test('reject missing consent, unverified user, cross-origin, notes, cooldown, changed draft and cross-user challenge',async()=>{const f=setup();await assert.rejects(()=>f.api('boomurl/request',{...payload,accepted:false}),{status:400});await assert.rejects(()=>f.api('boomurl/request',payload,{...owner,email_verified:false}),{status:401});await assert.rejects(()=>f.api('boomurl/request',payload,owner,'https://evil.example'),{status:403});await assert.rejects(()=>f.api('boomurl/request',{...payload,project:{...project,notes:'private'}}),{status:400});const r=await f.api('boomurl/request',payload);await assert.rejects(()=>f.api('boomurl/request',payload),{status:429});await assert.rejects(()=>f.api('boomurl/publish',{...payload,challenge:r.challenge,code:'123456',project:{...project,name:'Changed'}}),{status:409});await assert.rejects(()=>f.api('boomurl/publish',{...payload,challenge:r.challenge,code:'123456'},{...owner,sub:'u2'}),{status:409});assert.equal(f.calls.length,1);});
 test('status gated, route is not forwarded to studio publish, no live requests',async()=>{const f=fixture();const r=await f.w.fetch(new Request(host+'/studio/external/status'),f.e);assert.deepEqual(await r.json(),{boomurl:false,pages:false,verified:false,connections:{pages:false,netlify:false,github:false,drop:false,firebase:false,neocities:false,gitlab:false}});});
 test('Cloudflare Pages creates new project, scopes asset JWT to asset requests, uploads matching manifest, verifies content',async()=>{
- const f=setup();f.e.STUDIO_EXTERNAL_PAGES='true';const accountId='a'.repeat(32),token='cf_test_'+('x'.repeat(40)),jwt='test.upload.jwt',d={...payload,accountId,token};
+ const f=setup();f.e.STUDIO_EXTERNAL_PAGES='true';f.e.STUDIO_OAUTH_SEAL_KEY='synthetic-key-for-pages-readback-only-not-a-real-credential';let available=false;const accountId='a'.repeat(32),token='cf_test_'+('x'.repeat(40)),jwt='test.upload.jwt',d={...payload,accountId,token};
  let html='',hash='',calls=[];const network=async(url,o)=>{calls.push(url);const path=new URL(url).pathname;
-  if(url==='https://test-site.pages.dev/')return new Response(html,{headers:{'Content-Type':'text/html'}});
+  if(url==='https://test-site.pages.dev/')return new Response(available?html:'<html>Placeholder</html>',{headers:{'Content-Type':'text/html'}});
   assert.equal(new URL(url).hostname,'api.cloudflare.com');assert.equal(o.headers.Authorization,'Bearer '+(path.startsWith('/client/v4/pages/assets/')?jwt:token));
   const data=o.body instanceof FormData?o.body:o.body?JSON.parse(o.body):undefined;
   if(path.endsWith('/projects/test-site')&&o.method==='GET')return Response.json({success:false},{status:404});
@@ -40,7 +40,11 @@ test('Cloudflare Pages creates new project, scopes asset JWT to asset requests, 
   if(path.endsWith('/deployments')){assert.equal(data.get('branch'),'main');assert.deepEqual(JSON.parse(data.get('manifest')),{'/index.html':hash});return Response.json({success:true,result:{id:'mock-id'}})}
   throw Error('Unexpected mocked request '+url);
  };
- assert.deepEqual(await f.api('pages/publish',d,owner,host,network),{status:'published',url:'https://test-site.pages.dev/',revokeToken:true});assert.equal(calls.length,8);assert.doesNotMatch(JSON.stringify(f.sql.prepare('SELECT * FROM studio_external_attempts').get()),/cf_test_|user@example.com/);
+ const accepted=await f.api('pages/publish',d,owner,host,network);assert.equal(accepted.status,'provider_accepted');assert(!('url' in accepted));assert.equal(accepted.revokeToken,true);assert.match(accepted.verificationTicket,/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/);assert.equal(calls.length,8);
+ f.sql.exec('UPDATE studio_external_verifications SET checked_at=0');available=true;
+ const {verifyExternal}=await import('./external-verification.mjs');
+ const out=await verifyExternal(new Request(host+'/studio/external/verify',{method:'POST',headers:{Origin:host,'Content-Type':'application/json'},body:JSON.stringify({ticket:accepted.verificationTicket})}),f.e,owner,r=>r.json(),network);
+ assert.deepEqual(out,{status:'published',url:'https://test-site.pages.dev/'});assert.equal(calls.length,9);assert.equal(calls.filter(u=>u.endsWith('/deployments')).length,1);assert.doesNotMatch(JSON.stringify(f.sql.prepare('SELECT * FROM studio_external_attempts').get()),/cf_test_|user@example.com/);
  await assert.rejects(()=>f.api('pages/publish',d,owner,host,network),{status:429});
 });
 test('Cloudflare existing project is not overwritten; provider placeholder cannot be called published',async()=>{
@@ -53,5 +57,5 @@ test('Cloudflare existing project is not overwritten; provider placeholder canno
  if(url.endsWith('/test-site')&&o.method==='PUT')return Response.json({url:'https://test-site.boomurl.me/'},{status:201});
  return new Response('<html>Placeholder</html>',{headers:{'Content-Type':'text/html'}});
  };
- const result=await g.api('boomurl/publish',{...payload,challenge:r.challenge,code:'123456'},owner,host,fetcher);assert.equal(result.status,'provider_accepted');assert.equal(result.temporaryKeyRevoked,false);
+ const result=await g.api('boomurl/publish',{...payload,challenge:r.challenge,code:'123456'},owner,host,fetcher);assert.equal(result.status,'provider_accepted');assert.equal(result.temporaryKeyRevoked,false);assert(!('url' in result));
 });
