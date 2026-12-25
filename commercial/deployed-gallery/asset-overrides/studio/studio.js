@@ -438,27 +438,27 @@ if(typeof document!=="undefined"){
  $("cf-send").onclick=pagesAction;
  let oauthConnection=null,oauthChannel=null,oauthPopup=null,oauthTimeout=null,oauthGeneration=0;
  function currentProvider(){return selectedHost==="pages"?"pages":selectedHost==="more"?$("other-host").value:null;}
- function clearOAuth(){oauthGeneration++;oauthConnection=null;if(oauthChannel)oauthChannel.close();oauthChannel=null;clearTimeout(oauthTimeout);oauthTimeout=null;if(oauthPopup&&!oauthPopup.closed)try{oauthPopup.close()}catch{}oauthPopup=null;$("oauth-ready").hidden=true;$("oauth-result").hidden=true;$("oauth-consent").checked=false;$("oauth-connect").disabled=false;}
+ function clearOAuth(){oauthGeneration++;oauthConnection=null;if(oauthChannel)oauthChannel.close();oauthChannel=null;clearTimeout(oauthTimeout);oauthTimeout=null;if(oauthPopup&&!oauthPopup.closed)try{oauthPopup.close()}catch{}oauthPopup=null;$("oauth-ready").hidden=true;$("oauth-result").hidden=true;$("oauth-consent").checked=false;$("oauth-connect").disabled=false;$("oauth-personal").checked=false;$("github-install").hidden=true;$("oauth-slug").readOnly=false;$("oauth-account").disabled=false;$("oauth-publish").textContent="Publish";}
  async function loadOAuth(){
   const provider=currentProvider(),generation=oauthGeneration;
   $("oauth-panel").hidden=true;$("oauth-connect").hidden=true;$("oauth-signin").hidden=true;$("oauth-state").textContent="";
-  if(!["pages","netlify"].includes(provider)||!commercial)return;
+  if(!["pages","netlify","github"].includes(provider)||!commercial)return;
   try{const first=await request("/studio/external/status");if(provider!==currentProvider()||generation!==oauthGeneration||!first.connections?.[provider])return;
    await connectAuth();const status=await request("/studio/external/status");if(provider!==currentProvider()||generation!==oauthGeneration||!status.connections?.[provider])return;
    $("provider-state").hidden=true;$("oauth-panel").hidden=false;
    if(!status.verified){$("oauth-signin").hidden=false;$("oauth-state").textContent="Sign in with a verified email.";return;}
-   $("oauth-connect").hidden=false;$("oauth-state").textContent="Connect your account securely.";
+   $("oauth-connect").hidden=false;$("oauth-state").textContent="Connect your account securely.";$("oauth-personal-label").hidden=provider!=="github";
    if(!$("oauth-slug").value)$("oauth-slug").value="site-"+crypto.randomUUID().slice(0,8);
   }catch{if(generation===oauthGeneration&&provider===currentProvider())$("oauth-state").textContent="Connection unavailable.";}
  }
  function oauthRequest(provider,action,d){return request("/studio/external/oauth/"+provider+"/"+action,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)});}
  $("oauth-connect").onclick=async()=>{
-  const provider=currentProvider(),who=publishUser;if(!["pages","netlify"].includes(provider)||!who?.emailVerified||externalBusy)return;
+  const provider=currentProvider(),who=publishUser;if(!["pages","netlify","github"].includes(provider)||!who?.emailVerified||externalBusy)return;
   clearOAuth();const generation=oauthGeneration;
   let popup;try{popup=window.open("about:blank","_blank");if(!popup)throw Error();popup.opener=null;}catch{$("oauth-state").textContent="Allow the sign-in tab and try again.";return;}oauthPopup=popup;
   externalBusy=true;$("oauth-connect").disabled=true;$("oauth-state").textContent="Opening provider sign-in…";
   try{const s=await oauthRequest(provider,"start",{consent:true});if(who!==publishUser||generation!==oauthGeneration||provider!==currentProvider())return;
-   const u=new URL(s.authorizationUrl);if(u.protocol!=="https:"||u.username||u.password||u.hostname!==(provider==="pages"?"dash.cloudflare.com":"app.netlify.com")||u.pathname!==(provider==="pages"?"/oauth2/auth":"/authorize")||!/^([a-f0-9]{64})$/.test(s.state))throw Error("Unexpected sign-in address.");
+   const u=new URL(s.authorizationUrl);if(u.protocol!=="https:"||u.username||u.password||u.hostname!==(provider==="pages"?"dash.cloudflare.com":provider==="github"?"github.com":"app.netlify.com")||u.pathname!==(provider==="pages"?"/oauth2/auth":provider==="github"?"/login/oauth/authorize":"/authorize")||!/^([a-f0-9]{64})$/.test(s.state))throw Error("Unexpected sign-in address.");
    oauthChannel=new BroadcastChannel("fj-host-"+s.state);oauthChannel.onmessage=async({data})=>{
     if(generation!==oauthGeneration||who!==publishUser||provider!==currentProvider()||data?.state!==s.state||data?.provider!==provider)return;
     oauthChannel.close();oauthChannel=null;clearTimeout(oauthTimeout);oauthTimeout=null;
@@ -473,15 +473,28 @@ if(typeof document!=="undefined"){
    popup.location.href=u.href;$("oauth-state").textContent="Authorize in the new tab, then return here.";
   }catch(e){if(generation===oauthGeneration){clearOAuth();$("oauth-state").textContent=e.message;$("oauth-connect").disabled=false;}}finally{externalBusy=false;}
  };
+ $("github-approve").onclick=()=>{
+  const conn=oauthConnection;if(!conn?.installationUrl||conn.provider!=="github")return;
+  try{const u=new URL(conn.installationUrl);if(u.origin!=="https://github.com"||u.username||u.password||u.search||u.hash||!/^\/apps\/[a-z0-9][a-z0-9-]+\/installations\/new$/.test(u.pathname))throw Error();
+   if(oauthChannel)oauthChannel.close();oauthChannel=new BroadcastChannel("fj-github-install");oauthChannel.onmessage=({data})=>{if(data?.returned&&oauthConnection===conn){$("oauth-state").textContent="Return complete. Checking repository…";oauthChannel.close();oauthChannel=null;$("oauth-publish").click();}};
+   const popup=window.open("about:blank","_blank");if(!popup)throw Error();popup.opener=null;oauthPopup=popup;popup.location.href=u.href;$("oauth-state").textContent="Approve only the new repository, then return here.";
+  }catch{$("oauth-state").textContent="Allow the GitHub approval tab and try again.";}
+ };
  $("oauth-publish").onclick=async()=>{
   const conn=oauthConnection,slug=normalizeSlug($("oauth-slug").value),bot=exportChoice();if(externalBusy||!conn||conn.who!==publishUser)return;
-  if(!slug||!$("oauth-consent").checked){$("oauth-state").textContent="Choose an address and confirm public publishing.";return;}
+  if(!slug||!$("oauth-consent").checked||(conn.provider==="github"&&!$("oauth-personal").checked)){$("oauth-state").textContent=conn.provider==="github"?"Confirm personal, public publishing and choose an address.":"Choose an address and confirm public publishing.";return;}
   if(Date.now()/1000>=conn.expires){clearOAuth();$("oauth-connect").hidden=false;$("oauth-state").textContent="Connection expired. Connect again.";return;}
-  const generation=oauthGeneration;externalBusy=true;$("oauth-publish").disabled=true;$("oauth-disconnect").disabled=true;$("oauth-state").textContent="Publishing…";
-  try{const r=await oauthRequest(conn.provider,"publish",{ticket:conn.ticket,accountId:$("oauth-account").value,accepted:true,pageCount:1,slug,project:publicProject(model),bot:typeof bot==="object"?bot.id:!!bot});if(generation!==oauthGeneration||conn.who!==publishUser)return;
-   const u=new URL(r.url),suffix=conn.provider==="pages"?".pages.dev":".netlify.app";if(u.protocol!=="https:"||u.username||u.password||u.port||u.search||u.hash||u.pathname!=="/"||!(u.hostname===slug+suffix||conn.provider==="pages"&&u.hostname.startsWith(slug+"-")&&u.hostname.endsWith(suffix)))throw Error("Unexpected website address.");
-   $("oauth-result").href=u.href;$("oauth-result").hidden=false;$("oauth-state").textContent=r.status==="published"?"Published.":"Provider accepted. Check your website.";
-  }catch(e){if(generation===oauthGeneration)$("oauth-state").textContent=e.message;}finally{externalBusy=false;$("oauth-publish").disabled=false;$("oauth-disconnect").disabled=false;if(generation===oauthGeneration){oauthConnection=null;$("oauth-ready").hidden=true;$("oauth-connect").hidden=false;}}
+  const generation=oauthGeneration;let pending=false;externalBusy=true;$("oauth-publish").disabled=true;$("oauth-disconnect").disabled=true;$("oauth-state").textContent="Publishing…";
+  try{const r=await oauthRequest(conn.provider,conn.installationUrl?"resume":"publish",{ticket:conn.ticket,accountId:$("oauth-account").value,accepted:true,pageCount:1,slug,project:publicProject(model),bot:typeof bot==="object"?bot.id:!!bot,...(conn.provider==="github"?{personalUse:true}:{})});if(generation!==oauthGeneration||conn.who!==publishUser)return;
+   if(conn.provider==="github"&&r.status==="installation_required"){
+    const u=new URL(r.installationUrl);if(u.origin!=="https://github.com"||u.search||u.hash||u.username||u.password||!/^\/apps\/[a-z0-9][a-z0-9-]+\/installations\/new$/.test(u.pathname)||typeof r.ticket!=="string"||r.repository.toLowerCase()!==($("oauth-account").value+"/"+slug).toLowerCase())throw Error("Unexpected repository approval request.");
+    pending=true;oauthConnection={...conn,ticket:r.ticket,expires:r.expires,installationUrl:u.href};$("github-repository").textContent=r.repository;$("github-install").hidden=false;$("oauth-slug").readOnly=true;$("oauth-account").disabled=true;$("oauth-publish").textContent="Continue publishing";$("oauth-state").textContent="GitHub needs permission for your new repository.";return;
+   }
+   const u=new URL(r.url),suffix=conn.provider==="pages"?".pages.dev":".netlify.app";
+   const hostOK=conn.provider==="github"?u.hostname===$("oauth-account").value.toLowerCase()+".github.io"&&u.pathname==="/"+slug+"/":u.pathname==="/"&&(u.hostname===slug+suffix||conn.provider==="pages"&&u.hostname.startsWith(slug+"-")&&u.hostname.endsWith(suffix));
+   if(u.protocol!=="https:"||u.username||u.password||u.port||u.search||u.hash||!hostOK)throw Error("Unexpected website address.");
+   $("oauth-result").href=u.href;$("oauth-result").hidden=false;$("oauth-state").textContent=r.status==="published"?"Published.":conn.provider==="github"?"GitHub accepted. Pages may take up to 10 minutes.":"Provider accepted. Check your website.";
+  }catch(e){if(generation===oauthGeneration)$("oauth-state").textContent=e.message;}finally{externalBusy=false;$("oauth-publish").disabled=false;$("oauth-disconnect").disabled=false;if(generation===oauthGeneration&&!pending){oauthConnection=null;$("oauth-ready").hidden=true;$("oauth-connect").hidden=false;$("github-install").hidden=true;$("oauth-slug").readOnly=false;$("oauth-account").disabled=false;$("oauth-publish").textContent="Publish";}}
  };
  $("oauth-disconnect").onclick=async()=>{const c=oauthConnection;clearOAuth();$("oauth-connect").hidden=false;$("oauth-state").textContent="Disconnected.";if(c)try{await oauthRequest(c.provider,"disconnect",{ticket:c.ticket})}catch{}};
  function externalPayload(){const bot=exportChoice();return {accepted:$("boom-consent").checked,pageCount:1,slug:normalizeSlug($("boom-slug").value),project:publicProject(model),bot:typeof bot==="object"?bot.id:!!bot};}
