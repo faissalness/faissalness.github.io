@@ -100,7 +100,54 @@ import {getApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js
 import {ownerUid} from '/firebase-config.js'
 import {confirmInPage} from '/fj-dialog.mjs'
 const host='https://fj-vip09-stripe.jimyass.workers.dev',box=document.querySelector('#private-home')
-// Existing members retain access and can stop renewals. No purchase flow on Pages.
+// New subscriptions are canonical-host only and require the backend's verified exact offer.
+const canonical='https://fj-studio-commerce.jimyass.workers.dev',termVersion='vip-annual-usd99-v1'
+function safeCheckoutUrl(value){
+ if(typeof value!=='string'||value.length>8192)return null
+ try{const u=new URL(value);return u.protocol==='https:'&&u.hostname==='checkout.stripe.com'&&!u.port&&!u.username&&!u.password&&(/^\/c\/pay\//.test(u.pathname)||/^\/pay\//.test(u.pathname))?u.href:null}catch{return null}
+}
+function validOffer(value){
+ const seller=value?.seller
+ return location.origin===canonical&&value?.offer===true&&value.available===true&&value.termsVersion===termVersion&&value.price?.amount===9900&&value.price.currency==='USD'&&value.price.interval==='year'&&typeof value.used==='boolean'&&seller?.name==='FJ'&&seller.supportEmail==='fj.ethio@gmail.com'&&typeof seller.address==='string'&&seller.address.trim().length>=8&&seller.address.length<=300&&!/[\x00-\x1f\x7f]/.test(seller.address)
+}
+function offerCard(user,version,value,card){
+ const active=()=>current===user&&epoch===version&&card.isConnected&&user?.emailVerified===true&&user.uid!==ownerUid&&location.origin===canonical
+ if(!active()||!validOffer(value))return false
+ const text=(tag,copy,cls)=>{const el=document.createElement(tag);el.textContent=copy;if(cls)el.className=cls;return el}
+ const area=text('section','','auth-card');area.setAttribute('aria-label','VIP annual plan')
+ area.append(text('h2','Annual plan'),text('p','$99 USD / year','hero-intro'),text('p','Automatically renews annually until cancelled. Cancel renewal in VIP before the next billing date; access continues through the current paid term.','card-copy'))
+ const form=document.createElement('form');form.className='compact-form';let promo
+ if(!value.used){
+  const pl=text('label','Promo code (optional)');pl.htmlFor='vip-promo';promo=document.createElement('input');promo.id='vip-promo';promo.type='text';promo.maxLength=64;promo.autocomplete='off';form.append(pl,promo,text('p','Eligible promo: first year free, then $99 USD/year. Payment method required.','card-copy'))
+ }else form.append(text('p','Payment method required.','card-copy'))
+ const details=document.createElement('details');details.append(text('summary','ⓘ Terms & seller'),text('p','Seller: '+value.seller.name+' · '+value.seller.address),text('p','Contact: '+value.seller.supportEmail),text('p','Annual membership grants access to VIP. To stop renewal, use Cancel renewal in VIP. To request a refund or withdrawal, contact FJ support. Mandatory consumer rights are not waived; where applicable, the statutory 14-day withdrawal period applies.'))
+ form.append(details)
+ const consent=document.createElement('input');consent.type='checkbox';consent.id='vip-consent';consent.required=true
+ const label=text('label','');label.htmlFor=consent.id;label.append(consent,document.createTextNode(' I accept the $99 USD annual auto-renewal terms and payment method requirement.'))
+ const submit=text('button','Proceed to checkout','primary-button');submit.type='submit';submit.disabled=true
+ const status=text('p','','inline-status');status.setAttribute('role','status');status.setAttribute('aria-live','polite')
+ form.append(label,submit,status);area.append(form);card.append(area)
+ let busy=false
+ consent.addEventListener('change',()=>{submit.disabled=busy||!consent.checked})
+ form.addEventListener('submit',async e=>{
+  e.preventDefault();if(!active()||busy||!consent.checked)return
+  const code=(promo?.value||'').trim();if(code.length>64)return
+  busy=true;submit.disabled=true;consent.disabled=true;if(promo)promo.disabled=true;status.textContent='Checking the annual plan…'
+  try{
+   const token=await user.getIdToken()
+   if(!active())return
+   const response=await fetch(host+'/checkout',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({code,accepted:true,termsVersion:termVersion}),cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(30000)})
+   const result=await response.json()
+   if(!active())return
+   if(!response.ok||result.error){status.textContent=typeof result.error==='string'&&result.error.length<=240?result.error:'Checkout unavailable. Please try again.';return}
+   const url=safeCheckoutUrl(result.url)
+   if(!url){status.textContent='Checkout could not be verified. No payment made here.';return}
+   status.textContent='Opening secure Stripe checkout…';location.assign(url)
+  }catch{if(active())status.textContent='Checkout could not be verified. Check your connection before trying again.'}
+  finally{if(active()){busy=false;consent.disabled=false;consent.checked=false;submit.disabled=true;if(promo)promo.disabled=false}}
+ })
+ return true
+}
 const blank=box.innerHTML
 let current,epoch=0
 async function show(user,op='start',code=''){
@@ -118,11 +165,14 @@ async function show(user,op='start',code=''){
  try{
   const token=await user.getIdToken()
   if(epoch!==n)return
-  const r=await fetch(host+'/'+op,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({code}),cache:'no-store'})
+  const r=await fetch(host+'/'+op,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({code}),cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(20000)})
   const result=await r.json()
   if(epoch!==n)return
   if(!r.ok)throw Error('Unavailable')
-  if(result.url || result.offer){say('New subscriptions are unavailable here. Existing members can still manage their access.');return}
+  if(result.url || result.offer){
+   if(!result.url&&offerCard(user,n,result,card)){say('VIP membership');return}
+   say('New subscriptions are unavailable here. Existing members can still manage their access.');return
+  }
   if(result.error){say(result.error);link('Return',retry);return}
   if(op==='cancel')return retry()
   if(result.access){

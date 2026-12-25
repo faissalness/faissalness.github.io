@@ -17,7 +17,7 @@ export const directory=[
 ['05','QR-tech','/qr/','qr code scan link qr-tech','Visit QR-tech to view the site’s QR experience.'],
 ['06','JimYass','/jim-yass-06/','car vehicle marketplace quote dealership','Browse the vehicle marketplace. Follow its permissions and request controls.'],
 ['07','CoinToss','/coin-toss-07/','coin toss heads tails random flip','Flip a cryptographically random virtual coin. It is not a wagering service.'],
-['09','VIP','/vip-09/','vip membership subscription billing payment annual promo cancel','Existing members can view their access or cancel renewal in VIP. New subscriptions are unavailable here. VIP is separate from Equb and Studio.'],
+['09','VIP','/vip-09/','vip membership subscription billing payment annual promo cancel','Approved accounts can check availability for the $99 USD yearly VIP membership. Existing members can manage access or cancel renewal. VIP is separate from Equb and Studio.'],
 ['00','Account help','/#account-access','reset password sign login account approve register access verification email forgot','Return to FJ home. Use Password help to request a reset link or Request access to register. Account approval remains necessary for protected features.'],
 ['01','Meet me','/meet/','meet biography about owner faisal','The personal introduction is accessible subject to the existing site access rules.'],
 ['14','Services','/services/','tools services calculator calculators forms math business documents','Search services and creative tools by name or choose a category. Open a tool and replace the example values. Run it, review the result, then copy or download it.'],

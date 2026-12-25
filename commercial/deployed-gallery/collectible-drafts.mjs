@@ -20,8 +20,14 @@ export async function collectibleDraftRoute(req,e,user,readBody){
  if(p!==PATH)throw err(404,'Not found');
  if(req.method==='GET')return json({items:(await list(db)).results.map(view),capacity:MAX,pendingUpload:await activeOriginalUpload(db),concept:{title:"Golden FJ Coin",note:"Requested USD 100,000 concept (private note only). Not a token or a sale. Proposed-price drafts are capped at 10,000; leave the price blank for this concept."},salesEnabled:false,mintEnabled:false,providerReady:false});
  if(req.method!=='POST'||req.headers.get('Origin')!==e.COMMERCE_ORIGIN||!/^application\/json(?:;|$)/i.test(req.headers.get('Content-Type')||''))throw err(403,'Use the same-site owner editor');
- const d=await readBody(req,360000);if(!d||typeof d!=='object'||Array.isArray(d)||!['create','update','archive','restore'].includes(d.action))throw err(400,'Invalid draft change');
+ const d=await readBody(req,360000);if(!d||typeof d!=='object'||Array.isArray(d)||!['create','update','price','archive','restore'].includes(d.action))throw err(400,'Invalid draft change');
  const t=Math.floor(Date.now()/1000),keys=Object.keys(d);
+ if(d.action==='price'){
+  // Price-only private metadata edit. Never touches artwork, rights, sale status or payment.
+  if(keys.some(k=>!['action','id','revision','currency','proposedMinor'].includes(k))||!uuid(d.id)||!Number.isSafeInteger(d.revision)||d.revision<1||!['USD','EUR','SEK'].includes(d.currency)||!(d.proposedMinor===null||Number.isSafeInteger(d.proposedMinor)&&d.proposedMinor>=1&&d.proposedMinor<=1000000))throw err(400,'Enter a private proposed price between 0.01 and 10000, or leave it blank');
+  const r=await byId(db,d.id);if(!r)throw err(404,'Draft unavailable');if(r.revision!==d.revision||r.archived)throw err(409,'Draft changed or archived. Refresh first.');
+  const w=await db.prepare('UPDATE museum_collectible_drafts SET proposed_minor=?,currency=?,revision=revision+1,updated_at=? WHERE id=? AND revision=? AND archived=0').bind(d.proposedMinor,d.currency,t,d.id,d.revision).run();if(!w.meta.changes)throw err(409,'Draft changed. Refresh first.');return json({saved:true,item:view(await byId(db,d.id)),salesEnabled:false});
+ }
  if(['archive','restore'].includes(d.action)){
   if(keys.some(k=>!['action','id','revision','confirm'].includes(k))||!uuid(d.id)||!Number.isSafeInteger(d.revision)||d.revision<1||d.confirm!==true)throw err(400,'Confirm archive or restore');
   const r=await byId(db,d.id);if(!r)throw err(404,'Draft unavailable');if(r.revision!==d.revision)throw err(409,'Draft changed. Refresh first.');

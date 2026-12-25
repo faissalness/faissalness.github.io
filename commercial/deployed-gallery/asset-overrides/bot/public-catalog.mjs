@@ -103,7 +103,7 @@ export const catalog = [
     "title": "VIP",
     "path": "/vip-09/",
     "keywords": "vip membership subscription billing payment annual promo cancel",
-    "help": "Existing members can view their access or cancel renewal in VIP. New subscriptions are unavailable here. VIP is separate from Equb and Studio."
+    "help": "Approved accounts can check availability for the $99 USD yearly VIP membership. Existing members can manage access or cancel renewal. VIP is separate from Equb and Studio."
   },
   {
     "category": "00",
