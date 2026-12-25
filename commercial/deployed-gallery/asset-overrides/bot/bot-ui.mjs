@@ -2,13 +2,38 @@ import {catalog} from './public-catalog.mjs';
 import {aiRoute,askRemoteDetailed,createRemoteAIControl,questionIssue} from './client.mjs';
 
 const COMMERCIAL_ORIGIN='https://fj-studio-commerce.jimyass.workers.dev';
+const params=new URLSearchParams(location.search),slug=params.get('site');
+const scoped=params.has('site');
+let tenant=null;
+if(scoped){
+ try{
+  if(location.origin!==COMMERCIAL_ORIGIN||params.getAll('site').length!==1||!/^[a-z0-9][a-z0-9-]{1,39}$/.test(slug))throw Error();
+  const response=await fetch('/bot/status?site='+slug,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(10000)});
+  const data=await response.json();
+  if(!response.ok||!data.site?.name||!Array.isArray(data.site.facts))throw Error();
+  tenant=data.site;
+  document.title=tenant.name+' · '+tenant.site;
+  document.querySelector('#welcome h1').textContent=tenant.name;
+  document.querySelector('#welcome h1').style.overflowWrap='anywhere';
+  document.querySelector('#welcome .examples').remove();
+  document.querySelector('.history-heading').textContent='Chats in this tab';
+  document.querySelector('.sidebar-bottom p').textContent='This site chat stays in this tab. Optional AI sends questions, recent context and selected public text to Cloudflare. Deep may use NVIDIA with separate consent. Avoid personal information.';
+  const login=document.querySelector('footer a');
+  login.href='/?next='+encodeURIComponent('/bot/?site='+slug);
+ }catch{
+  document.body.replaceChildren(Object.assign(document.createElement('p'),{textContent:'This site assistant is unavailable.'}));
+ }
+}
+if(!scoped||tenant){
 const STORAGE='fj.bot.chats.v1';
-const items=catalog.map(e=>[e.category,e.title,e.path,e.keywords,e.help]);
+const siteFetch=(url,options)=>fetch(tenant&&url===COMMERCIAL_ORIGIN+'/bot/ask'?url+'?site='+slug:url,options);
+const items=tenant?tenant.facts.map(([title,text])=>['Site',title,'',title+' '+text,text]):catalog.map(e=>[e.category,e.title,e.path,e.keywords,e.help]);
 const $=id=>document.getElementById(id);
 const element=(tag,text='',cls='')=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e};
 const btn=(text,action,cls='')=>{const b=element('button',text,cls);b.type='button';b.onclick=action;return b};
 const modes=['site','chat','general'];
 const control=createRemoteAIControl({expectedOrigin:COMMERCIAL_ORIGIN});
+if(tenant)control.element.querySelector('span').textContent='Allow Cloudflare AI to process questions, recent chat and public site excerpts. Avoid personal details.';
 control.element.hidden=true;$('ai-control').append(control.element);
 let user=null,cloudReady=false,researchReady=false,deepReady=false,deepModel=null,nemotronConfigured=false,deepUnits=2,userDailyUnits=8,activeRun=null,openMenu=null;
 const uuid=()=>crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
@@ -22,6 +47,7 @@ function normalizeMessage(m){
  return {role:m.role,content:m.content.slice(0,20000),mode:modes.includes(m.mode)?m.mode:'site',source:['local','workers-ai','openrouter'].includes(m.source)?m.source:null,error:!!m.error,research:!!m.research,deep:!!m.deep,model:typeof m.model==='string'&&/^[a-zA-Z0-9_/.@:-]{1,120}$/.test(m.model)?m.model:null,links:Array.isArray(m.links)?m.links.filter(x=>typeof x?.title==='string'&&safeURL(x?.url)).slice(0,8).map(x=>({title:x.title.slice(0,180),url:safeURL(x.url)})):[]};
 }
 function load(){
+ if(tenant)return null;
  try{const x=JSON.parse(localStorage.getItem(STORAGE)||'null');
  if(!Array.isArray(x?.chats))return null;
  const chats=x.chats.filter(c=>typeof c?.id==='string'&&typeof c.title==='string'&&Array.isArray(c.messages)).slice(0,24).map(c=>({id:c.id,title:c.title.slice(0,70),mode:modes.includes(c.mode)?c.mode:'site',updated:Number(c.updated)||Date.now(),messages:c.messages.map(normalizeMessage).filter(Boolean).slice(-60)}));
@@ -31,6 +57,7 @@ function load(){
 let saved=load(),chats=saved?.chats||[fresh()],current=saved?.current||chats[0].id;
 const active=()=>chats.find(c=>c.id===current);
 function persist(){
+ if(tenant)return;
  try{
   const packed={chats:[...chats].sort((a,b)=>b.updated-a.updated).slice(0,24).map(c=>({...c,messages:c.messages.slice(-60)})),current};
   // Keep the active chat. Prune oldest stored conversations if the browser quota is approached.
@@ -46,6 +73,7 @@ const local=question=>{
  return items.map(x=>({x,score:q.reduce((sum,w)=>sum+(words(x[1]).has(w)?8:words(x[3]).has(w)?3:0),0)})).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,3).map(x=>x.x)
 };
 function localMessage(matches,source='local'){
+ if(tenant)return {role:'assistant',mode:'site',source:'local',content:matches.length?matches.map(m=>m[1]+' · '+m[4]).join('\n\n'):'No matching section. Try a service, hours or contact.'};
  return {role:'assistant',content:matches.length?matches.map(m=>'**'+m[1]+'**\n'+m[4]).join('\n\n'):'No match yet. Try a tool name or a short task description.',mode:'site',source,links:matches.map(m=>({title:'Open '+m[1],url:safeURL(m[2])})).filter(x=>x.url)};
 }
 // Render only known, harmless formatting. Model-supplied HTML and links stay plain text.
@@ -73,7 +101,7 @@ function format(parent,text){
  }
 }
 function modelName(id){if(id==='@cf/openai/gpt-oss-120b')return 'GPT-OSS 120B';if(id==='nvidia/nemotron-3-ultra-550b-a55b:free')return 'Nemotron 3 Ultra';if(id==='@cf/google/gemma-4-26b-a4b-it')return 'Gemma 4';return typeof id==='string'&&/^[a-zA-Z0-9_/.@:-]{1,120}$/.test(id)?id:''}
-function sourceName(m){const model=modelName(m.model);const provider=m.source==='workers-ai'?'Workers AI':m.source==='openrouter'?'OpenRouter':m.source==='local'?'Local FJ catalog':m.error?'Not sent':'';return provider+(model?' · '+model:'')+(m.deep&&model?' · Deep':'')}
+function sourceName(m){const model=modelName(m.model);const provider=m.source==='workers-ai'?'Workers AI':m.source==='openrouter'?'OpenRouter':m.source==='local'?(tenant?'Public site':'Local FJ catalog'):m.error?'Not sent':'';return provider+(model?' · '+model:'')+(m.deep&&model?' · Deep':'')}
 function bottom(){const el=$('scroll');el.scrollTop=el.scrollHeight}
 function renderThread(scroll=true){
  const c=active(),root=$('answer');root.replaceChildren();$('welcome').hidden=!!c.messages.length||!!activeRun;
@@ -140,6 +168,10 @@ function updateControls(){
  $('deep-label').textContent='Deep reasoning'+(modelName(deepModel)?' · '+modelName(deepModel):'')+' · '+deepUnits+' free quota units (of '+userDailyUnits+'/day). 1,200-byte question and shorter context.';
  $('question').placeholder=mode==='site'?'Find an FJ tool…':mode==='chat'?'Message FJ…':'Ask a general question…';
  $('welcome-text').textContent=mode==='site'?'Find the right tool, or switch to Chat and ask anything.':mode==='chat'?'Ask follow-up questions in one conversation.':'Ask a standalone question with free cloud AI.';
+ if(tenant){
+  $('question').placeholder=mode==='site'?'Search this page…':'Ask '+tenant.name+'…';
+  if(mode==='site')$('welcome-text').textContent='Search '+tenant.site+' or choose Chat.';
+ }
  $('question').maxLength=mode==='chat'?($('deep').checked?1200:2000):480
 }
 function syncMode(){
@@ -171,7 +203,8 @@ function send(question){
 async function execute(c,q,retried=false){
  const mode=q.mode,question=q.content;
  if(mode==='site'){
-  const matching=local(question),localResult=localMessage(matching);add(c,localResult);status('Local FJ catalog');
+  const matching=local(question),localResult=localMessage(matching);add(c,localResult);status(tenant?'Public site':'Local FJ catalog');
+  if(tenant)return;
   if(!control.enabled()||questionIssue(question,'site'))return;
   const run={chatId:c.id,abort:new AbortController()};activeRun=run;setBusy(true);status('Checking an AI-assisted match…');
   const chosen=await aiRoute({question,consent:true,user,expectedOrigin:COMMERCIAL_ORIGIN,items,signal:run.abort.signal});
@@ -197,7 +230,7 @@ async function execute(c,q,retried=false){
   }
  }
  const run={chatId:c.id,abort:new AbortController()};activeRun=run;setBusy(true);renderThread();status(q.deep?(q.nemotronConsent?'Deep reasoning · may take longer…':'Deep reasoning…'):q.research?'Researching Wikipedia…':'Checking free AI…');
- const response=await askRemoteDetailed({question,mode,history,consent:true,research:q.research,deep:q.deep,nemotronConsent:q.nemotronConsent===true,user,expectedOrigin:COMMERCIAL_ORIGIN,signal:run.abort.signal});
+ const response=await askRemoteDetailed({fetcher:siteFetch,question,mode,history,consent:true,research:q.research,deep:q.deep,nemotronConsent:q.nemotronConsent===true,user,expectedOrigin:COMMERCIAL_ORIGIN,signal:run.abort.signal});
  if(activeRun!==run)return;activeRun=null;setBusy(false);
  if(response.ok){const r=response.result,links=Array.isArray(r.sources)?r.sources.map(s=>({title:s.title,url:safeURL(s.url)})).filter(s=>s.url&&typeof s.title==='string'):[];add(c,{role:'assistant',mode,content:r.answer,source:r.source,model:r.model,deep:r.deep===true,links});status('Response ready · '+sourceName(r))}
  else{add(c,{role:'assistant',mode,content:response.error,error:true});status(response.error)}
@@ -220,7 +253,11 @@ if(location.origin===COMMERCIAL_ORIGIN){
  if(cloudReady){
   const [a,b,c]=await Promise.all([import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js'),import('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js'),import('/firebase-config.js')]);
   const app=a.getApps().length?a.getApp():a.initializeApp(c.firebaseConfig);
-  b.onAuthStateChanged(b.getAuth(app),u=>{if(user?.uid!==u?.uid)cancelRun(false);user=u;control.reset();$('nemotron').checked=false;$('deep').checked=false;$('research').checked=false;control.element.hidden=!u?.emailVerified;updateControls();status(u?.emailVerified?'Cloud AI ready. Consent to send questions.':'Sign in and verify your email in FJ Studio for optional AI.');renderThread(false)});
+  b.onAuthStateChanged(b.getAuth(app),u=>{if(user?.uid!==u?.uid){
+   cancelRun(false);
+   if(tenant){chats=[fresh()];current=chats[0].id;$('question').value='';syncMode();renderHistory()}
+  }user=u;control.reset();$('nemotron').checked=false;$('deep').checked=false;$('research').checked=false;control.element.hidden=!u?.emailVerified;updateControls();status(u?.emailVerified?'Cloud AI ready. Consent to send questions.':'Sign in and verify your email in FJ Studio for optional AI.');renderThread(false)});
  }else status('Cloud AI unavailable; local site help is available.')
  }catch{status('Cloud AI unavailable; local site help is available.')}
+}
 }

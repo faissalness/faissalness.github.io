@@ -20,3 +20,8 @@ body{background:var(--bg)}
 .controls,.preview-panel{border-radius:13px}
 .theme-card{border-radius:9px}
 input:focus,textarea:focus,select:focus{border-color:var(--accent)}
+#independent ol{padding-inline-start:1.35rem;line-height:1.5}
+#independent li{margin:12px 0;overflow-wrap:anywhere}
+#independent a,#published-link{color:var(--accent);text-decoration:underline;overflow-wrap:anywhere}
+#site-package{display:block;margin-top:8px}
+#step-publish [hidden]{display:none!important}

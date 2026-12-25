@@ -3,6 +3,8 @@ main = "public-worker.mjs"
 compatibility_date = "2024-09-23"
 workers_dev = true
 [vars]
+# Match commerce exactly. See FREE_PAGE_RELEASE.md.
+FREE_PAGE_SINCE = "0"
 PUBLICATION_ENABLED = "false"
 PUBLICATION_ORIGIN = "https://fj-studio-public.jimyass.workers.dev"
 [[d1_databases]]

@@ -1,7 +1,7 @@
 import {initializeApp,getApps,getApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {firebaseConfig} from "/firebase-config.js";
-const candidate=new URLSearchParams(location.search).get("next")||"/studio/";const next=/^\/(studio|museum|custom-sites|order|bot|starter-pack)\/$/.test(candidate)||/^\/museum\/\?slot=[123]$/.test(candidate)||/^\/studio\/\?step=publish$/.test(candidate)?candidate:"/studio/";
+const candidate=new URLSearchParams(location.search).get("next")||"/studio/";const next=/^\/bot\/\?site=[a-z0-9][a-z0-9-]{1,39}$/.test(candidate)||/^\/(studio|museum|custom-sites|order|bot|starter-pack)\/$/.test(candidate)||/^\/museum\/\?slot=[123]$/.test(candidate)||/^\/studio\/\?step=publish$/.test(candidate)?candidate:"/studio/";
 const a=getAuth(getApps().length?getApp():initializeApp(firebaseConfig));
 const form=document.querySelector("#login"),status=document.querySelector("#status"),logout=document.querySelector("#logout");
 // Only the existing allowlisted Starter Pack return route uses buyer copy.

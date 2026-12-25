@@ -5,10 +5,11 @@ function database(){
 }
 const origin='https://fj-studio-commerce.jimyass.workers.dev',pub='https://fj-studio-public.jimyass.workers.dev';
 const terms='The seller provides a finite 365-day hosting service. Consumer rights to withdraw and complain remain unaffected; request withdrawal by contacting the seller within the applicable legal period. Renewal is annual until canceled.';
-const env=()=>({COMMERCE_DB:database(),COMMERCE_ORIGIN:origin,PUBLICATION_ORIGIN:pub,PUBLICATION_ENABLED:'true',STUDIO_ENABLED:'true',HOSTING_REVIEWED:'true',STUDIO_MAX_SITES:'10',PUBLISH_TERMS_VERSION:'free-v1',PUBLISH_TERMS_TEXT:'Free 30-day pilot limited use. No charge or auto renewal.',CHECKOUT_ENABLED:'true',PUBLISH_ENABLED:'true',MERCHANT_REVIEWED:'true',PAID_TERMS_REVIEWED:'true',PAID_TAX_REPORTING_ACCEPTED:'true',PAID_TERRITORY:'INTERNATIONAL',PAID_HOSTING_DAYS:'365',PAID_SELLER_NAME:'FJ',FJ_CHECKOUT_SELLER_APPROVED:'true',FJ_CHECKOUT_SELLER_ADDRESS:'Synthetic authorized address (test only)',PAID_SELLER_CONTACT:'fj.ethio@gmail.com',PAID_TERMS_VERSION:'paid-v1',PAID_TERMS_TEXT:terms,PUBLICATION_PROBE:{fetch:async r=>Response.json({...await r.json(),verified:true})}});
+import {FREE_TERMS,FREE_VERSION} from './studio.mjs';
+const env=()=>({COMMERCE_DB:database(),COMMERCE_ORIGIN:origin,PUBLICATION_ORIGIN:pub,PUBLICATION_ENABLED:'true',STUDIO_ENABLED:'true',HOSTING_REVIEWED:'true',STUDIO_MAX_SITES:'10',PUBLISH_TERMS_VERSION:FREE_VERSION,PUBLISH_TERMS_TEXT:FREE_TERMS,FREE_PAGE_SINCE:'1704067200',CHECKOUT_ENABLED:'true',PUBLISH_ENABLED:'true',MERCHANT_REVIEWED:'true',PAID_TERMS_REVIEWED:'true',PAID_TAX_REPORTING_ACCEPTED:'true',PAID_TERRITORY:'INTERNATIONAL',PAID_HOSTING_DAYS:'365',PAID_SELLER_NAME:'FJ',FJ_CHECKOUT_SELLER_APPROVED:'true',FJ_CHECKOUT_SELLER_ADDRESS:'Synthetic authorized address (test only)',PAID_SELLER_CONTACT:'fj.ethio@gmail.com',PAID_TERMS_VERSION:'paid-v1',PAID_TERMS_TEXT:terms,PUBLICATION_PROBE:{fetch:async r=>Response.json({...await r.json(),verified:true})}});
 const request=(path,body,user='alice',country='SE')=>{const r=new Request(origin+path,{method:body===undefined?'GET':'POST',headers:{Authorization:'Bearer '+user,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});Object.defineProperty(r,'cf',{value:{country}});return r;};
 const project={version:1,theme:'orbit',language:'en',name:'Test page',tagline:'Hello',blocks:[{title:'Test',body:'Public info'}]};
-let paidVersion='paid-v1';const draft=(slug,paid=false)=>({slug,pageCount:1,project,acceptedTermsVersion:paid?paidVersion:'free-v1',territoryConfirmed:paid,recurringConfirmed:paid});
+let paidVersion='paid-v1';const draft=(slug,paid=false)=>({slug,pageCount:1,project,acceptedTermsVersion:paid?paidVersion:FREE_VERSION,territoryConfirmed:paid,recurringConfirmed:paid});
 const auth=async t=>({sub:t,email_verified:true});
 test('free and paid gated, authoritative quote and no direct checkout',async()=>{
  const e=env();const w=makeWorker({authenticate:auth});
@@ -52,7 +53,7 @@ test('private provider, international scope, no payment on redirect, exact proof
  e.COMMERCE_DB.sql.prepare('UPDATE studio_sites SET hosting_expires_at=? WHERE slug=?').run(Math.floor(Date.now()/1000)-1,'paid-page');
  assert.equal((await publicWorker.fetch(new Request(pub+'/s/paid-page'),e)).status,404);
  assert.equal((await publicWorker.fetch(new Request(pub+'/s/free-page'),e)).status,200);
- // Unrelated free entitlement still expires after 30 days.
+ // An unrelated free page has no renewal or scheduled expiry.
  e.COMMERCE_DB.sql.prepare('UPDATE studio_sites SET published_at=? WHERE slug=?').run(Math.floor(Date.now()/1000)-31*86400,'free-page');
- assert.equal((await publicWorker.fetch(new Request(pub+'/s/free-page'),e)).status,404);
+ assert.equal((await publicWorker.fetch(new Request(pub+'/s/free-page'),e)).status,200);
 });

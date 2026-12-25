@@ -58,7 +58,7 @@ function paidPeriod(s,o){
 async function fulfill(e,o,s){
  if(!paidPeriod(s,o))return o;
  const db=e.COMMERCE_DB,site=await siteById(db,o.site_ref),t=nowSec();
- if(!site||site.uid!==o.uid||site.free_slot!==0||site.terms_version!==o.terms_version||site.state==='suspended')throw error(409,'Hosting reservation unavailable; contact support');
+ if(!site||site.uid!==o.uid||site.free_slot!==0||site.terms_version==='owner-open-v2'||site.terms_version!==o.terms_version||site.state==='suspended')throw error(409,'Hosting reservation unavailable; contact support');
  await recordReceipt(db,{ref:s.invoiceId,orderId:o.id,sku:'studio_annual_page',amount:s.invoiceAmountPaid,country:s.invoiceBillingCountry,initialCountry:s.billingCountry,start:s.paidPeriodStart,end:s.paidPeriodEnd});
  // Initial purchase and renewals use only verified paid invoice periods. Never extend from a redirect or calendar estimate.
  await db.prepare(`UPDATE merchant_orders SET status='paid',paid_event=COALESCE(paid_event,?),paid_at=COALESCE(paid_at,?),provider_status=?,last_checked_at=?,
@@ -117,7 +117,7 @@ export async function checkout(req,e,identity){
  const d=await req.json(),terms=paidTerms(e);
  if(!d||d.sku!=='publish'||!uuid(d.siteId)||d.acceptedTermsVersion!==terms.version||d.territoryConfirmed!==true||d.recurringConfirmed!==true)throw error(400,'Current paid terms and billing details confirmation required');
  const db=e.COMMERCE_DB,site=await siteById(db,d.siteId);
- if(!site||site.uid!==identity.sub||site.free_slot!==0||site.terms_version!==terms.version||site.state==='suspended')throw error(409,'Invalid reserved page');
+ if(!site||site.uid!==identity.sub||site.free_slot!==0||site.terms_version==='owner-open-v2'||site.terms_version!==terms.version||site.state==='suspended')throw error(409,'Invalid reserved page');
  const key='studio-'+site.id,now=nowSec();
  let o=await byKey(db,identity.sub,key);
  if(!o){

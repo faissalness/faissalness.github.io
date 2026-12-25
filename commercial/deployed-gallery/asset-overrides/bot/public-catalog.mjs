@@ -12,14 +12,14 @@ export const catalog = [
     "title": "Studio",
     "path": "/studio/",
     "keywords": "create build website page deploy drag drop template export publish host portfolio preview backup restaurant cafe menu catalog catalogue booking website shop organization personal creator hours",
-    "help": "Choose a template or describe your page, then select Start with template. Add public contact details, hours or a service area. Drag to arrange sections, then check Mobile preview. Save an editable JSON backup, then choose PUBLISH to open the separate hosted Studio. Sign in with a verified account, choose Open Studio, restore your backup and review public content. Eligible first pages are free for a 30-day pilot; additional pages are $10 USD/year with automatic renewal until cancelled, subject to eligibility and hosted checkout. You can also download the HTML and use your own host. The JSON backup includes planning notes, so keep it private."
+    "help": "Choose a template or describe your page, then select Start with template. Add public contact details, hours or a service area. Drag to arrange sections, then check Mobile preview. Save an editable JSON backup, then choose PUBLISH to open the separate hosted Studio. Sign in with a verified account, choose Open Studio, restore your backup and review public content. One eligible page is free with no scheduled expiry or renewal, subject to capacity; additional pages are $10 USD/year with automatic renewal until cancelled, subject to eligibility and hosted checkout. You can also download the HTML and use your own host. The JSON backup includes planning notes, so keep it private."
   },
   {
     "category": "18",
     "title": "Publish website",
     "path": "https://fj-studio-commerce.jimyass.workers.dev/studio/",
     "keywords": "publish hosted hosting live launch site free page deploy verified",
-    "help": "Open the separate hosted Studio. Sign in, choose Open Studio, restore your project backup if you made one locally, and review public content. Eligible first pages are free for a 30-day pilot. Additional pages are $10 USD/year with automatic renewal until cancelled; review eligibility and checkout in the hosted Studio."
+    "help": "Open the separate hosted Studio. Sign in, choose Open Studio, restore your project backup if you made one locally, and review public content. One eligible page is free with no scheduled expiry or renewal, subject to capacity. Additional pages are $10 USD/year with automatic renewal until cancelled; review eligibility and checkout in the hosted Studio."
   },
   {
     "category": "19",
