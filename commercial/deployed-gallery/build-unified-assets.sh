@@ -71,7 +71,7 @@ done
 mkdir -p "$dest"/guide
 cp -- guide/index.html guide/guide.css guide/guide.mjs "$dest"/guide/
 mkdir -p "$dest"/wallet
-cp -- wallet/index.html wallet/wallet.css wallet/wallet.mjs wallet/wallet-core.mjs "$dest"/wallet/
+cp -- wallet/index.html wallet/wallet.css wallet/wallet.mjs wallet/wallet-core.mjs wallet/portfolio.mjs wallet/portfolio-ui.mjs "$dest"/wallet/
 mkdir -p "$dest"/toolbox/vendor "$dest"/studio
 cp -- toolbox/index.html toolbox/toolbox.css toolbox/toolbox.js "$dest"/toolbox/
 cp -- toolbox/vendor/PDFJS-LICENSE.txt toolbox/vendor/pdf.min.mjs toolbox/vendor/pdf-render.min.mjs "$dest"/toolbox/vendor/

@@ -45,6 +45,7 @@ with sync_playwright() as pw:
    types={'.html':'text/html','.mjs':'text/javascript','.css':'text/css','.svg':'image/svg+xml'}
    r.fulfill(body=f.read_bytes(),content_type=types.get(f.suffix,'text/plain'))
   page.route('**/*',route);page.goto('https://wallet.test/wallet/');page.wait_for_load_state('domcontentloaded')
+  page.locator('.extension-tools > summary').click()
   assert page.locator('#review').is_disabled()
   assert page.evaluate('mock.calls.length')==0
   page.locator('#connect').click();expect(page.locator('#network')).to_have_text('Ethereum Mainnet')
