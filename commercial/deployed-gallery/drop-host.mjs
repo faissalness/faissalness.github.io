@@ -1,4 +1,5 @@
 import {pageHTML,tagged,verifiedView} from './external-hosts.mjs';
+import {verifiedOwner} from './studio.mjs';
 const CF='https://api.cloudflare.com/client/v4',terms='https://www.cloudflare.com/terms/',privacy='https://www.cloudflare.com/privacypolicy/';
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 const now=()=>Math.floor(Date.now()/1000);
@@ -7,7 +8,7 @@ const credentialOK=s=>typeof s==='string'&&s.length>=16&&s.length<=4096&&!/[\s\x
 const validSeed=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{43}=?$/.test(s)&&decode64(s.replace(/-/g,'+').replace(/_/g,'/')).length===32;
 function decode64(s){try{return Uint8Array.from(atob(s),x=>x.charCodeAt(0))}catch{return new Uint8Array()}}
 const validParams=(seed,k,g)=>validSeed(seed)&&Number.isSafeInteger(k)&&Number.isSafeInteger(g)&&k>0&&k<=11000&&g>0&&k*g<=64000000;
-export function dropReady(e){return e.STUDIO_DROP_READY==='true'&&!!e.COMMERCE_DB&&typeof e.STUDIO_OAUTH_SEAL_KEY==='string'&&e.STUDIO_OAUTH_SEAL_KEY.length>=43;}
+export function dropReady(e,user){return (e.STUDIO_DROP_READY==='true'||(e.STUDIO_DROP_OWNER_TEST==='true'&&verifiedOwner(e,user)))&&!!e.COMMERCE_DB&&typeof e.STUDIO_OAUTH_SEAL_KEY==='string'&&e.STUDIO_OAUTH_SEAL_KEY.length>=43;}
 async function call(fetcher,path,method,body,token){
  const multipart=body instanceof FormData;
  let r;try{r=await fetcher(CF+path,{method,headers:{Accept:'application/json','User-Agent':'FJ-Studio/1.0',...token?{Authorization:'Bearer '+token}:{},...body&&!multipart?{'Content-Type':'application/json'}:{}},...body?{body:multipart?body:JSON.stringify(body)}:{},redirect:'error',signal:AbortSignal.timeout(10000)})}catch{throw fail(503,'Cloudflare unavailable. Check your account before retrying.');}
@@ -28,7 +29,7 @@ function dataOK(d,action){
  return d&&d.accepted===true&&d.pageCount===1&&slugOK(d.slug)&&Object.keys(d).every(k=>common.includes(k)||action==='publish'&&['ticket','checkpoints'].includes(k));
 }
 export async function dropRoute(req,e,user,readBody,fetcher,seal,unseal){
- if(!dropReady(e))throw fail(503,'Cloudflare Drop direct publishing is not configured.');
+ if(!dropReady(e,user))throw fail(503,'Cloudflare Drop direct publishing is not configured.');
  if(!user?.sub||user.email_verified!==true)throw fail(401,'Sign in with a verified FJ account.');
  if(req.method!=='POST'||req.headers.get('Origin')!==e.COMMERCE_ORIGIN||!/^application\/json(?:;|$)/i.test(req.headers.get('Content-Type')||''))throw fail(403,'Use Studio to publish.');
  const action=new URL(req.url).pathname.split('/').pop();if(!['start','publish'].includes(action))throw fail(404,'Not found.');

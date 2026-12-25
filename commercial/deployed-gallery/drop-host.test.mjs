@@ -1,14 +1,18 @@
 import {test} from 'node:test';
+import {readFileSync as imageFixtureRead} from 'node:fs';
+const rasters=JSON.parse(imageFixtureRead(new URL('./tests/images.json',import.meta.url),'utf8'));
+const imageFields={photo:'data:image/jpeg;base64,'+rasters.jpeg,logo:'data:image/png;base64,'+rasters.png};
+const imageHTML=html=>{assert(html.includes(imageFields.photo));assert(html.includes(imageFields.logo));assert.match(html,/studio-photo/);assert.match(html,/studio-logo/);assert.doesNotMatch(html,/User-generated website|No payment, login or account verification forms|<p class="badge">/)};
 import assert from 'node:assert/strict';
 import {createHash} from 'node:crypto';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
-import {fixture,host,project} from './studio-fixture.mjs';
+import {fixture,host,project,owner} from './studio-fixture.mjs';
 import {oauthRoute,oauthStatus} from './oauth-hosts.mjs';
 const seed=Buffer.alloc(32,23).toString('base64url'),k=3,g=7,challengeToken='synthetic-provider-challenge-token',accountToken='synthetic-temporary-account-api-token',claimToken='synthetic-bearer-claim-token',claimUrl='https://dash.cloudflare.com/claim-preview?claimToken='+claimToken;
 const proof=()=>{let h=createHash('sha256').update(Buffer.from(seed,'base64url')).digest(),a=[h];for(let i=0;i<k;i++){for(let j=0;j<g;j++)h=createHash('sha256').update(h).digest();a.push(h);}return Buffer.concat(a).toString('base64');};
 const user={sub:'u1',email_verified:true,email:'private@example.net'};
-const draft={...project,botName:'Mira'},d={accepted:true,pageCount:1,slug:'test-site',project:draft,bot:true};
+const draft={...project,botName:'Mira',...imageFields},d={accepted:true,pageCount:1,slug:'test-site',project:draft,bot:true};
 async function setup({invalidClaim=false,placeholder=false,malformedChallenge=false}={}){
  const f=fixture(),calls=[];Object.assign(f.e,{STUDIO_DROP_READY:'true',STUDIO_OAUTH_SEAL_KEY:'synthetic-test-only-encryption-key-with-at-least-43-characters'});
  let page='',expiry=new Date(Date.now()+3600000).toISOString();
@@ -38,7 +42,7 @@ test('Browser Worker computes official SHA-256 chain exact bytes and rejects exc
 test('Drop requires genuine bounded proof, sends only public page and scoped temporary preview claim',async()=>{
  const f=await setup();assert(oauthStatus(f.e).drop);const {bot,payload}=f;const start=await f.api('start',payload);assert.equal(start.status,'challenge');assert.doesNotMatch(JSON.stringify(start),/synthetic-provider-challenge-token|private@example/);assert.equal(start.seed,seed);
  await assert.rejects(()=>f.api('publish',{...payload,ticket:start.ticket,checkpoints:'AAAA'}),{status:400});await assert.rejects(()=>f.api('publish',{...payload,ticket:start.ticket,checkpoints:proof()},{...user,sub:'attacker'}),{status:409});await assert.rejects(()=>f.api('publish',{...payload,slug:'else-site',ticket:start.ticket,checkpoints:proof()}),{status:409});
- const out=await f.api('publish',{...payload,ticket:start.ticket,checkpoints:proof()});assert.equal(out.status,'preview');assert.equal(out.url,'https://test-site.new-preview.workers.dev/');assert.equal(out.claimUrl,claimUrl);assert.doesNotMatch(JSON.stringify(out),new RegExp(accountToken+'|'+challengeToken));assert(f.page().includes('site='+bot.id));assert.match(f.page(),/Ask Mira/);assert.match(f.page(),/fj-publication/);assert.doesNotMatch(f.page(),/private@example|synthetic-/);
+ const out=await f.api('publish',{...payload,ticket:start.ticket,checkpoints:proof()});assert.equal(out.status,'preview');assert.equal(out.url,'https://test-site.new-preview.workers.dev/');assert.equal(out.claimUrl,claimUrl);assert.doesNotMatch(JSON.stringify(out),new RegExp(accountToken+'|'+challengeToken));assert(f.page().includes('site='+bot.id));assert.match(f.page(),/Ask Mira/);assert.match(f.page(),/fj-publication/);imageHTML(f.page());assert.doesNotMatch(f.page(),/private@example|synthetic-/);
  assert.doesNotMatch(JSON.stringify(f.sql.prepare('SELECT * FROM studio_external_attempts').get()),/synthetic-|private@example/);await assert.rejects(()=>f.api('publish',{...payload,ticket:start.ticket,checkpoints:proof()}),{status:409});
 });
 test('Fail closed for unsupported challenge, forge/missing consent, cooldown, invalid claim, placeholder and unconfigured readiness',async()=>{
@@ -48,9 +52,26 @@ test('Fail closed for unsupported challenge, forge/missing consent, cooldown, in
  const badClaim=await setup({invalidClaim:true}),b=await badClaim.api('start',badClaim.payload);await assert.rejects(()=>badClaim.api('publish',{...badClaim.payload,ticket:b.ticket,checkpoints:proof()}),{status:502});assert.equal(badClaim.calls.length,2);
  const ph=await setup({placeholder:true}),p=await ph.api('start',ph.payload);assert.equal((await ph.api('publish',{...ph.payload,ticket:p.ticket,checkpoints:proof()})).status,'provider_accepted');
 });
-test('Only Drop publish endpoint permits larger JSON body; all others keep 32KiB cap',async()=>{
+test('Only project-bearing endpoints permit bounded larger JSON; Drop checkpoint cap stays 512KiB',async()=>{
  const {e,w,payload}=await setup(),body=JSON.stringify({...payload,ticket:'x'.repeat(40000),checkpoints:'x'});
  const req=path=>new Request(host+path,{method:'POST',headers:{Authorization:'Bearer u1',Origin:host,'Content-Type':'application/json'},body});
- assert.equal((await w.fetch(req('/studio/external/oauth/drop/start'),e)).status,413);
+ assert.equal((await w.fetch(req('/studio/external/oauth/drop/start'),e)).status,400);
+ assert.equal((await w.fetch(req('/quote'),e)).status,413);
+ const big=new Request(host+'/studio/external/oauth/drop/start',{method:'POST',headers:{Authorization:'Bearer u1',Origin:host,'Content-Type':'application/json'},body:JSON.stringify({...payload,ticket:'x'.repeat(100000)})});
+ assert.equal((await w.fetch(big,e)).status,413);
  assert.equal((await w.fetch(req('/studio/external/oauth/drop/publish'),e)).status,409);
+});
+test('Owner-only Drop smoke is hidden and inaccessible to guests and ordinary accounts; global remains unchanged',async()=>{
+ const f=await setup(),who={sub:owner,email_verified:true,email:'owner@example.net'};
+ delete f.e.STUDIO_DROP_READY;f.e.STUDIO_DROP_OWNER_TEST='true';
+ const status=async uid=>(await (await f.w.fetch(new Request(host+'/studio/external/status',{headers:uid?{Authorization:'Bearer '+uid}:{}}),f.e)).json()).connections.drop;
+ assert.equal(await status(),false);assert.equal(await status('visitor'),false);assert.equal(await status(owner),true);assert.equal(oauthStatus(f.e,{...who,email_verified:false}).drop,false);
+ for(const actor of [null,user,{...who,email_verified:false}])await assert.rejects(()=>f.api('start',f.payload,actor),{status:503});
+ assert.equal(f.calls.length,0);
+ const ownerBot=await (await f.w.fetch(new Request(host+'/studio/export-bot?siteKey=drop-test-site',{method:'POST',headers:{Authorization:'Bearer '+owner,Origin:host,'Content-Type':'application/json'},body:JSON.stringify({operation:'save',confirm:true,revision:0,project:draft})}),f.e)).json();
+ assert.match(ownerBot.id,/^x_[a-f0-9]+$/);
+ const payload={...f.payload,bot:ownerBot.id},start=await f.api('start',payload,who);
+ assert.equal(start.status,'challenge');assert.equal(f.calls.length,1);await assert.rejects(()=>f.api('publish',{...payload,ticket:start.ticket,checkpoints:proof()},user),{status:503});assert.equal(f.calls.length,1);
+ assert.equal((await f.api('publish',{...payload,ticket:start.ticket,checkpoints:proof()},who)).status,'preview');
+ f.e.MUSEUM_OWNER_UID='incorrect';assert.equal(await status(owner),false);f.e.STUDIO_DROP_READY='true';assert.equal(await status(),true);assert.equal(await status('visitor'),true);
 });

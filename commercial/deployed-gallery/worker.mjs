@@ -75,9 +75,9 @@ export function makeWorker({authenticate=verifyFirebaseIdToken}={}){
       return await handleCustomSites(req,env,{verifyFirebaseIdToken:authenticate});
     if(path==='/studio/export-bot')return json(await manageExportBot(req,env,await identity(req),bodyJSON));
     if(path.startsWith('/studio/external/callback/'))return callbackPage(req);
-    if(path.startsWith('/studio/external/oauth/'))return json(await oauthRoute(req,env,await identity(req),path==='/studio/external/oauth/drop/publish'?r=>bodyJSON(r,524288):bodyJSON));
-    if(path==='/studio/external/status')return json({...await externalHost(req,env,await identity(req),bodyJSON),connections:oauthStatus(env)});
-    if(path.startsWith('/studio/external/'))return json(await externalHost(req,env,await identity(req),bodyJSON));
+    if(path.startsWith('/studio/external/oauth/'))return json(await oauthRoute(req,env,await identity(req),path==='/studio/external/oauth/drop/publish'?r=>bodyJSON(r,524288):/^\/studio\/external\/oauth\/(?:pages|netlify|github)\/(?:publish|resume)$/.test(path)||path==='/studio/external/oauth/drop/start'?r=>bodyJSON(r,98304):bodyJSON));
+    if(path==='/studio/external/status'){const user=await identity(req);return json({...await externalHost(req,env,user,bodyJSON),connections:oauthStatus(env,user)});}
+    if(path.startsWith('/studio/external/'))return json(await externalHost(req,env,await identity(req),['/studio/external/pages/publish','/studio/external/boomurl/request','/studio/external/boomurl/publish'].includes(path)?r=>bodyJSON(r,98304):bodyJSON));
     if(path.startsWith('/studio/')){const u=await identity(req); return await studioRoute(req,await checkoutEnv(env,u),u,{checkout,paidTerms,freshMerchantReady});}
     if(path==='/catalog'&&req.method==='GET')return json({services:Object.values(catalog),checkoutConfigured:!!ready(env),publishingConfigured:!!(ready(env)&&studioReady(env)),equbPayments:false});
     if(path==='/quote'&&req.method==='POST')return json(quote(await bodyJSON(req)));

@@ -125,6 +125,7 @@ for file in \
   starter-pack/starter.mjs \
   studio/drop-pow-worker.js \
   studio/hosted-view.mjs \
+  studio/studio-media.mjs \
   studio/index.html \
   studio/studio.css \
   studio/studio.js; do

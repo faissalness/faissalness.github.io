@@ -1,4 +1,4 @@
-import {render,botLabel,validSlug,assistantName} from './asset-overrides/studio/hosted-view.mjs';
+import {render,botLabel,validSlug,assistantName,studioImage} from './asset-overrides/studio/hosted-view.mjs';
 export {render};
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 const enc=new TextEncoder();
@@ -45,7 +45,7 @@ export function validate(data){
   if(!data||data.pageCount!==1||typeof data.slug!=="string"||data.slug.endsWith("-")||!/^([a-z0-9][a-z0-9-]{1,39})$/.test(data.slug||''))throw fail(400,'Invalid slug or page count');
   const p=data.project;
   if(!p||p.version!==1||!Array.isArray(p.blocks)||p.blocks.length>40)throw fail(400,'Invalid project');
-  if(Object.keys(p).some(x=>!Object.hasOwn(caps,x)&&!['version','blocks','botName'].includes(x)))throw fail(400,'Unsupported project field');
+  if(Object.keys(p).some(x=>!Object.hasOwn(caps,x)&&!['version','blocks','botName','photo','logo'].includes(x)))throw fail(400,'Unsupported project field');
   const result={version:1};for(const [k,n] of Object.entries(caps))result[k]=clean(p[k]??'',n);
   if(!result.name||!actions.includes(result.action))throw fail(400,'Missing name or invalid action');
   if(!['orbit','linen','forest','signal','neon','obsidian','lunar','ember'].includes(result.theme))throw fail(400,'Unsupported theme');
@@ -57,6 +57,11 @@ export function validate(data){
   }
   // The renderer constructs contact actions only from validated fields. Never accept user URLs.
   if(/https?:\/\/|www\.|javascript:|data:text\/html/i.test(JSON.stringify(result)))throw fail(400,'External links or executable content are not supported');
+  for(const kind of ['photo','logo'])if(Object.hasOwn(p,kind)&&p[kind]!==''){
+   const safe=studioImage(p[kind],kind);
+   if(!safe)throw fail(400,kind==='photo'?'Use a static JPEG, PNG or WebP photo, maximum 32 KiB and 1200 px.':'Use a static JPEG, PNG or WebP logo, maximum 8 KiB and 512 px.');
+   result[kind]=safe;
+  }
   if(enc.encode(JSON.stringify(result)).length>65536)throw fail(413,'Project exceeds publication limit');
   return result;
 }
@@ -79,7 +84,7 @@ export const FREE_TERMS='One eligible static public page per verified FJ account
 const OWNER_UID='hDbzbNTC7pOuU2UFCjFksopbgaG3';
 const OWNER_VERSION='owner-open-v2';
 const ownerGrant=s=>s?.free_slot===0&&s.uid===OWNER_UID&&s.terms_version===OWNER_VERSION&&s.hosting_expires_at===null;
-const verifiedOwner=(e,u)=>u?.email_verified===true&&u.sub===OWNER_UID&&e.MUSEUM_OWNER_UID===OWNER_UID;
+export const verifiedOwner=(e,u)=>u?.email_verified===true&&u.sub===OWNER_UID&&e.MUSEUM_OWNER_UID===OWNER_UID;
 const nowSec=()=>Math.floor(Date.now()/1000);
 function cutover(e){
  const t=Number(e.FREE_PAGE_SINCE);
@@ -295,7 +300,7 @@ export async function publicSite(req,e){
  const u=new URL(req.url);const match=u.pathname.match(/^\/s\/([a-z0-9][a-z0-9-]{1,39})$/);
  if(!match||req.method!=='GET')return new Response('Not found',{status:404});
  const s=await bySlug(e.COMMERCE_DB,match[1]);if(!activeSite(s,e))return new Response('Not found',{status:404});
- return new Response(render(JSON.parse(s.project),s.slug),{headers:{'Content-Type':'text/html;charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cache-Control':'no-store','X-FJ-Publication-ID':s.id}});
+ return new Response(render(JSON.parse(s.project),s.slug),{headers:{'Content-Type':'text/html;charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cache-Control':'no-store','X-FJ-Publication-ID':s.id}});
 }
 export async function reserveStudio(e,o){
  if(!studioReady(e))throw fail(503,'Hosting unavailable');

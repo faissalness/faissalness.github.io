@@ -125,3 +125,27 @@ body[data-step="publish"] .preview-panel{top:102px}
 #drop-progress{width:100%;margin:8px 0;accent-color:var(--accent)}
 #drop-result,#drop-claim{display:block;padding:10px;text-align:center;border:1px solid #444;border-radius:8px;margin:6px 0;text-decoration:none!important}
 #drop-claim{background:#eee;color:#101010!important;font-weight:700}
+
+/* Add images directly beside the design controls, with a stable preview tile. */
+.media-heading{display:flex;align-items:center;justify-content:space-between;margin:9px 0 5px}
+.media-heading h2{font-size:.92rem!important;margin:0!important;padding:0!important;border:0!important}
+.media-heading .media-info{padding:0;margin:0;border:0;position:relative}
+.media-info>summary{display:grid;place-items:center;list-style:none;border:1px solid #444;border-radius:50%;width:30px;height:30px;margin:0;font-size:1rem}
+.media-info>summary::-webkit-details-marker{display:none}
+.media-info>p{position:absolute;z-index:5;right:0;top:24px;width:min(250px,76vw);padding:10px;border:1px solid #555;border-radius:8px;background:#1a1a1a;box-shadow:0 12px 30px #0009;font-size:.78rem}
+.media-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.media-slot{position:relative;min-width:0;border-radius:8px}
+.media-slot.drag-over{outline:2px solid var(--accent);outline-offset:2px}
+.media-select{display:block;width:100%;padding:5px!important;border:1px dashed #535353;background:#171717;color:#eee;min-height:0!important;overflow:hidden}
+.media-thumb{display:grid;place-items:center;position:relative;width:100%;aspect-ratio:16/9;border-radius:5px;background:#101010;overflow:hidden}
+.media-thumb img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.media-slot[data-media=logo] .media-thumb img{object-fit:contain;padding:5px}
+.media-empty{font:400 1.5rem/1 system-ui;color:#b9b9b9}
+.media-select strong{display:block;font-size:.78rem;font-weight:650;margin:5px 0 2px}
+.media-actions{min-height:36px}
+.media-remove{display:block;width:100%;padding:5px!important;border:0;background:transparent;color:#bababa;font-size:.72rem;min-height:36px!important}
+.media-remove[hidden]{display:none!important}
+.media-remove:hover{color:#fff}
+.media-status{margin:2px 0!important;min-height:0;font-size:.72rem;line-height:1.35;color:#e9b9a5;overflow-wrap:anywhere}
+.media-status:empty{display:none}
+@media(max-width:850px){.media-thumb{aspect-ratio:2/1}.media-select{min-height:68px!important}.media-actions,.media-remove{min-height:40px!important}}
