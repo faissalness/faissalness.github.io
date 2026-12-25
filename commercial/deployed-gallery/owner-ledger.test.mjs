@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import {readFileSync} from 'node:fs';import {starterRoute} from './starter.mjs';
-const db=new DatabaseSync(':memory:');db.exec(readFileSync(new URL('./migrations/0011_starter_pack.sql',import.meta.url),'utf8'));
+const db=new DatabaseSync(':memory:');db.exec(readFileSync(new URL('./migrations/0011_starter_pack.sql',import.meta.url),'utf8'));db.exec(readFileSync(new URL('./migrations/0023_starter_retry_history.sql',import.meta.url),'utf8'));
 const id='hDbzbNTC7pOuU2UFCjFksopbgaG3',owner={sub:id,email_verified:true},buyer={sub:'buyer',email_verified:true};
 const e={MUSEUM_OWNER_UID:id,COMMERCE_DB:{prepare:q=>({bind:(...a)=>({first:async()=>db.prepare(q).get(...a),all:async()=>({results:db.prepare(q).all(...a)})})})}};
 const route=(path,u)=>starterRoute(new Request('https://fj-studio-commerce.jimyass.workers.dev/starter/'+path),e,u);
@@ -7,7 +7,7 @@ await assert.rejects(()=>route('ledger',buyer),x=>x.status===403);
 await assert.rejects(()=>route('ledger',{sub:id,email_verified:false}),x=>x.status===401);
 assert.equal((await(await route('status',buyer)).json()).isOwner,false);
 assert.equal((await(await route('status',owner)).json()).isOwner,true);
-const zero=await(await route('ledger',owner)).json();assert.deepEqual(zero,{receipts:[],grossMinor:0,count:0,reviewCount:0,pendingCount:0,checkDueCount:0,currency:'USD',nextOffset:null,offset:0});
+const zero=await(await route('ledger',owner)).json();assert.deepEqual(zero,{receipts:[],grossMinor:0,count:0,reviewCount:0,pendingCount:0,checkDueCount:0,historicalReviewCount:0,historicalVerifiedPaidMinor:0,currency:'USD',nextOffset:null,offset:0});
 const insert=db.prepare('INSERT INTO starter_orders(id,uid,created_at,terms_version,terms_text,amount_minor,currency,status,paid_at,billing_country) VALUES(?,?,?,?,?,700,?,?,?,?,?)'.replace('700,?,?,?,?,?','700,?,?,?,?'));
 for(let i=0;i<52;i++)insert.run('id'+i,'private-buyer-'+i,100,'test','test','usd',i===2?'review':'paid',200+i,i===2?'US':'SE');
 let first=await(await route('ledger',owner)).json();assert.equal(first.grossMinor,36400);assert.equal(first.count,52);assert.equal(first.reviewCount,1);assert.equal(first.receipts.length,50);assert.equal(first.nextOffset,50);assert.equal(first.receipts.some(x=>x.status==='review'),true);assert(!JSON.stringify(first).includes('private-buyer'));assert(!JSON.stringify(first).includes('id51'));let last=await(await route('ledger?offset=50',owner)).json();assert.equal(last.receipts.length,2);assert.equal(last.nextOffset,null);assert.equal(last.grossMinor,36400);

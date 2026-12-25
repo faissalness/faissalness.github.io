@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import {readFileSync} from 'node:fs';import {reconcileStarterPending,starterRoute} from './starter.mjs';
-const db=new DatabaseSync(':memory:');db.exec(readFileSync(new URL('./migrations/0011_starter_pack.sql',import.meta.url),'utf8'));
+const db=new DatabaseSync(':memory:');db.exec(readFileSync(new URL('./migrations/0011_starter_pack.sql',import.meta.url),'utf8'));db.exec(readFileSync(new URL('./migrations/0023_starter_retry_history.sql',import.meta.url),'utf8'));
 const id='hDbzbNTC7pOuU2UFCjFksopbgaG3',owner={sub:id,email_verified:true},t=Math.floor(Date.now()/1000);
 const e={COMMERCE_ORIGIN:'https://fj-studio-commerce.jimyass.workers.dev',MUSEUM_OWNER_UID:id,COMMERCE_DB:{prepare:q=>({bind:(...a)=>({first:async()=>db.prepare(q).get(...a),run:async()=>db.prepare(q).run(...a),all:async()=>({results:db.prepare(q).all(...a)})})})}};
 const modes=['paid','expired','unpaid','wrong','failure','refunded','paid','paid','paid'];let calls=[];

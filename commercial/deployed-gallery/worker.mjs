@@ -1,3 +1,4 @@
+import {publicShowcaseRoute} from './collectible-showcase.mjs';
 import {collectibleDraftRoute} from './collectible-drafts.mjs';
 import {siteMessageRoute,expireSiteMessages} from './site-messages.mjs';
 import {verifyExternal,expireExternalVerification} from './external-verification.mjs';
@@ -74,6 +75,7 @@ export function makeWorker({authenticate=verifyFirebaseIdToken}={}){
       return new Response(asset.body,{status:asset.status,headers});
     }
     if(path==='/custom'||path==='/custom/')return Response.redirect(env.COMMERCE_ORIGIN+'/custom-sites/',302);
+    if(path==='/museum/exhibit-image/showcase'||path.startsWith('/museum/exhibit-image/showcase/'))return await publicShowcaseRoute(req,env,imageData);
     if(path==='/museum/owner/collectibles'||path.startsWith('/museum/owner/collectibles/'))return await collectibleDraftRoute(req,env,await identity(req),bodyJSON);
     if(path==='/museum/spaces'||path==='/museum/exhibits'||path==='/museum/my-rentals'||path==='/museum/reserve'||path==='/museum/submission'||path==='/museum/checkout'||path==='/museum/withdraw'||path.startsWith('/museum/orders/')||path.startsWith('/museum/image/')||path.startsWith('/museum/exhibit-image/')||path.startsWith('/museum/owner/'))
       {const u=await identity(req); return await museumRoute(req,['/museum/spaces','/museum/reserve','/museum/checkout'].includes(path)?await checkoutEnv(env,u):env,u);}
