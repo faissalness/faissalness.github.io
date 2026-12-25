@@ -203,3 +203,6 @@ body.fj-unified.fj-unified main.ent h1{font-size:clamp(1.55rem,3vw,2.1rem);lette
 .ent{padding-top:14px;padding-bottom:24px}
 .ent>.heading{margin-bottom:10px;gap:8px}
 .ent>.heading .row{margin-left:auto}
+
+/* FJ graphite surface system: presentation only. */
+:root{--ent-panel:#121318;--ent-border:#30323b;--ent-dim:#aeb3c1}.ent :is(input:not([type=checkbox],[type=range]),select,textarea){background:#0d0e12;border-color:#393c46}.ent :is(button,input,select,textarea,a):focus-visible{outline:2px solid #b9c9ff;outline-offset:3px}

@@ -31,3 +31,6 @@
 @media(max-width:720px){.directory-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.dir-search{grid-column:1/-1}.directory-results-header{margin:8px 0}.directory-heading{align-items:flex-start}.dir-total{font-size:.78rem!important}}
 @media(max-width:440px){.directory-results{grid-template-columns:1fr}.service-modes{display:grid;grid-template-columns:1fr 1fr;width:100%}.service-modes button{padding:8px}.dir-card{gap:4px;padding:11px}}
 @media print{.service-modes,.world-tools{display:none!important}}
+
+/* FJ graphite surface system: presentation only. */
+.service-modes,.world-tools{background:#111217;border-color:#30323b;border-radius:12px}.service-modes button[aria-selected="true"]{background:#dce4ff;color:#10131a}.directory-filters input,.directory-filters select{background:#0d0e12;border-color:#393c46}.directory-heading h2{font-weight:680;letter-spacing:-.04em}

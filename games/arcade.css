@@ -90,3 +90,6 @@ body.fj-unified.fj-unified main.arcade h1,body.fj-unified.fj-unified main.thinkg
 #arc-view[data-game="doodle"] .doodle-actions .primary:hover{background:#dcc8f1}
 #arc-view[data-game="doodle"] .doodle-colors{justify-content:center}
 #arc-view[data-game="doodle"] .arc-gallery{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
+
+/* FJ graphite surface system: presentation only. */
+.arcade{--line:#30323b;--muted:#aeb3c1}.arcade .arc-panel{background:#121318;border-radius:13px;border-color:#30323b}.arcade :is(a,button,input,textarea,select):focus-visible{outline-color:#b9c9ff}.arcade :is(input,textarea,select){background:#0d0e12}

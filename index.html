@@ -36,11 +36,11 @@
     <section class="fj-hub" aria-labelledby="hub-title">
       <div class="fj-home-intro">
         <h1 id="hub-title">Tools. Games. Wallet. Community.</h1>
-        <p>Build, play, or explore crypto safely.</p>
+        <p>Build a website, find a tool, play, or explore your wallet.</p>
         <form id="fj-start" role="search">
           <span data-fj-icon="search"></span>
           <input maxlength="240" aria-label="Find a tool, game or page" name="task" placeholder="Find a tool, game or page" autocomplete="off">
-          <button type="submit">Find</button>
+          <kbd aria-hidden="true">Ctrl K</kbd><button type="submit">Find</button>
         </form>
       </div>
       <nav class="fj-shortcuts" aria-label="Popular destinations">
@@ -48,9 +48,9 @@
       </nav>
       <div class="fj-atlas">
         <svg class="fj-map-lines" viewBox="0 0 1000 500" preserveAspectRatio="none" focusable="false" aria-hidden="true">
-          <line x1="500" y1="250" x2="165" y2="100" data-region="create" pathLength="1"/><line x1="500" y1="250" x2="790" y2="100" data-region="games" pathLength="1"/>
-          <line x1="500" y1="250" x2="790" y2="355" data-region="media" pathLength="1"/><line x1="500" y1="250" x2="165" y2="355" data-region="learn" pathLength="1"/>
-          <line x1="500" y1="250" x2="500" y2="460" data-region="community" pathLength="1"/>
+          <line x1="500" y1="240" x2="230" y2="115" data-region="create" pathLength="1"/><line x1="500" y1="240" x2="770" y2="115" data-region="games" pathLength="1"/>
+          <line x1="500" y1="240" x2="770" y2="345" data-region="media" pathLength="1"/><line x1="500" y1="240" x2="230" y2="345" data-region="learn" pathLength="1"/>
+          <line x1="500" y1="240" x2="500" y2="445" data-region="community" pathLength="1"/>
         </svg>
         <div class="fj-hero fj-home-hero"><div class="fj-art" aria-hidden="true">
           <svg viewBox="0 0 500 460" focusable="false">
@@ -65,7 +65,7 @@
         </div></div>
         <div class="fj-map-hint" aria-hidden="true">Choose a region to explore</div>
         <nav class="fj-home-folds" aria-label="Explore products">
-          <details data-region="create"><summary><i aria-hidden="true"></i><strong>Work &amp; create</strong><small>Tools, Studio, Shop</small></summary><div class="fj-region-content" role="dialog" aria-modal="true" aria-labelledby="fj-region-create">
+          <details data-region="create"><summary><i aria-hidden="true" data-fj-icon="grid"></i><strong>Work &amp; create</strong><small>Tools, Studio, Shop</small></summary><div class="fj-region-content" role="dialog" aria-modal="true" aria-labelledby="fj-region-create">
             <div class="fj-region-head"><span>Create</span><button type="button" class="fj-region-close" aria-label="Close Work and create">×</button></div>
             <h2 id="fj-region-create">Work &amp; create</h2>
             <div class="fj-hub-grid">
@@ -81,7 +81,7 @@
             </div>
             <div class="fj-fold-links"><a href="https://fj-studio-commerce.jimyass.workers.dev/shop/" aria-label="Shop"><strong>Shop</strong><small>Services and products</small></a><a href="/help-18/" aria-label="Help"><strong>Help</strong><small>Small steps for big tasks</small></a><a href="https://fj-studio-commerce.jimyass.workers.dev/bot/" aria-label="FJ Bot"><strong>FJ Bot</strong><small>Ask about anything</small></a><a href="/toolbox/" aria-label="Toolbox"><strong>Toolbox</strong><small>Image and file tools</small></a></div>
           </div></details>
-          <details data-region="games"><summary><i aria-hidden="true"></i><strong>Games</strong><small>Arcade, puzzles, discovery</small></summary><div class="fj-region-content" role="dialog" aria-modal="true" aria-labelledby="fj-region-games">
+          <details data-region="games"><summary><i aria-hidden="true" data-fj-icon="play"></i><strong>Games</strong><small>Arcade, puzzles, discovery</small></summary><div class="fj-region-content" role="dialog" aria-modal="true" aria-labelledby="fj-region-games">
             <div class="fj-region-head"><span>Play</span><button type="button" class="fj-region-close" aria-label="Close Games">×</button></div>
             <h2 id="fj-region-games">Games</h2><div class="fj-fold-links">
               <a href="/games/" aria-label="All games"><strong>All games</strong><small>Explore the entire arcade</small></a>
@@ -97,7 +97,7 @@
               <a href="/thinkgame-13/" aria-label="ThinkGame"><strong>ThinkGame</strong><small>Daily brain teasers</small></a>
               <a href="/coin-toss-07/" aria-label="CoinToss"><strong>CoinToss</strong><small>A fair virtual flip</small></a>
             </div></div></details>
-          <details data-region="media"><summary><i aria-hidden="true"></i><strong>Entertainment</strong><small>DJ, piano, TV, memes</small></summary><div class="fj-region-content" role="dialog" aria-modal="true" aria-labelledby="fj-region-media">
+          <details data-region="media"><summary><i aria-hidden="true" data-fj-icon="media"></i><strong>Entertainment</strong><small>DJ, piano, TV, memes</small></summary><div class="fj-region-content" role="dialog" aria-modal="true" aria-labelledby="fj-region-media">
             <div class="fj-region-head"><span>Media</span><button type="button" class="fj-region-close" aria-label="Close Entertainment">×</button></div>
             <h2 id="fj-region-media">Entertainment</h2><div class="fj-fold-links">
               <a href="/dj-10/" aria-label="DJ"><strong>DJ</strong><small>Your stations and audio files</small></a>
@@ -109,7 +109,7 @@
               <a href="/games/#cinema" aria-label="Visual story"><strong>Visual story</strong><small>Silent animation</small></a>
               <a href="/bored/" aria-label="Bored"><strong>Bored</strong><small>Find something to do</small></a>
             </div></div></details>
-          <details data-region="learn"><summary><i aria-hidden="true"></i><strong>Learn &amp; unwind</strong><small>School, Debate, Walk, Help</small></summary><div class="fj-region-content" role="dialog" aria-modal="true" aria-labelledby="fj-region-learn">
+          <details data-region="learn"><summary><i aria-hidden="true" data-fj-icon="learn"></i><strong>Learn &amp; unwind</strong><small>School, Debate, Walk, Help</small></summary><div class="fj-region-content" role="dialog" aria-modal="true" aria-labelledby="fj-region-learn">
             <div class="fj-region-head"><span>Discover</span><button type="button" class="fj-region-close" aria-label="Close Learn and unwind">×</button></div>
             <h2 id="fj-region-learn">Learn &amp; unwind</h2><div class="fj-fold-links">
               <a href="/school/" aria-label="School"><strong>School</strong><small>Find courses and study plans</small></a>
@@ -118,7 +118,7 @@
               <a href="/help-18/" aria-label="Help"><strong>Help</strong><small>Break down, plan and decide</small></a>
               <a href="/thinkgame-13/" aria-label="ThinkGame"><strong>ThinkGame</strong><small>A daily mental challenge</small></a>
             </div></div></details>
-          <details data-region="community"><summary><i aria-hidden="true"></i><strong>Community</strong><small>Equb, Notes, PIP, members</small></summary><div class="fj-region-content" role="dialog" aria-modal="true" aria-labelledby="fj-region-community">
+          <details data-region="community"><summary><i aria-hidden="true" data-fj-icon="circle"></i><strong>Community</strong><small>Equb, Notes, PIP, members</small></summary><div class="fj-region-content" role="dialog" aria-modal="true" aria-labelledby="fj-region-community">
             <div class="fj-region-head"><span>Members</span><button type="button" class="fj-region-close" aria-label="Close Community">×</button></div>
             <h2 id="fj-region-community">Community</h2><div class="fj-fold-links">
               <a href="/equb-08/" aria-label="Equb"><strong>Equb</strong><small>Save together</small></a>

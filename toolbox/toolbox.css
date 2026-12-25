@@ -13,3 +13,6 @@ html.fj-toolbox-embed .drop{padding:20px!important}
 
 /* Neutral backdrop without changing the tools or their canvas outputs. */
 body{background:var(--bg)}
+
+/* FJ graphite surface system: presentation only. */
+:root{--panel:#121318;--line:#30323b;--muted:#aeb3c1}body{background:var(--bg)}section{background:var(--panel);border-radius:14px;box-shadow:none}.drop{background:#0d0e12;border-radius:11px}

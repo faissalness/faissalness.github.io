@@ -17,3 +17,6 @@ main.learn{padding-block:14px 24px}
 .thinkgame #modes{margin:8px auto 10px}
 .thinkgame #modes button{min-height:70px}
 @media(max-width:600px){main.learn{padding-inline:12px}.thinkgame #modes button{min-height:66px}}
+
+/* FJ graphite surface system: presentation only. */
+:root{--panel:#121318;--line:#30323b;--muted:#aeb3c1}body{background:var(--base)}.learn :is(input,textarea,select){background:#0d0e12;border-color:#393c46}.learn :is(button,a,input,textarea,select):focus-visible{outline:2px solid #b9c9ff;outline-offset:3px}

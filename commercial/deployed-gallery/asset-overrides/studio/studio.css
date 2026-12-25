@@ -216,3 +216,6 @@ body[data-step="publish"] .preview-panel{top:102px}
 #github-install>a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
 
 .edit-site-banner{width:100%;margin:4px 0 0;padding:8px 10px;border:1px solid #444;border-radius:8px;background:#141414;font-size:.8rem;color:#ddd;overflow-wrap:anywhere}
+
+/* FJ graphite surface system: presentation only. */
+:root{--panel:#121318;--line:#30323b;--muted:#aeb3c1}body{background:var(--bg)}.panel{border-radius:14px;box-shadow:none}.controls{border-radius:14px}input:not([type=checkbox],[type=radio],[type=color]),textarea,select{background:#0d0e12;border-color:#393c46}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible,.upload-label:focus-visible{outline-color:#b9c9ff}

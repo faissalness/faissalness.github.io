@@ -4,3 +4,6 @@ main{padding-top:26px}h1{font-size:clamp(2.1rem,5vw,4rem);margin:7px 0}main>p{ma
 @media(max-width:500px){main{padding:18px 14px}header{padding:12px 14px;gap:8px;flex-wrap:wrap}header span{font-size:.67rem}form{margin-top:16px}form div{display:flex;flex-direction:row;gap:6px}form input{font-size:16px;padding:10px;min-width:0}form button{padding:10px;font-size:.84rem;white-space:nowrap}h1{font-size:2.1rem}.examples button{font-size:.72rem;max-width:100%;padding:7px 10px}}
 
 main{padding-top:22px}form{margin-top:16px}.examples{margin-bottom:16px}
+
+/* FJ graphite surface system: presentation only. */
+input{background:#0d0e12;border-color:#393c46}#directory,.examples button{background:#121318;border-color:#30323b}a:focus-visible,button:focus-visible,input:focus-visible{outline-color:#b9c9ff}

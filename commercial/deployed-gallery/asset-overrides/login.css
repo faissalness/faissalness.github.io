@@ -16,3 +16,6 @@ main section{background:#121212;border-color:#303030;border-radius:12px}
 #buyer-help li+li{margin-top:6px}
 #buyer-help summary{color:#a9ffb8}
 #buyer:not([hidden])~section input{font-size:16px}
+
+/* FJ graphite surface system: presentation only. */
+main>section,main>details{background:#121318;border-color:#30323b;border-radius:13px}input:not([type=checkbox],[type=radio]){background:#0d0e12;border:1px solid #393c46;color:#f2f4f9}input:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid #b9c9ff;outline-offset:3px}
