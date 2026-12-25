@@ -1,3 +1,5 @@
+import {messageLinkFor} from './site-message-links.mjs';
+import {cleanUtilities,validUtilities,publicLocation} from "./asset-overrides/studio/site-utilities.mjs";
 import {render,botLabel,validSlug,assistantName,studioImage} from './asset-overrides/studio/hosted-view.mjs';
 export {render};
 const fail=(status,message)=>Object.assign(new Error(message),{status});
@@ -48,7 +50,7 @@ export function validate(data){
   if(!data||data.pageCount!==1||typeof data.slug!=="string"||data.slug.endsWith("-")||!/^([a-z0-9][a-z0-9-]{1,39})$/.test(data.slug||''))throw fail(400,'Invalid slug or page count');
   const p=data.project;
   if(!p||p.version!==1||!Array.isArray(p.blocks)||p.blocks.length>40)throw fail(400,'Invalid project');
-  if(Object.keys(p).some(x=>!Object.hasOwn(caps,x)&&!['version','blocks','botName','photo','logo'].includes(x)))throw fail(400,'Unsupported project field');
+  if(Object.keys(p).some(x=>!Object.hasOwn(caps,x)&&!['version','blocks','botName','photo','logo','utilities'].includes(x)))throw fail(400,'Unsupported project field');
   const result={version:1};for(const [k,n] of Object.entries(caps))result[k]=clean(p[k]??'',n);
   if(!result.name||!actions.includes(result.action))throw fail(400,'Missing name or invalid action');
   if(!['orbit','linen','forest','signal','neon','obsidian','lunar','ember'].includes(result.theme))throw fail(400,'Unsupported theme');
@@ -57,6 +59,10 @@ export function validate(data){
   if(Object.hasOwn(p,'botName')){
    if(!botLabel(p.botName))throw fail(400,'Choose a short assistant name without links or official titles');
    result.botName=p.botName;
+  }
+  if(Object.hasOwn(p,'utilities')){
+   if(!validUtilities(p.utilities))throw fail(400,'Invalid public website tools');
+   const options=cleanUtilities(p.utilities);if(Object.keys(options).length)result.utilities=options;
   }
   // The renderer constructs contact actions only from validated fields. Never accept user URLs.
   if(/https?:\/\/|www\.|javascript:|data:text\/html/i.test(JSON.stringify(result)))throw fail(400,'External links or executable content are not supported');
@@ -102,7 +108,7 @@ function activeSite(s,e){
  // Missing cutover keeps the former policy on legacy rows during rollback.
  return s.published_at+30*86400>(cutover(e)??nowSec());
 }
-const visibleSite=(s,e)=>activeSite(s,e)&&s.owner_hidden_at==null;
+export const visibleSite=(s,e)=>activeSite(s,e)&&s.owner_hidden_at==null;
 function freeReady(e){
  return !!cutover(e)&&e.PUBLISH_TERMS_VERSION===FREE_VERSION&&e.PUBLISH_TERMS_TEXT===FREE_TERMS;
 }
@@ -341,12 +347,27 @@ async function verifyPublication(site,e){
  return json({status:'published',url});
  }catch{return json({status:'publication_pending',reason:'Public URL has not been verified'},202);}
 }
+// Opt-in visitor tools use only an active, visible page and its exact verified first-party URL.
+export async function hostedShare(e,slug){
+ if(e.PUBLICATION_ENABLED!=='true'||!studioReady(e)||!validSlug(slug))return null;
+ const site=await bySlug(e.COMMERCE_DB,slug);if(!visibleSite(site,e))return null;
+ const enabled=p=>{const f=cleanUtilities(p.utilities);return f.sharePage===true||f.directions===true&&!!publicLocation(p.location)};
+ let project;try{project=JSON.parse(site.project)}catch{return null;}
+ if(!enabled(project))return null;
+ if((await verifyPublication(site,e)).status!==200)return null;
+ // Re-read after the readback so hidden/suspended pages or changed opt-ins cannot leak metadata.
+ const latest=await bySlug(e.COMMERCE_DB,slug);if(!visibleSite(latest,e)||latest.id!==site.id)return null;
+ try{project=JSON.parse(latest.project)}catch{return null;}
+ if(!enabled(project))return null;
+ const f=cleanUtilities(project.utilities);
+ return {url:e.PUBLICATION_ORIGIN+'/s/'+slug,name:project.name,share:f.sharePage===true,location:f.directions===true?publicLocation(project.location):''};
+}
 export async function publicSite(req,e){
  if(e.PUBLICATION_ENABLED!=='true'||!e.COMMERCE_DB||!origin(e.PUBLICATION_ORIGIN)||new URL(req.url).origin!==e.PUBLICATION_ORIGIN)return new Response('Publication unavailable',{status:503});
  const u=new URL(req.url);const match=u.pathname.match(/^\/s\/([a-z0-9][a-z0-9-]{1,39})$/);
  if(!match||req.method!=='GET')return new Response('Not found',{status:404});
  const s=await bySlug(e.COMMERCE_DB,match[1]);if(!visibleSite(s,e))return new Response('Not found',{status:404,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
- return new Response(render(JSON.parse(s.project),s.slug,s.uid===OWNER_UID&&s.slug==='jimyasset'),{headers:{'Content-Type':'text/html;charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cache-Control':'no-store','X-FJ-Publication-ID':s.id}});
+ return new Response(render(JSON.parse(s.project),s.slug,s.uid===OWNER_UID&&s.slug==='jimyasset',{messageUrl:await messageLinkFor(e.COMMERCE_DB,s.uid,s.slug,s.id)}),{headers:{'Content-Type':'text/html;charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cache-Control':'no-store','X-FJ-Publication-ID':s.id}});
 }
 export async function reserveStudio(e,o){
  if(!studioReady(e))throw fail(503,'Hosting unavailable');

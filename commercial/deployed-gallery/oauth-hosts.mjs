@@ -1,3 +1,4 @@
+import {proofOptions} from './site-message-links.mjs';
 import {settleVerification} from './external-verification.mjs';
 import {dropReady,dropRoute} from './drop-host.mjs';
 import {githubConfig,githubAccounts,revokeGitHub,prepareGitHub,selectedInstallation,installURL,deployGitHub} from './github-host.mjs';
@@ -41,7 +42,7 @@ async function deployNetlify(fetcher,e,user,d,t){
  if(!dp.ok||!safeID(dp.json.id)||!Array.isArray(dp.json.required)||dp.json.required.some(x=>x!==hash)||dp.json.required_functions?.length)throw fail(502,'Netlify did not accept the site content.');
  if(dp.json.required.length){const up=await request(fetcher,NET+'/deploys/'+dp.json.id+'/files/index.html',{method:'PUT',token:t,binary:true,body:html});if(!up.ok)throw fail(502,'Netlify did not confirm the content upload.');}
  const check=await request(fetcher,NET+'/deploys/'+dp.json.id,{token:t});if(check.json?.state==='error')throw fail(502,'Netlify deployment failed. Check your project.');
- return await settleVerification(e,user,fetcher,{provider:'netlify',slug:d.slug,url:live,marker});
+ return await settleVerification(e,user,fetcher,{provider:'netlify',slug:d.slug,url:live,marker,...proofOptions(d)});
 }
 export function callbackPage(req){
  if(req.method!=='GET')return new Response('Method not allowed',{status:405});
@@ -105,7 +106,7 @@ export async function oauthRoute(req,e,user,readBody,fetcher=fetch){
    if(!installation)return {status:'installation_required',repository:repo.owner+'/'+repo.name,installationUrl:installURL(c),ticket:d.ticket,expires:ticket.expires};
    const w=await db.prepare('UPDATE studio_external_attempts SET attempts=4 WHERE uid=? AND challenge=? AND expires>? AND attempts=3').bind(uid,ticket.state,t).run();if(!w.meta?.changes)throw fail(409,'Connection already used.');
   }
-  let result,revoked=false;try{result=await deployGitHub(fetcher,c,repo,html,installation,e,user);}finally{revoked=await revokeGitHub(fetcher,c,ticket.token);}
+  let result,revoked=false;try{result=await deployGitHub(fetcher,c,repo,html,installation,e,user,d);}finally{revoked=await revokeGitHub(fetcher,c,ticket.token);}
   return {...result,connectionRevoked:revoked};
  }
  if(action==='resume')throw fail(404,'Not found');

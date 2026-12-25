@@ -1,3 +1,4 @@
+import {proofOptions,messageLinkFor} from './site-message-links.mjs';
 import {settleVerification} from './external-verification.mjs';
 import {blake3} from './vendor/noble-hashes/blake3.js';
 import {validate} from './studio.mjs';
@@ -37,9 +38,9 @@ export async function pageHTML(db,user,data,provider){
   // Match the exact public facts, not private draft notes or the browser-supplied label.
   const factProject={...p,botName:snapshot.name,contact:validEmail(p.contact)?p.contact:'',phone:internationalNumber(p.phone)?'+'+internationalNumber(p.phone):'',whatsapp:internationalNumber(p.whatsapp)?'+'+internationalNumber(p.whatsapp):'',blocks:p.blocks.map(b=>({...b,title:b.title||'Info'}))};
   if(JSON.stringify(publicFacts(factProject))!==row.snapshot)throw fail(409,'Draft changed. Update your site assistant first.');
-  bot={id:row.public_id,name:snapshot.name};
+  bot={id:row.public_id,name:snapshot.name,shareEligible:provider!=='drop'&&(p.utilities?.sharePage===true||p.utilities?.directions===true)};
  }else throw fail(409,'Publish a site-specific assistant with this page first.');
- return renderExport(p,bot);
+ return renderExport(p,bot,{messageUrl:provider==='drop'?'':await messageLinkFor(db,user.sub,bot.id)});
 }
 // Unique label only, never revoke a pre-existing key. Some provider metadata responses omit a key ID.
 async function revoke(fetcher,key,label){
@@ -96,7 +97,7 @@ export async function externalHost(req,e,user,readBody,fetcher=fetch){
   const url=siteURL(r.json?.url,data.slug);
   if(!url)throw fail(502,'Provider returned an unexpected address. Check your account.');
   // Provider-confirmed canonical URL; confirm public GET before reporting live. Fixed host only, no redirects.
-  result=await settleVerification(e,user,fetcher,{provider:'boomurl',slug:data.slug,url,marker});
+  result=await settleVerification(e,user,fetcher,{provider:'boomurl',slug:data.slug,url,marker,...proofOptions(data)});
  }catch(e){problem=e;}finally{revoked=await revoke(fetcher,key,label);}
  if(problem)throw fail(problem.status||503,problem.message+(revoked?'':' Review and revoke the temporary FJ-Studio key in BoomURL if it remains.'));
  return {...result,temporaryKeyRevoked:revoked};
@@ -147,5 +148,5 @@ export async function deployPages(e,user,d,fetcher,token,rateLimited=false){
  const form=new FormData();form.set('manifest',JSON.stringify({'/index.html':hash}));form.set('branch','main');
  const deployment=await cf(fetcher,path+'/deployments','POST',token,form);
  if(!deployment.ok||!deployment.result?.id)throw fail(502,'Cloudflare did not confirm deployment. Check your project dashboard.');
- return {...await settleVerification(e,user,fetcher,{provider:'pages',slug:d.slug,url,marker}),revokeToken:true};
+ return {...await settleVerification(e,user,fetcher,{provider:'pages',slug:d.slug,url,marker,...proofOptions(d)}),revokeToken:true};
 }

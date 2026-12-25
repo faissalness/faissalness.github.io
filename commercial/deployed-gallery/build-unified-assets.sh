@@ -102,6 +102,10 @@ for file in \
   inline-dialog.mjs \
   login.css \
   login.mjs \
+  messages/index.html \
+  messages/messages.css \
+  messages/messages.mjs \
+  site-message/index.html \
   museum/assets/night-city.svg \
   museum/index.html \
   museum/rent.css \
@@ -125,6 +129,7 @@ for file in \
   starter-pack/starter.mjs \
   studio/drop-pow-worker.js \
   studio/hosted-view.mjs \
+  studio/site-utilities.mjs \
   studio/studio-media.mjs \
   studio/index.html \
   studio/studio.css \

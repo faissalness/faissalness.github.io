@@ -1,3 +1,4 @@
+import {recordExternalPublication,externalScope} from './site-message-links.mjs';
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 const enc=new TextEncoder(),dec=new TextDecoder(),now=()=>Math.floor(Date.now()/1000);
 const b64=b=>btoa(String.fromCharCode(...b)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/g,'');
@@ -29,15 +30,16 @@ async function seal(e,p){const iv=crypto.getRandomValues(new Uint8Array(12));ret
 async function unseal(e,t){try{if(!keyOK(e)||typeof t!=='string'||t.length>12000||!/^[-_a-zA-Z0-9]+\.[-_a-zA-Z0-9]+$/.test(t))throw Error();const [iv,data]=t.split('.');return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(iv),additionalData:context},await key(e,'decrypt'),bytes(data))));}catch{throw fail(409,'Verification expired. Check your existing deployment in the provider account.');}}
 export async function verifiedView(fetcher,url,marker){try{const r=await fetcher(url,{method:'GET',redirect:'error',signal:AbortSignal.timeout(7000)});if(!r.ok||!r.headers.get('Content-Type')?.toLowerCase().includes('text/html')||!r.body)return false;const reader=r.body.getReader(),decoder=new TextDecoder();let size=0,all='';while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>262144){await reader.cancel();return false;}all+=decoder.decode(value,{stream:true});}all+=decoder.decode();return all.includes('name="fj-publication" content="'+marker+'"');}catch{return false;}}
 const done=p=>p.provider==='drop'?{status:'preview',url:p.url,claimUrl:p.claimUrl,expires:p.expires}:{status:'published',url:p.url};
+async function finishVerified(e,user,p){if(p.provider!=='drop'&&externalScope(p.scope)&&user?.sub&&user.email_verified===true)await recordExternalPublication(e.COMMERCE_DB,user.sub,p.scope,p.provider,p.slug,p.url,p.marker,p.shareEnabled===true,p.directionsEnabled===true,p.publicTitle,p.publicLocation);return done(p)}
 const pending=(ticket,expires,retryAfter=SEGMENT)=>({status:'provider_accepted',verificationTicket:ticket,verificationExpiresAt:expires,retryAfter});
 // Called solely after an authoritative accepted provider mutation, never by browser input.
 export async function settleVerification(e,user,fetcher,p,alreadyVerified=false){
  if(!target(p))throw fail(502,'Provider returned an unexpected address. Check your existing deployment.');
  if(p.provider==='drop'&&p.expires<=now())throw fail(409,'Preview expired. Check your existing provider account.');
- if(alreadyVerified||await verifiedView(fetcher,p.url,p.marker))return done(p);
+ if(alreadyVerified||await verifiedView(fetcher,p.url,p.marker))return finishVerified(e,user,p);
  if(!keyOK(e)||!user?.sub||user.email_verified!==true)return {status:'provider_accepted',reason:'Check your existing deployment in the provider account; do not publish again.'};
  const t=now(),id=crypto.randomUUID(),until=Math.min(t+TTL,p.provider==='drop'?p.expires:Infinity);
- const exact={provider:p.provider,slug:p.slug,url:p.url,marker:p.marker,...p.provider==='drop'?{claimUrl:p.claimUrl,expires:p.expires}:{},uid:user.sub,id,until};
+ const exact={provider:p.provider,slug:p.slug,url:p.url,marker:p.marker,...p.provider==='drop'?{claimUrl:p.claimUrl,expires:p.expires}:{},uid:user.sub,id,until,...(externalScope(p.scope)?{scope:p.scope,shareEnabled:p.shareEnabled===true,directionsEnabled:p.directionsEnabled===true,publicTitle:typeof p.publicTitle==='string'?p.publicTitle.slice(0,80):'',publicLocation:p.directionsEnabled===true&&typeof p.publicLocation==='string'?p.publicLocation.slice(0,160):''}:{})};
  try{
   const ticket=await seal(e,exact);
   if(ticket.length>12000)throw Error();
@@ -59,7 +61,7 @@ export async function verifyExternal(req,e,user,readBody,fetcher=fetch){
   if(!row||row.checks>=MAX_CHECKS)throw fail(409,'Verification limit reached. Check your existing deployment in the provider account.');
   return pending(d.ticket,p.until,Math.max(1,SEGMENT-(t-row.checked_at)));
  }
- if(await verifiedView(fetcher,p.url,p.marker))return done(p);
+ if(await verifiedView(fetcher,p.url,p.marker))return finishVerified(e,user,p);
  return pending(d.ticket,p.until);
 }
 export async function expireExternalVerification(e){if(e.COMMERCE_DB)await e.COMMERCE_DB.prepare('DELETE FROM studio_external_verifications WHERE expires<=?').bind(now()).run();}

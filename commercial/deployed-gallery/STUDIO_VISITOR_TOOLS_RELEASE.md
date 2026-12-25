@@ -1,0 +1,21 @@
+# Studio visitor tools (optional)
+
+Base: f93f80 + 0018 visibility + My Websites incremental (local integration fb29f0945fbb06a74f3c284c275da886af044197). No schema beyond cooperating 0020 shared proof; no production deployment.
+
+- Studio Content → Visitor tools has separate default-off controls: Save contact, Share / QR, Print-friendly page, Directions to my public location.
+- Local drafts and backups preserve opt-in choices. Old projects, all-off choices and unopted published pages retain their previous generated HTML byte-for-byte; optional flags are omitted when not enabled.
+- Contact download is a static UTF-8 vCard 3.0 data download. It contains only the public page name and validated public email, normalized public phone and/or normalized distinct WhatsApp number. Values are escaped and folded at 75 UTF-8 octets. No personal account details, notes, image bytes, private metadata or unvalidated location are included.
+- Print-friendly CSS preserves visible card descriptions, prices, hours and location; it removes action buttons, imagery and assistant UI from the printed page. The visible instruction points to the browser's native Print / Save PDF action. No generated page JavaScript, forms, trackers or extra provider branding. Existing generated page CSP remains unchanged.
+- Share / QR links to the exact first-party, script-free /site-share/?site=<slug-or-scoped-export-id> route. Hosted pages must be active, visible and pass the existing exact publication readback, followed by a fresh row check. Independent sites use the cooperating 0020 proof registry and its exact allowed-provider URL + marker verification; no arbitrary URL, redirects, provider claim links or authentication information. QR is generated locally by existing FJ QR code code and encodes the verified public URL whenever it fits version 6/M (106 bytes); otherwise it encodes the same scoped first-party share page. The address and downloadable QR are clearly labeled. No QR on direction-only opt-in. The public route sends no user credentials or search data and has no script, cache or indexing.
+- Directions opens the trusted FJ route's map section only when the creator explicitly opted in and supplied a public location. That section links to OpenStreetMap with the public location only, on visitor click; no geolocation or automatic map fetch.
+- Independent provider generation needs the cooperating server pageHTML to set shareEligible:true only for an authorized permanent provider/site ID and to record proof only after exact readback. Manual ZIP/HTML exports without authoritative provider proof display browser-share instructions and no durable FJ link. Drop temporary previews do not expose this durable share capability. Proof-backed routing also stops if the current scoped assistant profile is disabled or the marker no longer matches.
+
+## Integration
+
+Publish asset: asset-overrides/studio/site-utilities.mjs (explicit manifest line). site-share.mjs is Worker-only, not a public static asset. Route /site-share and /site-share/ in actual Cloudflare run_worker_first configuration. Preserve owner_editing's final render options/message CTA when merging: x.utilities, trusted x.utilitySiteId, utilityStyles and tools output are additive. Preserve the existing site-message-links.mjs proof contract (share_enabled, directions_enabled, public_title, public_location, external ID scope). Do not apply a duplicate proof registry migration.
+
+## Tests
+
+node --test commercial/deployed-gallery/site-utilities.test.mjs commercial/deployed-gallery/hosted-view.test.mjs checks strict opt-in validation, old/disabled pages, vCard property injection, no private notes, actual hosted publication and hidden/expired path checks, scoped independent proof, a wrong marker, unknown IDs, unsafe URLs and revoked profiles.
+
+site-utilities-browser.cjs uses real Chromium 320/390/1280 widths, actual generated HTML from the Worker fixture, verifies contact file bytes, print media layout, share popup, maps, SVG QR download, independently decodes rendered QR pixels to the exact hosted public address using the repository Python decoder, verifies opt-in draft persistence on reload, and blocks provider network calls.

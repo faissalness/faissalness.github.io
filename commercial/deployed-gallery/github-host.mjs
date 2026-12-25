@@ -1,3 +1,4 @@
+import {proofOptions} from './site-message-links.mjs';
 import {settleVerification} from './external-verification.mjs';
 import {pageHTML,tagged} from './external-hosts.mjs';
 const fail=(status,message)=>Object.assign(new Error(message),{status});
@@ -51,7 +52,7 @@ export async function selectedInstallation(fetcher,c,token,repo){
  return {id:r.json.id,jwt};
 }
 export function installURL(c){return 'https://github.com/apps/'+c.appSlug+'/installations/new';}
-export async function deployGitHub(fetcher,c,repo,html,installation,e,user){
+export async function deployGitHub(fetcher,c,repo,html,installation,e,user,d){
  const path='/repos/'+repo.owner+'/'+repo.name;
  const r=await gh(fetcher,'/app/installations/'+installation.id+'/access_tokens','POST',installation.jwt,{repository_ids:[repo.id],permissions:{contents:'write',pages:'write',administration:'write',metadata:'read'}});
  const token=r.json?.token;
@@ -71,7 +72,7 @@ export async function deployGitHub(fetcher,c,repo,html,installation,e,user){
   const expected='https://'+repo.owner.toLowerCase()+'.github.io/'+repo.name+'/';
   let canonical=pages.json?.html_url;if(!canonical){const check=await gh(fetcher,path+'/pages','GET',token);canonical=check.ok?check.json?.html_url:null;}
   if(canonical!==expected&&canonical!==expected.slice(0,-1))throw fail(502,'GitHub accepted setup but did not confirm the expected Pages address. Check your new repository.');
-  result=await settleVerification(e,user,fetcher,{provider:'github',slug:repo.name,url:expected,marker:repo.marker});
+  result=await settleVerification(e,user,fetcher,{provider:'github',slug:repo.name,url:expected,marker:repo.marker,...proofOptions(d)});
  }finally{try{revoked=(await gh(fetcher,'/installation/token','DELETE',token)).ok;}catch{}}
  return {...result,repositoryTokenRevoked:revoked};
 }

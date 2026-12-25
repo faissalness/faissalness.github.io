@@ -1,4 +1,6 @@
+import {siteMessageRoute,expireSiteMessages} from './site-messages.mjs';
 import {verifyExternal,expireExternalVerification} from './external-verification.mjs';
+import {siteShareRoute} from "./site-share.mjs";
 import {frequencyBridge} from './frequency-bridge.mjs';
 import {safeSignInNext} from './sign-in-next.mjs';
 import {starterRoute,starterWebhook,reconcileStarterPending} from './starter.mjs';
@@ -32,7 +34,7 @@ async function bodyJSON(req,limit=32768){
 export function makeWorker({authenticate=verifyFirebaseIdToken}={}){
  async function identity(req){const bearer=req.headers.get('Authorization')?.match(/^Bearer (\S+)$/);return bearer&&await authenticate(bearer[1]);}
  return {
- async scheduled(controller,env){try{await reconcilePending(env);await museumReconcilePending(env);await purgeExpiredCustomSites(env);await expireReviews(env);}finally{try{await reconcileStarterPending(env);}catch{}try{await expireExternalVerification(env);}catch{}}},
+ async scheduled(controller,env){try{await reconcilePending(env);await museumReconcilePending(env);await purgeExpiredCustomSites(env);await expireReviews(env);}finally{try{await reconcileStarterPending(env);}catch{}try{await expireExternalVerification(env);}catch{}try{await expireSiteMessages(env);}catch{}}},
  async fetch(req,env){try{
     const url=new URL(req.url),path=url.pathname;
     if(env.PUBLICATION_ORIGIN&&url.origin===env.PUBLICATION_ORIGIN)return await publicSite(req,env);
@@ -43,6 +45,7 @@ export function makeWorker({authenticate=verifyFirebaseIdToken}={}){
     // Public, read-only editorial metadata for the exact FJ Pages origin. Never forwards credentials.
     if(origin==='https://faissalness.github.io'&&req.method==='GET'&&!req.headers.has('Authorization')&&/^\/owner-content\/(?:public|image)\/site\/[a-z-]+$/.test(path)){const response=await ownerContentRoute(req,env,null,imageData),headers=new Headers(response.headers);headers.set('Access-Control-Allow-Origin',origin);headers.set('Vary','Origin');return new Response(response.body,{status:response.status,headers});}
     if(origin&&origin!==env.COMMERCE_ORIGIN)throw error(403,'Origin not allowed');
+    if(path==='/site-share'||path==='/site-share/')return await siteShareRoute(req,env);
     if(path.startsWith('/api/'))return await frequencyBridge(req,env);
     if(path.startsWith('/owner-content/'))return await ownerContentRoute(req,env,await identity(req),imageData);
     if(path==='/starter/webhook')return await starterWebhook(req,env);
@@ -74,6 +77,7 @@ export function makeWorker({authenticate=verifyFirebaseIdToken}={}){
       {const u=await identity(req); return await museumRoute(req,['/museum/spaces','/museum/reserve','/museum/checkout'].includes(path)?await checkoutEnv(env,u):env,u);}
     if(path==='/custom-sites/status'||path==='/custom-sites/request'||path==='/custom-sites/requests'||path.startsWith('/custom-sites/requests/'))
       return await handleCustomSites(req,env,{verifyFirebaseIdToken:authenticate});
+    if(path==='/studio/messages'||path.startsWith('/studio/messages/'))return await siteMessageRoute(req,env,await identity(req),r=>bodyJSON(r,4096));
     if(path==='/studio/export-bot')return json(await manageExportBot(req,env,await identity(req),bodyJSON));
     if(path.startsWith('/studio/external/callback/'))return callbackPage(req);
     if(path.startsWith('/studio/external/oauth/'))return json(await oauthRoute(req,env,await identity(req),path==='/studio/external/oauth/drop/publish'?r=>bodyJSON(r,524288):/^\/studio\/external\/oauth\/(?:pages|netlify|github)\/(?:publish|resume)$/.test(path)||path==='/studio/external/oauth/drop/start'?r=>bodyJSON(r,98304):bodyJSON));
