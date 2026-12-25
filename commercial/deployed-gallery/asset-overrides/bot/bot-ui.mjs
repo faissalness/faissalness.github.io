@@ -24,7 +24,7 @@ if(scoped){
   document.querySelector('.history-heading').textContent='Chats in this tab';
   document.querySelector('.sidebar-bottom p').textContent='This site chat stays in this tab. Optional AI sends questions, recent context and selected public text to Cloudflare. Deep may use NVIDIA with separate consent. Avoid personal information.';
   const login=document.querySelector('footer a');
-  login.href='/?next='+encodeURIComponent('/bot/?site='+slug);
+  login.href='/sign-in/?next='+encodeURIComponent('/bot/?site='+slug);
  }catch{
   document.body.replaceChildren(Object.assign(document.createElement('p'),{textContent:'This site assistant is unavailable.'}));
  }
@@ -46,7 +46,7 @@ const uuid=()=>crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toSt
 const fresh=()=>({id:uuid(),title:'New chat',mode:'site',updated:Date.now(),messages:[]});
 function safeURL(value){
  if(typeof value!=='string'||!value.trim())return null;
- try{const u=new URL(value,'https://faissalness.github.io');return ['https://faissalness.github.io',COMMERCIAL_ORIGIN,'https://en.wikipedia.org'].includes(u.origin)&&!u.username&&!u.password?u.href:null}catch{return null}
+ try{const u=new URL(value,COMMERCIAL_ORIGIN);if(u.origin==='https://faissalness.github.io')u.host=new URL(COMMERCIAL_ORIGIN).host;return ['https://faissalness.github.io',COMMERCIAL_ORIGIN,'https://en.wikipedia.org'].includes(u.origin)&&!u.username&&!u.password?u.href:null}catch{return null}
 }
 function normalizeMessage(m){
  if(!m||!['user','assistant'].includes(m.role)||typeof m.content!=='string')return null;

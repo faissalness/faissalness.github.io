@@ -17,11 +17,11 @@ import { confirmInPage } from "./fj-dialog.mjs";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { connectAuthEmulator, getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { connectFirestoreEmulator, doc, getDoc, collection, getDocs, getFirestore, updateDoc, setDoc, serverTimestamp, writeBatch } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig, ownerUid } from "./firebase-config.js";
+import { firebaseConfig, ownerUid, frequencyApiOrigin } from "./firebase-config.js";
 
 const $ = sel => document.querySelector(sel);
 const status = $("#gz-status");
-const API = "https://fj-api.jimyass.workers.dev";
+const API = frequencyApiOrigin();
 
 // Use the default Firebase app instance so this page reads the same persisted
 // auth state that the main site (app.js) wrote during sign-in. Firebase namespaces
@@ -281,9 +281,10 @@ $("#gz-admin-form")?.addEventListener("submit", event => {
   authorizeAdmin();
 });
 
-function showGzAccess(message) {
+function showGzAccess(message, checking = false) {
   $("#gz-access").hidden = false;
   $("#gz-access-message").textContent = message;
+  $("#gz-access a.primary-button").hidden = checking;
   $(".gz-page").hidden = true;
 }
 
@@ -304,7 +305,7 @@ function setGzError(message) {
 }
 
 function gzDisplayLoading() {
-  showGzAccess("Checking access…");
+  showGzAccess("Checking access…", true);
   const table = $("#gz-accounts-table");
   if (table) table.hidden = true;
   // Hide the hero and main page content while the access decision is pending so

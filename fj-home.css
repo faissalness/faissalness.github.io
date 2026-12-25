@@ -92,3 +92,27 @@ body.fj-region-open{overflow:hidden}
 .fj-hub .fj-region-content :is(.fj-fold-links,.fj-hub-grid)>a:hover,.fj-hub .fj-region-content :is(.fj-fold-links,.fj-hub-grid)>a:focus-visible{padding:10px;background:#202020;border-color:#aaa}
 @media(max-width:850px){.fj-region-content{width:100%;padding:14px 14px 24px}.fj-home-folds summary{min-height:54px}.fj-region-head button{width:44px;height:44px}}
 @media(max-width:350px){.fj-region-content{padding-inline:10px}.fj-hub .fj-region-content :is(.fj-fold-links,.fj-hub-grid)>a{padding:8px}.fj-hub .fj-region-content :is(.fj-fold-links,.fj-hub-grid)>a:hover,.fj-hub .fj-region-content :is(.fj-fold-links,.fj-hub-grid)>a:focus-visible{padding:8px}}
+
+/* The region nodes are anchored to their radial spokes even while opening.
+   A transform on an ancestor creates a containing block for fixed dialogs,
+   so offset via position instead. */
+@media(min-width:851px){
+ .fj-home-folds details,.fj-home-folds details[open]{left:calc(var(--x) - 25px);top:calc(var(--y) - 25px);transform:none}
+ .fj-home-folds details[open] summary{transform:none}
+}
+.fj-map-lines line{stroke:#525252;stroke-dasharray:1;stroke-dashoffset:0}
+.fj-map-lines line[data-active]{stroke:var(--fj-mint);stroke-width:1.75}
+.fj-map-lines line{transition:stroke .25s,stroke-width .25s}
+.fj-region-content{animation:fj-slide-in .32s cubic-bezier(.22,.82,.22,1);will-change:transform;overscroll-behavior:contain}
+.fj-region-content.fj-closing{animation:fj-slide-out .22s cubic-bezier(.5,0,.7,.2) both}
+@keyframes fj-slide-out{to{transform:translateX(100%);opacity:.6}}
+.fj-region-content :is(a,button){scroll-margin-block:14px}
+.fj-map-shade{animation:fj-dim .2s ease-out}
+@keyframes fj-dim{from{opacity:0}to{opacity:1}}
+@media(max-width:850px){
+ .fj-home-folds{position:relative;padding-top:12px}
+ .fj-home-folds::before{content:'';position:absolute;inset:0 25% 0;z-index:0;border-top:1px solid #525252;border-inline:1px solid #343434;pointer-events:none}
+ .fj-home-folds::after{content:'';position:absolute;left:50%;height:13px;width:1px;top:-12px;background:#525252;pointer-events:none}
+ .fj-home-folds summary{position:relative;z-index:1}
+}
+@media(prefers-reduced-motion:reduce){.fj-region-content,.fj-region-content.fj-closing,.fj-map-shade{animation:none;will-change:auto}}

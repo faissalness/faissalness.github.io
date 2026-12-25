@@ -35,7 +35,7 @@ console.log("Hosted publishing navigation and local Studio guide distinction PAS
 import {canonicalProjectHref} from '../guide/guide.mjs';
 const hosted='https://fj-studio-commerce.jimyass.workers.dev',pages='https://faissalness.github.io';
 for(const path of ['/equb-08/','/equb-08','/services/#x','/toolbox/','/guide/','/meet/','/gods/','/notes/','/pip/','/qr/','/jim-yass-06/','/coin-toss-07/','/vip-09/','/ground-zero/','/museum/posters.html','/#fj-project']){
- assert.equal(canonicalProjectHref(path,hosted),pages+path);assert.equal(canonicalProjectHref(path,pages),path);
+ assert.equal(canonicalProjectHref(path,hosted),path);assert.equal(canonicalProjectHref(path,pages),path);
 }
 for(const path of ['/museum/','/studio/','/','/#account-access','/order/','/bot/','/custom-sites/','https://example.test/','//example.test'])assert.equal(canonicalProjectHref(path,hosted),path);
 console.log('Canonical project links PASS');

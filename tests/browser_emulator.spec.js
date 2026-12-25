@@ -57,7 +57,9 @@ test.beforeAll(async () => {
     });
     // The local harness must never send credentials to production.
     if (localPath === 'firebase-config.js') {
-      return response.end("export const ownerUid='hDbzbNTC7pOuU2UFCjFksopbgaG3',firebaseConfig={projectId:'demo-fj-website-384fd',apiKey:'fake-api-key',authDomain:'localhost'};");
+      const source=fs.readFileSync(file,'utf8');
+      if(!source.includes('const emulatorHost =')) return response.end("throw Error('Missing local Firebase configuration')");
+      return response.end(source.replace('const emulatorHost = typeof location !== "undefined" && location.hostname === "127.0.0.1";','const emulatorHost = true;').replace('authDomain: "fj-website-384fd.firebaseapp.com"','authDomain: "localhost"'));
     }
     if (localPath === 'app.js') {
       const source = fs.readFileSync(file, 'utf8');

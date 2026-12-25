@@ -3,7 +3,7 @@
    no user account, private collection, provider request or live payment is accessed. */
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs/promises'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),origin='https://faissalness.github.io';
-const pages={'/':'index.html','/meet/':'meet.html','/gods/':'gods.html','/notes/':'notes.html','/pip/':'pip.html','/ground-zero/':'ground-zero.html','/qr/':'qr.html','/coin-toss-07/':'coin-toss.html','/jim-yass-06/':'jim-yass-06/index.html','/vip-09/':'vip-09/index.html','/equb-08/':'equb-08/index.html','/studio/':'studio/index.html','/services/':'services/index.html','/toolbox/':'toolbox/index.html','/museum/':'museum/index.html','/guide/':'guide/index.html','/museum/posters.html':'museum/posters.html'};
+const pages={'/':'index.html','/meet/':'meet.html','/gods/':'gods.html','/notes/':'notes.html','/pip/':'pip.html','/ground-zero/':'ground-zero.html','/qr/':'qr.html','/coin-toss-07/':'coin-toss.html','/jim-yass-06/':'jim-yass-06/index.html','/vip-09/':'vip-09/index.html','/equb-08/':'equb-08/index.html','/studio/':'studio/index.html','/services/':'services/index.html','/toolbox/':'toolbox/index.html','/museum/':'museum/index.html','/museum/archive.html':'museum/archive.html','/guide/':'guide/index.html','/museum/posters.html':'museum/posters.html'};
 (async()=>{
  const browser=await chromium.launch({...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--no-sandbox']});
  try{
@@ -34,7 +34,7 @@ const pages={'/':'index.html','/meet/':'meet.html','/gods/':'gods.html','/notes/
    const pip=await load('/pip/',320);await pip.page.getByText('Trash',{exact:true}).click();assert.equal(await pip.page.locator('details:has(#pip-trash-list)').getAttribute('open'),'');await pip.page.getByText('Account controls',{exact:true}).click();assert(await pip.page.locator('#pip-deletion-status').isVisible());await pip.page.close();
   }
   {
-   const {page}=await load('/museum/',390);assert.equal(await page.locator('.licensed-card').count(),22);assert.equal(await page.locator('.rent-frame').count(),3);assert.equal(await page.locator('#exhibition').isVisible(),false);await page.getByRole('tab',{name:'Archive (18)'}).click();assert.equal(await page.locator('.archive-image').count(),18);await page.locator('#query').fill('Doge');assert(await page.locator('.exhibit:not([hidden])').count()>0);await page.locator('#reset').click();assert.equal(await page.locator('.exhibit:not([hidden])').count(),18);await page.close();
+   const {page}=await load('/museum/archive.html',390);assert.equal(await page.locator('.licensed-card').count(),22);assert.equal(await page.locator('.rent-frame').count(),3);assert.equal(await page.locator('#exhibition').isVisible(),false);await page.getByRole('tab',{name:'Archive (18)'}).click();assert.equal(await page.locator('.archive-image').count(),18);await page.locator('#query').fill('Doge');assert(await page.locator('.exhibit:not([hidden])').count()>0);await page.locator('#reset').click();assert.equal(await page.locator('.exhibit:not([hidden])').count(),18);await page.close();
   }
   console.log('Home checklist/menu, coin toss/settings/history, poster edit/download, Notes/PIP disclosure and Museum archive/search PASS');
  }finally{await browser.close()}

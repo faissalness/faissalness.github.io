@@ -2,16 +2,17 @@ import { confirmInPage } from "./fj-dialog.mjs";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, sendPasswordResetEmail, signOut, sendEmailVerification, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { getFirestore, doc, setDoc, getDoc, collection, query, orderBy, onSnapshot, serverTimestamp, updateDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig, ownerUid } from "./firebase-config.js";
+import { firebaseConfig, ownerUid, frequencyApiOrigin, firebaseContinueUrl } from "./firebase-config.js";
 import { generateQrMatrix, renderQrDataUrl } from "./qr-client.js";
 import { destinations } from "./destinations.js";
 
+const API = frequencyApiOrigin();
 const $ = selector => document.querySelector(selector);
 const status = $("#status");
 const logo = $("#fj");
 const publicUserCount = $("#public-user-count");
 if (publicUserCount) {
-  fetch("https://fj-api.jimyass.workers.dev/api/users/count", { headers: { Accept: "application/json" } })
+  fetch(`${API}/api/users/count`, { headers: { Accept: "application/json" } })
     .then(response => response.ok ? response.json() : Promise.reject())
     .then(result => {
       if (Number.isSafeInteger(result.count) && result.count >= 0) {
@@ -325,7 +326,7 @@ function loadQrCode() {
 async function ownerAdminFetch(path, options = {}) {
   const token = auth.currentUser ? await auth.currentUser.getIdToken() : "";
   if (!token) throw new Error("Sign in as the owner to manage permissions.");
-  const response = await fetch(`https://fj-api.jimyass.workers.dev${path}`, {
+  const response = await fetch(`${API}${path}`, {
     ...options,
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}`, ...(options.headers || {}) }
   });
@@ -472,7 +473,7 @@ if ($("#admin-account-lookup")) {
     button.disabled = true;
     try {
       const token = await auth.currentUser.getIdToken();
-      const lookup = await fetch("https://fj-api.jimyass.workers.dev/api/admin/lookup", {
+      const lookup = await fetch(`${API}/api/admin/lookup`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ email })
@@ -509,7 +510,7 @@ async function setApplicationPermission(uid, target, action) {
   const label = target === "pip" ? "PIP" : target === "notes" ? "Notes" : "PIP and Notes";
   try {
     const token = await auth.currentUser.getIdToken();
-    const response = await fetch("https://fj-api.jimyass.workers.dev/api/admin/permissions", {
+    const response = await fetch(`${API}/api/admin/permissions`, {
       method: "POST",
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
       body: JSON.stringify({ uid, target, action })
@@ -593,7 +594,7 @@ if (!configured) {
         deliveryStatus: "pending",
         createdAt: serverTimestamp()
       });
-      await sendEmailVerification(credential.user, { url: "https://faissalness.github.io/", handleCodeInApp: false });
+      await sendEmailVerification(credential.user, { url: firebaseContinueUrl(), handleCodeInApp: false });
       showStatus("Request submitted. Check your email to verify your address. Once verified and approved, you can sign in.", "success");
       await signOut(auth);
     } catch (error) {
@@ -621,7 +622,7 @@ if (!configured) {
     setBusy(button, true, "Sending...");
     showStatus("Requesting a secure password link...", "info");
     try {
-      await sendPasswordResetEmail(auth, email, { url: "https://faissalness.github.io/", handleCodeInApp: false });
+      await sendPasswordResetEmail(auth, email, { url: firebaseContinueUrl(), handleCodeInApp: false });
       showStatus("FJ accepted the request. Check your inbox and spam folder for the password link. For privacy, this page won't reveal whether the email has an account.", "success");
     } catch (error) { showStatus(`Could not send the password link. ${errorMessage(error)}`, "error"); }
     finally { setBusy(button, false); }
@@ -725,7 +726,7 @@ if (!configured) {
                 reviewedBy: user.uid
               });
               try {
-                await sendEmailVerification(auth, data.email.trim().toLowerCase(), { url: "https://faissalness.github.io/", handleCodeInApp: false });
+                await sendEmailVerification(auth, data.email.trim().toLowerCase(), { url: firebaseContinueUrl(), handleCodeInApp: false });
                 await updateDoc(item.ref, {
                   deliveryStatus: "sent",
                   deliveryTimestamp: serverTimestamp()

@@ -1,8 +1,8 @@
 import { confirmInPage } from "./fj-dialog.mjs";
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
-import {firebaseConfig} from "./firebase-config.js";
-const auth=getAuth(initializeApp(firebaseConfig)),API="https://fj-api.jimyass.workers.dev";
+import {firebaseConfig,frequencyApiOrigin} from "./firebase-config.js";
+const auth=getAuth(initializeApp(firebaseConfig)),API=frequencyApiOrigin();
 let user=null,epoch=0,selection=0,activeGroup=null,roomTab="round",circleCache=[];
 const $=s=>document.querySelector(s),el=(tag,cls="",t="")=>{const x=document.createElement(tag);x.className=cls;x.textContent=t;return x};
 function msg(t,err=false){const n=$("#equb-status");n.hidden=!t;n.textContent=t;n.dataset.state=err?"error":"info"}

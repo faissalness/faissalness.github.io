@@ -10,6 +10,16 @@ export const firebaseConfig = {
 
 export const ownerUid = "hDbzbNTC7pOuU2UFCjFksopbgaG3";
 
-export const siteConfig = {
-  siteUrl: "https://faissalness.github.io"
-};
+// Exact production origins only. The commerce Worker forwards same-origin
+// /api calls to the existing fj-api service; Pages keeps the legacy direct API.
+export const LEGACY_FJ_ORIGIN = "https://faissalness.github.io";
+export const COMMERCE_FJ_ORIGIN = "https://fj-studio-commerce.jimyass.workers.dev";
+export function frequencyApiOrigin(origin = globalThis.location?.origin) {
+  return origin === COMMERCE_FJ_ORIGIN ? COMMERCE_FJ_ORIGIN : "https://fj-api.jimyass.workers.dev";
+}
+// Both origins are authorized on the existing Firebase project. Never derive
+// a verification/reset continue URL from an arbitrary host or query argument.
+export function firebaseContinueUrl(origin = globalThis.location?.origin) {
+  return (origin === COMMERCE_FJ_ORIGIN ? COMMERCE_FJ_ORIGIN : LEGACY_FJ_ORIGIN) + "/";
+}
+export const siteConfig = { siteUrl: firebaseContinueUrl().slice(0, -1) };

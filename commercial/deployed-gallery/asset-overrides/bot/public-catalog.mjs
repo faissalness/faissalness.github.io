@@ -128,7 +128,7 @@ export const catalog = [
   },
   {
     "category": "10",
-    "title": "DJ 10",
+    "title": "DJ",
     "path": "/dj-10/",
     "keywords": "dj radio mixer tracks music playlist local files",
     "help": "Open DJ, import your own audio files and build stations. Use playback, volume, seek, queue, favorites, logs, party and session-local chat. No live shared radio or external catalog is included."
@@ -142,35 +142,35 @@ export const catalog = [
   },
   {
     "category": "11",
-    "title": "Walk 11",
+    "title": "Walk",
     "path": "/walk-11/",
     "keywords": "evening walk relaxing stroll scenic",
     "help": "Open Walk for a quiet virtual stroll."
   },
   {
     "category": "12",
-    "title": "Debate 12",
+    "title": "Debate",
     "path": "/debate-12/",
     "keywords": "debate argument compare reasoning discussion",
     "help": "Open Debate, enter a topic and compare the two positions."
   },
   {
     "category": "13",
-    "title": "ThinkGame 13",
+    "title": "ThinkGame",
     "path": "/thinkgame-13/",
     "keywords": "think game daily puzzle trivia survey memory",
     "help": "Choose one of four modes, a date and Start daily game. Answer seven questions or use untimed practice. Daily scores stay local; popularity weights are FJ editorial estimates, not live survey data."
   },
   {
     "category": "14",
-    "title": "Find playlist 14",
+    "title": "Find playlist",
     "path": "/playlist/",
     "keywords": "spotify search playlist finder music mood genre",
     "help": "Choose genre and mood, browse search ideas or search Spotify, save favorites, add your own valid Spotify playlist links and revisit most-opened entries."
   },
   {
     "category": "14",
-    "title": "School 14",
+    "title": "School",
     "path": "/school/",
     "keywords": "school courses class learning certification education free",
     "help": "Search subjects, providers and levels in the curated directory. Save courses, track progress, add your own links and create a weekly study plan with focus timer. Open Class Central for wider discovery; providers control enrollment and fees."
@@ -184,21 +184,21 @@ export const catalog = [
   },
   {
     "category": "16",
-    "title": "Piano 16",
+    "title": "Piano",
     "path": "/piano-16/",
     "keywords": "piano keys chord practice note keyboard",
     "help": "Open Piano for a visual keyboard and practice."
   },
   {
     "category": "17",
-    "title": "TV 17",
+    "title": "TV",
     "path": "/tv-17/",
     "keywords": "tv retro channels nostalgia television video",
     "help": "Browse retro-inspired channels and source links."
   },
   {
     "category": "18",
-    "title": "Help 18",
+    "title": "Help",
     "path": "/help-18/",
     "keywords": "help magic todo task breakdown tone compiler chef neurodivergent checklist estimate",
     "help": "Nine practical helpers: Magic ToDo, Formalizer, Judge, Taskmaster, Professor, Consultant, Estimator, Compiler and Chef. Use the local fallback or enable FJ AI with verified sign-in and consent. Cloud quota is shared; do not enter sensitive personal information."

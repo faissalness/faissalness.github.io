@@ -2,7 +2,7 @@ import { confirmInPage } from "./fj-dialog.mjs";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { connectAuthEmulator, getAuth, onAuthStateChanged, reauthenticateWithCredential, signOut, EmailAuthProvider } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { addDoc, collection, connectFirestoreEmulator, deleteDoc, doc, getDoc, getDocs, getFirestore, onSnapshot, orderBy, query, serverTimestamp, setDoc, startAfter, Timestamp, updateDoc } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig } from "./firebase-config.js";
+import { firebaseConfig, frequencyApiOrigin } from "./firebase-config.js";
 import { decryptNotePayload, encryptNotePayload } from "./note-crypto.mjs";
 
 const $ = selector => document.querySelector(selector);
@@ -13,7 +13,7 @@ if (location.hostname === "127.0.0.1" || location.hostname === "localhost") {
   connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
   connectFirestoreEmulator(db, "127.0.0.1", 8080);
 }
-const API = "https://fj-api.jimyass.workers.dev";
+const API = frequencyApiOrigin();
 let activeUser = null;
 let selectedId = null;
 let newNoteMode = null;
@@ -786,13 +786,14 @@ $("#pip-delete-note").addEventListener("click", async () => {
   } catch { status("Could not move this note to Trash.", "error"); } finally {button.disabled=false;}
 });
 
-function showPipAccess(message, user = null, retry = false) {
+function showPipAccess(message, user = null, retry = false, checking = false) {
   $("#pip-auth").hidden = false;
   $("#pip-notes").hidden = true;
   $("#pip-status").hidden = true;
   $("#pip-access-message").textContent = message;
   $("#pip-retry-access").hidden = !retry;
-  $("#pip-access-signout").hidden = !user;
+  $("#pip-access-signout").hidden = !user || checking;
+  $("#pip-auth a.primary-button").hidden = checking;
 }
 
 async function showPrivateNotes(user) {
@@ -810,7 +811,7 @@ async function showPrivateNotes(user) {
   protectedNoteUnlocked = false;
   for (const id of ["#pip-note-password", "#pip-note-content", "#pip-note-title", "#pip-post-body", "#pip-pal-message"]) $(id).value = "";
   for (const id of ["#pip-note-list", "#pip-trash-list", "#pip-note-attachment-list", "#pip-post-feed", "#pip-pal-list", "#pip-pal-messages", "#pip-noty-list", "#pip-pal-invitations", "#pip-profile-results", "#pip-own-avatar"]) $(id).replaceChildren();
-  showPipAccess(user ? "Checking access…" : "Sign in to access your private space.", user);
+  showPipAccess(user ? "Checking access…" : "Sign in to access your private space.", user, false, Boolean(user));
   if (!user) return;
   if (!user.emailVerified) { showPipAccess("Verify your email to continue.", user); return; }
   const stillCurrent = () => version === accessVersion && auth.currentUser?.uid === user.uid;

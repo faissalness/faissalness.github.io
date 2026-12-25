@@ -32,15 +32,17 @@ const accessStatus = document.querySelector("#frequency-access-status");
 const content = document.querySelector("#protected-content");
 const siteNav = document.querySelector("#site-nav");
 let authVersion = 0;
-function showAccess(message) {
+function showAccess(message, checking = false) {
   content.hidden = true;
   siteNav.hidden = true;
   access.hidden = false;
   accessStatus.textContent = message;
+  const link = access.querySelector("a.primary-button");
+  if (link) link.hidden = checking;
 }
 onAuthStateChanged(auth, async user => {
   const version = ++authVersion;
-  showAccess(user ? "Checking access…" : "Sign in to view this frequency.");
+  showAccess(user ? "Checking access…" : "Sign in to view this frequency.", Boolean(user));
   if (!user) return;
   if (!user.emailVerified) { showAccess("Verify your email to continue."); return; }
   try {

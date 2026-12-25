@@ -19,7 +19,7 @@ function icon(name){const el=node('span');el.dataset.fjIcon=name;return el;}
 function paint(el){const path=icons[el.dataset.fjIcon];if(path)el.innerHTML='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>';}
 const base=location.pathname.replace(/index\.html$/,'');
 const hosted=location.origin==='https://fj-studio-commerce.jimyass.workers.dev';
-const projectHref=path=>hosted&&(/^\/(?:#.*)?$/).test(path)?'https://faissalness.github.io'+path:canonicalProjectHref(path,location.origin);
+const projectHref=path=>canonicalProjectHref(path,location.origin);
 const active=directory.find(x=>x[2]===base)?.[2]||'';
 const top=node('nav',null,'fj-bar');
 top.innerHTML='<div class="fj-row"><a class="fj-logo" aria-label="FJ home" href="/">FJ<span>.</span></a><div class="fj-products"><a href="/services/">Services</a><a href="https://fj-studio-commerce.jimyass.workers.dev/studio/">Studio</a><a href="/games/">Games</a><a href="/equb-08/">Equb</a><a href="/museum/">Museum</a><a href="https://fj-studio-commerce.jimyass.workers.dev/shop/">Shop</a></div><button class="fj-menu" data-fj-open="menu" aria-label="Explore all products and services" aria-haspopup="dialog" aria-controls="fj-explore" aria-expanded="false"><span data-fj-icon="search"></span>Explore</button><a class="fj-bot" href="https://fj-studio-commerce.jimyass.workers.dev/bot/" aria-label="Open FJ Bot"><span data-fj-icon="bot"></span>FJ Bot</a><a class="fj-account" href="/#account-access" aria-label="Account" title="Account"><span data-fj-icon="account"></span></a></div>';
@@ -76,9 +76,9 @@ function row(item,detail=false){
 }
 const families={
  'Work & create':['Services','Publish website','Studio','Custom website quote','Shop','Toolbox','Launch checklist'],
- 'Games':['Games','Roll Run','Daily Doodle','Ocean Dive','Cognitive Benchmark','Karting','One Stroke','Timing','Discover games','Game Lab','ThinkGame 13','CoinToss'],
- 'Entertainment':['DJ 10','Find playlist 14','Piano 16','TV 17','Museum MEME','Poster maker','Silent story','Bored'],
- 'Learn & unwind':['School 14','Help 18','Debate 12','Walk 11'],
+ 'Games':['Games','Roll Run','Daily Doodle','Ocean Dive','Cognitive Benchmark','Karting','One Stroke','Timing','Discover games','Game Lab','ThinkGame','CoinToss'],
+ 'Entertainment':['DJ','Find playlist','Piano','TV','Museum MEME','Poster maker','Silent story','Bored'],
+ 'Learn & unwind':['School','Help','Debate','Walk'],
  'Community':['Equb','PIP + Notes','Notes','VIP','JimYass','QR-tech','Meet me','To the gods'],
  'Account & support':['Account help']
 };
@@ -157,8 +157,8 @@ $('fj-ask').onsubmit=e=>{e.preventDefault();if(mode==='bot')ask(q.value);else re
 q.oninput=()=>{if(mode==='menu')showMenu()};
 $('fj-close').onclick=()=>modal.close();$('fj-clear').onclick=()=>openPanel('bot');
 modal.onclose=()=>{ticket++;q.value='';results.replaceChildren();$('fj-ai').checked=false;top.querySelector('.fj-menu').setAttribute('aria-expanded','false');if(opener?.isConnected)opener.focus({preventScroll:true});opener=null;};
-modal.onclick=e=>{if(e.target===modal||e.target.closest('a'))modal.close()};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-fj-open],[data-fj-ask]');if(b)openPanel(b.dataset.fjOpen||'bot',b.dataset.fjAsk)});
+modal.onclick=e=>{if(e.target===modal||e.target instanceof Element&&e.target.closest('a[href]'))modal.close()};
+document.addEventListener('click',e=>{if(!(e.target instanceof Element)||e.defaultPrevented)return;const b=e.target.closest('button[data-fj-open],button[data-fj-ask],a[data-fj-open],a[data-fj-ask]');if(b){e.preventDefault();openPanel(b.dataset.fjOpen||'bot',b.dataset.fjAsk)}});
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();openPanel('menu')}});
 if($('fj-start'))$('fj-start').onsubmit=e=>{e.preventDefault();openPanel('menu',e.currentTarget.elements.task.value);e.currentTarget.reset()};
 const flows={

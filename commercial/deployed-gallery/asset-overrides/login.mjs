@@ -1,7 +1,8 @@
 import {initializeApp,getApps,getApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {firebaseConfig} from "/firebase-config.js";
-const candidate=new URLSearchParams(location.search).get("next")||"/studio/";const next=/^\/bot\/\?site=(?:[a-z0-9][a-z0-9-]{1,39}|x_[a-f0-9]{32})$/.test(candidate)||/^\/(studio|museum|custom-sites|order|bot|starter-pack)\/$/.test(candidate)||/^\/museum\/\?slot=[123]$/.test(candidate)||/^\/studio\/\?step=publish$/.test(candidate)?candidate:"/studio/";
+import {safeSignInNext} from '/sign-in-next.mjs';
+const next=safeSignInNext(new URLSearchParams(location.search).get('next'));
 const a=getAuth(getApps().length?getApp():initializeApp(firebaseConfig));
 const form=document.querySelector("#login"),status=document.querySelector("#status"),logout=document.querySelector("#logout");
 const studio=next==="/studio/?step=publish";
@@ -10,7 +11,7 @@ const copy={
  en:{
   back:"Back to Starter Pack",toggle:"Svenska",title:"Sign in",
   info:"$7 USD once. Sign in with the verified FJ account you’ll use for your download. You can review the terms before paying.",
-  email:"Email",password:"Password",logout:"Sign out",
+  email:"Email",password:"Password",logout:"⇥",
   help:"New to FJ? How to get an account",
   membership:"Creating an account also sends a membership request to FJ. Private tools need separate approval. Buying the pack does not grant access.",
   request:"Open FJ Home in a new tab. Complete the quick check and choose “Request access”.",
@@ -24,7 +25,7 @@ const copy={
  sv:{
   back:"Tillbaka till Starter Pack",toggle:"English",title:"Logga in",
   info:"Engångspris 7 USD. Logga in med det FJ-konto du vill använda för nedladdningen. E-postadressen måste vara bekräftad. Du kan läsa villkoren innan du betalar.",
-  email:"E-post",password:"Lösenord",logout:"Logga ut",
+  email:"E-post",password:"Lösenord",logout:"⇥",
   help:"Ny hos FJ? Så skapar du ett konto",
   membership:"När du skapar ett konto skickas även en medlemsansökan till FJ. Privata verktyg kräver separat godkännande. Köpet ger ingen sådan åtkomst.",
   request:"Öppna FJ:s startsida i en ny flik. Gör den enkla kontrollen och välj ”Request access”.",

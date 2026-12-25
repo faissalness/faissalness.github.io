@@ -1,7 +1,5 @@
 export function canonicalProjectHref(path,origin){
- if(origin!=="https://fj-studio-commerce.jimyass.workers.dev"||typeof path!=="string"||!path.startsWith("/")||path.startsWith("//"))return path;
- const route=path.split(/[?#]/,1)[0].replace(/\/$/,"");
- if(/^\/(?:services|toolbox|guide|equb-08|meet|gods|notes|pip|qr|jim-yass-06|coin-toss-07|vip-09|ground-zero|games|walk-11|debate-12|dj-10|playlist|school|thinkgame-13|bored|piano-16|tv-17|help-18)(?:\/|$)/.test(route)||route==="/museum/posters.html"||path==="/#fj-project")return "https://faissalness.github.io"+path;
+ // All public routes are relative. The Worker temporarily handles VIP fallback if required.
  return path;
 }
 export const directory=[
@@ -23,17 +21,17 @@ export const directory=[
 ['15','Launch checklist','/#fj-project','start checklist business launch plan launchpad','Select a store, solo service or event. Follow each step and save the checklist to keep your progress.'],
 ['16','Poster maker','/museum/posters.html','make caption posters remix meme png download','Choose one of the six original designs, select Add caption and enter a short line. Save your finished image as PNG.'],
 ['17','FJ Bot','/guide/','bot help support assistance ai guide','Press Ctrl K from any page to search FJ tools, or open Full FJ Bot for a multi-turn cloud chat. Pin a destination with its star. Cloud AI requires verified sign-in and consent; local site search remains free without sign-in.'],
-['10','DJ 10','/dj-10/','dj radio mixer tracks music playlist local files','Open DJ, import your own audio files and build stations. Use playback, volume, seek, queue, favorites, logs, party and session-local chat. No live shared radio or external catalog is included.'],
+['10','DJ','/dj-10/','dj radio mixer tracks music playlist local files','Open DJ, import your own audio files and build stations. Use playback, volume, seek, queue, favorites, logs, party and session-local chat. No live shared radio or external catalog is included.'],
 ['','Games','/games/','games arcade play puzzle kart roll run doodle balls benchmark one stroke pull up','Choose an arcade game and follow its controls.'],
-['11','Walk 11','/walk-11/','evening walk relaxing stroll scenic','Open Walk for a quiet virtual stroll.'],
-['12','Debate 12','/debate-12/','debate argument compare reasoning discussion','Open Debate, enter a topic and compare the two positions.'],
-['13','ThinkGame 13','/thinkgame-13/','think game daily puzzle trivia survey memory','Choose one of four modes, a date and Start daily game. Answer seven questions or use untimed practice. Daily scores stay local; popularity weights are FJ editorial estimates, not live survey data.'],
-['14','Find playlist 14','/playlist/','spotify search playlist finder music mood genre','Choose genre and mood, browse search ideas or search Spotify, save favorites, add your own valid Spotify playlist links and revisit most-opened entries.'],
-['14','School 14','/school/','school courses class learning certification education free','Search subjects, providers and levels in the curated directory. Save courses, track progress, add your own links and create a weekly study plan with focus timer. Open Class Central for wider discovery; providers control enrollment and fees.'],
+['11','Walk','/walk-11/','evening walk relaxing stroll scenic','Open Walk for a quiet virtual stroll.'],
+['12','Debate','/debate-12/','debate argument compare reasoning discussion','Open Debate, enter a topic and compare the two positions.'],
+['13','ThinkGame','/thinkgame-13/','think game daily puzzle trivia survey memory','Choose one of four modes, a date and Start daily game. Answer seven questions or use untimed practice. Daily scores stay local; popularity weights are FJ editorial estimates, not live survey data.'],
+['14','Find playlist','/playlist/','spotify search playlist finder music mood genre','Choose genre and mood, browse search ideas or search Spotify, save favorites, add your own valid Spotify playlist links and revisit most-opened entries.'],
+['14','School','/school/','school courses class learning certification education free','Search subjects, providers and levels in the curated directory. Save courses, track progress, add your own links and create a weekly study plan with focus timer. Open Class Central for wider discovery; providers control enrollment and fees.'],
 ['','Bored','/bored/','bored random ideas activities games websites','Choose a random activity or explore the suggestions.'],
-['16','Piano 16','/piano-16/','piano keys chord practice note keyboard','Open Piano for a visual keyboard and practice.'],
-['17','TV 17','/tv-17/','tv retro channels nostalgia television video','Browse retro-inspired channels and source links.'],
-['18','Help 18','/help-18/','help magic todo task breakdown tone compiler chef neurodivergent checklist estimate','Nine practical helpers: Magic ToDo, Formalizer, Judge, Taskmaster, Professor, Consultant, Estimator, Compiler and Chef. Use the local fallback or enable FJ AI with verified sign-in and consent. Cloud quota is shared; do not enter sensitive personal information.'],
+['16','Piano','/piano-16/','piano keys chord practice note keyboard','Open Piano for a visual keyboard and practice.'],
+['17','TV','/tv-17/','tv retro channels nostalgia television video','Browse retro-inspired channels and source links.'],
+['18','Help','/help-18/','help magic todo task breakdown tone compiler chef neurodivergent checklist estimate','Nine practical helpers: Magic ToDo, Formalizer, Judge, Taskmaster, Professor, Consultant, Estimator, Compiler and Chef. Use the local fallback or enable FJ AI with verified sign-in and consent. Cloud quota is shared; do not enter sensitive personal information.'],
 ['','Shop','https://fj-studio-commerce.jimyass.workers.dev/shop/','shop storefront checkout purchase catalogue products','Browse, search, like, save and share real FJ services. Open Studio or Museum for their existing secure checkout; use Custom website for a quote. Create a digital garment mock-up locally; physical printing is not offered.'],
 ['Games','Roll Run','/games/#roll','roll run marble obstacle track physics','Select a track, press Start, and use the movement controls to reach the finish. Pause or restart any time.'],
 ['Games','Daily Doodle','/games/#doodle','doodlebomb draw daily drawing art','Select Draw, use the canvas to respond to the daily prompt, then choose Done to save your drawing locally.'],
@@ -102,6 +100,6 @@ if(typeof document!=='undefined'&&document.querySelector('#directory #cards')){
  if(['studio','toolbox','equb','museum','services'].includes(topic)){q.value=topic;show();}
  document.querySelector('#ask').addEventListener('submit',ev=>{ev.preventDefault();show()});
  document.querySelectorAll('[data-q]').forEach(b=>b.addEventListener('click',()=>{q.value=b.dataset.q;show()}));
- for(const item of directory){const a=e('a');a.href=canonicalProjectHref(item[2],location.origin);a.append(e('span',item[0]),e('strong',item[1]),e('small',item[4]));cards.append(a);}
+ for(const item of directory){const a=e('a');a.href=canonicalProjectHref(item[2],location.origin);if(!/^0[7-9]$|^1[0-8]$/.test(item[0]))a.append(e('span',item[0]));a.append(e('strong',item[1]),e('small',item[4]));cards.append(a);}
  Promise.all([import('../services/catalog.mjs'),import('../services/creative.mjs')]).then(([{tools},{creativeTools,toolboxTools}])=>{list=routes([...tools,...creativeTools,...toolboxTools]);if(q.value)show();}).catch(()=>{});
 }

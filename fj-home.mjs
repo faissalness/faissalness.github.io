@@ -1,19 +1,36 @@
-// The map works through native detail disclosures. JS synchronizes drawers,
-// restores keyboard focus, and allows dismissal without navigating away.
+// The radial map keeps its native disclosures, with an animated viewport drawer.
+// Explicit close buttons/keyboard/backdrop share one state machine.
 const regions=[...document.querySelectorAll('.fj-home-folds details')];
 const shade=document.querySelector('.fj-map-shade');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let closing=null;
 function sync(){
  const open=regions.find(region=>region.open);
  document.body.classList.toggle('fj-region-open',Boolean(open));
+ for(const line of document.querySelectorAll('.fj-map-lines line'))line.toggleAttribute('data-active',line.dataset.region===open?.dataset.region);
 }
-function close(region,restore=true){
- region.open=false;sync();
+function finalClose(region,restore=true){
+ region.querySelector('.fj-region-content')?.classList.remove('fj-closing');
+ region.open=false;closing=null;sync();
  if(restore)region.querySelector('summary')?.focus({preventScroll:true});
 }
+function close(region,restore=true){
+ if(!region.open||closing===region)return;
+ if(reduced.matches||!restore){finalClose(region,restore);return}
+ closing=region;
+ const panel=region.querySelector('.fj-region-content');
+ panel.classList.add('fj-closing');
+ let done=false;
+ const finish=()=>{if(done)return;done=true;finalClose(region,restore)};
+ panel.addEventListener('animationend',finish,{once:true});
+ setTimeout(finish,260);
+}
 for(const region of regions){
+ const summary=region.querySelector('summary');
+ summary?.addEventListener('click',e=>{if(region.open){e.preventDefault();close(region)}});
  region.addEventListener('toggle',()=>{
   if(region.open){
-   for(const peer of regions)if(peer!==region)peer.open=false;
+   for(const peer of regions)if(peer!==region&&peer.open)finalClose(peer,false);
    sync();
    region.querySelector('.fj-region-close')?.focus({preventScroll:true});
   }else sync();

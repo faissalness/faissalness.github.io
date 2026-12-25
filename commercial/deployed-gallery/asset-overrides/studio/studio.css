@@ -47,3 +47,5 @@ input:focus,textarea:focus,select:focus{border-color:var(--accent)}
 #boom-publish{padding:10px 0;border-bottom:1px solid var(--line);margin-bottom:10px}#boom-publish button{margin-top:8px}#boom-result{display:block;margin-top:8px}#boom-consent{width:auto}#more-hosts{margin-bottom:6px}
 
 #cf-publish{padding:10px 0;border-bottom:1px solid var(--line);margin-bottom:10px}#cf-publish button{margin-top:8px}#cf-result{display:block;margin-top:8px}#cf-consent{width:auto}
+
+#oauth-panel{padding:10px 0;margin-bottom:10px}#oauth-panel button{margin-top:8px}#oauth-result{display:block;margin-top:8px}#oauth-consent{width:auto}#oauth-disconnect{margin-left:6px}

@@ -311,3 +311,8 @@ body.fj-unified .page-footer{border-color:#303030}
 .fj-access-card .primary-button { box-sizing:border-box; display:grid; place-items:center; min-height:44px; border-radius:10px; text-align:center; }
 .fj-access-card a:not(.primary-button),.fj-access-card .text-button { color:#ccc; font-size:.85rem; text-decoration:underline; text-underline-offset:3px; }
 .fj-access-card :focus-visible { outline:2px solid #fff; outline-offset:3px; }
+
+/* Original exit arrow, kept accessible through each button's Sign out label. */
+body.fj-unified :is(#sign-out,#pip-sign-out,#pip-access-signout,#signout,#logout){width:40px;min-width:40px;height:40px;min-height:40px;padding:0!important;display:inline-grid;place-items:center;border:1px solid #393939;border-radius:6px;color:#f2f2f2;font:600 1.25rem/1 system-ui,sans-serif;letter-spacing:0;text-transform:none}
+body.fj-unified :is(#sign-out,#pip-sign-out,#pip-access-signout,#signout,#logout)[hidden]{display:none!important}
+body.fj-unified :is(#sign-out,#pip-sign-out,#pip-access-signout,#signout,#logout):hover{background:#242424;color:#fff}

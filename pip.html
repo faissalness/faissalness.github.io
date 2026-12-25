@@ -21,8 +21,8 @@
       <a href="/pip/" aria-current="page">PIP + Notes <span>04</span></a>
       <a href="/qr/">QR-tech <span>05</span></a>
       <a href="/jim-yass-06/">JimYass <span>06</span></a>
-      <a href="/coin-toss-07/">CoinToss <span>07</span></a>
-      <a href="/equb-08/">Equb <span>08</span></a><a href="/vip-09/">VIP <span>09</span></a>
+      <a href="/coin-toss-07/">CoinToss</a>
+      <a href="/equb-08/">Equb</a><a href="/vip-09/">VIP</a>
     </nav>
   </header>
   <main class="pip-page">
@@ -30,14 +30,14 @@
     <section id="pip-auth" class="fj-access">
       <div class="fj-access-card"><span class="fj-access-badge">04 / MEMBER</span>
       <h1>PIP and<br><span>Your Notes.</span></h1>
-      <p id="pip-access-message">Sign in to access your private space.</p>
-      <a class="primary-button" href="/#account-access">Sign in or request access</a>
+      <p id="pip-access-message" role="status" aria-live="polite">Checking access…</p>
+      <a class="primary-button" href="/#account-access" hidden>Sign in or request access</a>
       <button id="pip-retry-access" type="button" class="text-button" hidden>Try again</button>
-      <button id="pip-access-signout" type="button" class="text-button" hidden>Sign out</button>
+      <button id="pip-access-signout" aria-label="Sign out" title="Sign out" type="button" class="text-button" hidden>⇥</button>
       <noscript>Enable JavaScript to view your account.</noscript></div>
     </section>
     <section id="pip-notes" class="pip-notes" hidden>
-      <div class="pip-heading"><div><p class="eyebrow">YOUR PRIVATE SPACE</p><h1 id="pip-welcome">Your Notes.</h1></div><button id="pip-sign-out" class="text-button" type="button">Sign out</button></div>
+      <div class="pip-heading"><div><p class="eyebrow">YOUR PRIVATE SPACE</p><h1 id="pip-welcome">Your Notes.</h1></div><button id="pip-sign-out" aria-label="Sign out" title="Sign out" class="text-button" type="button">⇥</button></div>
       <nav class="pip-tabs" aria-label="Your Notes applications">
         <button type="button" class="pip-tab active" data-pip-view="notes">Notes</button>
         <button type="button" class="pip-tab" data-pip-view="feed">Feed</button>

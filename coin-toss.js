@@ -234,9 +234,9 @@ if (root) {
         const current = new URL(window.location.href);
         const latest = history[0];
         if (latest) current.searchParams.set("result", latest.result);
-        const text = `CoinToss 07 — ${latest ? (latest.result === "heads" ? headsLabel : tailsLabel) : "make the toss"}\n${current.toString()}`;
+        const text = `CoinToss — ${latest ? (latest.result === "heads" ? headsLabel : tailsLabel) : "make the toss"}\n${current.toString()}`;
         try {
-            if (navigator.share) await navigator.share({ title: "CoinToss 07", text, url: current.toString() });
+            if (navigator.share) await navigator.share({ title: "CoinToss", text, url: current.toString() });
             else if (navigator.clipboard) await navigator.clipboard.writeText(current.toString());
             else throw new Error("Clipboard unavailable");
             shareStatus.textContent = navigator.share ? "Share sheet opened." : "Link copied.";

@@ -138,6 +138,7 @@ function lockNotesGate() {
   }
 
   access.hidden = false;
+  ownerForm.hidden = false;
   topbar.hidden = true;
   notesApp.hidden = true;
   manageAdminsBtn.hidden = true;

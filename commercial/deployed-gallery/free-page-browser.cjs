@@ -15,7 +15,7 @@ const mime={'.html':'text/html;charset=utf-8','.js':'text/javascript','.mjs':'te
   const c=await browser.newContext({viewport:{width,height:844},...(engine==='firefox'?{}:{isMobile:width<600}),hasTouch:width<600});
   const p=await c.newPage(),{w,e,sql,view}=fixture(1),errors=[];
   p.setDefaultTimeout(6000);p.on('pageerror',x=>errors.push(x.message));
-  let exportedHTML='',user=width===320?owner:'visitor',remoteCalls=0,externalRequests=0;
+  let exportedHTML='',user=width===320?owner:'visitor',remoteCalls=0,externalRequests=0,oauthRequests=0;
   Object.assign(e,{BOT_AI_ENABLED:'true',BOT_FREE_PLAN_REVIEWED:'true',AI:{run:async(_,opt)=>{
    remoteCalls++;
    const context=JSON.stringify(opt.messages);
@@ -33,9 +33,19 @@ const mime={'.html':'text/html;charset=utf-8','.js':'text/javascript','.mjs':'te
    if(url.origin==='https://sample.pages.dev'&&s==='/'&&exportedHTML)return r.fulfill({body:exportedHTML,contentType:'text/html;charset=utf-8'});
    if(url.hostname==='www.gstatic.com'&&s.endsWith('firebase-auth.js'))return js('export const getAuth=()=>({}),onAuthStateChanged=(a,cb)=>cb('+ (user?"{emailVerified:true,uid:'fixture',getIdToken:async()=>'"+user+"'}":"null")+');');
    if(url.origin===pub)return reply(await view(s.split('/').at(-1)));
+   if((url.origin==='https://dash.cloudflare.com'&&s==='/oauth2/auth')||(url.origin==='https://app.netlify.com'&&s==='/authorize')){const provider=url.origin.includes('cloudflare')?'pages':'netlify';return r.fulfill({contentType:'text/html',body:'<script>location.replace('+JSON.stringify(host+'/studio/external/callback/'+provider+'?state='+url.searchParams.get('state')+'&code=mock-code')+')</script>'});}
    if(url.origin!==host){errors.push('unexpected origin');return r.abort()}
+   if(s==='/'&&!url.searchParams.has('next'))return r.fulfill({body:'<main id=account-access>FJ Home</main>',contentType:'text/html'});
+   if(s==='/'&&url.searchParams.has('next'))return r.fulfill({status:302,headers:{Location:host+'/sign-in/?'+url.searchParams.toString()}});
    if(s==='/firebase-config.js')return js('export const firebaseConfig={};');
-   if(s==='/studio/external/status')return r.fulfill({json:{boomurl:true,pages:true,verified:!!user}});
+   if(s==='/studio/external/status')return r.fulfill({json:{boomurl:true,pages:true,verified:!!user,connections:{pages:true,netlify:true}}});
+   if(s.startsWith('/studio/external/callback/'))return reply(await w.fetch(new Request(url.href),e));
+   if(s.startsWith('/studio/external/oauth/')){oauthRequests++;const d=q.postDataJSON(),provider=s.split('/')[4],state='a'.repeat(64),verifier='b'.repeat(64),ticket='mock-encrypted-ticket';
+    if(s.endsWith('/start')){assert.equal(d.consent,true);return r.fulfill({json:{authorizationUrl:(provider==='pages'?'https://dash.cloudflare.com/oauth2/auth':'https://app.netlify.com/authorize')+'?state='+state,state,verifier,expires:9999999999}})}
+    if(s.endsWith('/finish')){assert.equal(d.state,state);assert.equal(d.verifier,verifier);assert.equal(d.code,'mock-code');return r.fulfill({json:{accounts:[{id:'selected-account',name:'My free account'}],ticket,expires:9999999999}})}
+    if(s.endsWith('/publish')){assert.equal(d.ticket,ticket);assert.equal(d.accountId,'selected-account');assert.doesNotMatch(JSON.stringify(d),/private-draft|synthetic-token/);assert.equal(d.accepted,true);return r.fulfill({json:{status:'published',url:'https://'+d.slug+(provider==='pages'?'.pages.dev/':'.netlify.app/'),connectionRevoked:true}})}
+    throw Error('unexpected OAuth operation');}
+
    if(s.startsWith('/studio/external/')){
     const data=q.postDataJSON();externalRequests++;
     assert.equal(q.method(),'POST');assert.equal(data.pageCount,1);assert.equal(data.accepted,true);
@@ -48,8 +58,8 @@ const mime={'.html':'text/html;charset=utf-8','.js':'text/javascript','.mjs':'te
    if(['/studio/reviews','/studio/export-bot','/studio/status','/studio/publish','/bot/status','/bot/ask'].includes(s)){
     return reply(await w.fetch(new Request(url,{headers:q.headers(),method:q.method(),body:q.postData()||undefined}),e));
    }
-   const n=(s.endsWith('/')?s+'index.html':s).slice(1);
-   if(q.method()!=='GET'||!/^(index\.html|login\.(css|mjs)|(studio|bot)\/[\w.-]+|inline-dialog\.(mjs|css)|fj-shell\.mjs|fj-editorial\.mjs|fj\.css|favicon\.svg|guide\/guide\.mjs|services\/(catalog|extra|creative)\.mjs)$/.test(n)){errors.push(s);return r.abort()}
+   const n=s==='/sign-in/'?'index.html':(s.endsWith('/')?s+'index.html':s).slice(1);
+   if(q.method()!=='GET'||!/^(index\.html|login\.(css|mjs)|sign-in-next\.mjs|(studio|bot)\/[\w.-]+|inline-dialog\.(mjs|css)|fj-shell\.mjs|fj-editorial\.mjs|fj\.css|favicon\.svg|guide\/guide\.mjs|services\/(catalog|extra|creative)\.mjs)$/.test(n)){errors.push(s);return r.abort()}
    const a=path.join(root,n),f=fs.existsSync(a)?a:path.join(repo,n);
    return r.fulfill({headers:{'Content-Security-Policy':csp},contentType:mime[path.extname(f)],body:fs.readFileSync(f)});
   });
@@ -134,9 +144,9 @@ const mime={'.html':'text/html;charset=utf-8','.js':'text/javascript','.mjs':'te
   const download=async selector=>{const [d]=await Promise.all([p.waitForEvent('download'),p.click(selector)]);return d.path()};
   await p.click('#host-pages');assert.match(await p.getAttribute('#open-provider','href'),/^https:\/\/dash\.cloudflare\.com\//);
   await p.click('#host-drop');assert.equal(await p.getAttribute('#open-provider','href'),'https://www.cloudflare.com/drop/');
-  assert(await p.isHidden('#fj-plan'));assert(await p.isVisible('#site-package'));
+  assert(await p.isHidden('#fj-plan'));assert(await p.isHidden('#site-package'));await p.click('#advanced-host summary');assert(await p.isVisible('#site-package'));
   await p.check('#export-link');
-  const zip=await download('#site-package'),html=await download('#export');
+  const zip=await download('#site-package'),html=await (async()=>{await p.click('#files summary');return download('#export2')})();
   execFileSync('python3',['-c',"import zipfile,sys;z=zipfile.ZipFile(sys.argv[1]);assert z.namelist()==['index.html']; h=z.read('index.html');assert h==open(sys.argv[2],'rb').read() and b'private-draft' not in h and 'Åland' in h.decode() and b'/bot/' in h and b'/bot/?site' not in h",zip,html]);
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await p.click('#external-assistant summary');await p.fill('#profile-name','Selam');
@@ -145,15 +155,16 @@ const mime={'.html':'text/html;charset=utf-8','.js':'text/javascript','.mjs':'te
   assert(!await p.isChecked('#export-link'));
   const standalone=await download('#site-package');
   exportedHTML=execFileSync('python3',['-c',"import zipfile,sys;sys.stdout.buffer.write(zipfile.ZipFile(sys.argv[1]).read('index.html'))",standalone],{encoding:'utf8'});
-  assert.equal(exportedHTML,fs.readFileSync(await download('#export'),'utf8'));
+  assert.equal(exportedHTML,fs.readFileSync(await download('#export2'),'utf8'));
   assert.doesNotMatch(exportedHTML,/private-draft|<script|firebase|Authorization/);
   await p.click('#host-more');assert.equal(await p.getAttribute('#open-provider','href'),'https://github.com/new');
   await p.selectOption('#other-host','netlify');assert.equal(await p.getAttribute('#open-provider','href'),'https://app.netlify.com/drop');
   await p.click('#host-boom');await p.waitForSelector('#boom-controls:visible');await p.fill('#boom-slug','fjord-demo');await p.check('#boom-consent');await p.click('#boom-code-request');await p.waitForSelector('#boom-verify:visible');await p.fill('#boom-code','123456');await p.click('#boom-send');await p.waitForSelector('#boom-result:visible');assert.equal(await p.getAttribute('#boom-result','href'),'https://fjord-demo.boomurl.me/');assert.equal(await p.inputValue('#boom-code'),'');
-  await p.click('#host-pages');await p.waitForSelector('#cf-controls:visible');await p.fill('#cf-slug','fjord-demo-pages');await p.fill('#cf-account','a'.repeat(32));await p.fill('#cf-token','synthetic-token-for-browser-test');await p.check('#cf-consent');await p.click('#cf-send');await p.waitForSelector('#cf-result:visible');assert.equal(await p.inputValue('#cf-token'),'');assert.equal(await p.getAttribute('#cf-result','href'),'https://fjord-demo-pages.pages.dev/');assert.match(await p.innerText('#cf-state'),/Cloudflare accepted/);assert.equal(externalRequests,3);
+  await p.click('#host-pages');await p.click('#cf-publish summary');await p.waitForSelector('#cf-controls:visible');await p.fill('#cf-slug','fjord-demo-pages');await p.fill('#cf-account','a'.repeat(32));await p.fill('#cf-token','synthetic-token-for-browser-test');await p.check('#cf-consent');await p.click('#cf-send');await p.waitForSelector('#cf-result:visible');assert.equal(await p.inputValue('#cf-token'),'');assert.equal(await p.getAttribute('#cf-result','href'),'https://fjord-demo-pages.pages.dev/');assert.match(await p.innerText('#cf-state'),/Cloudflare accepted/);assert.equal(externalRequests,3);
+  for(const [which,provider] of [['host-pages','pages'],['host-more','netlify']]){await p.click('#'+which);if(provider==='netlify')await p.selectOption('#other-host','netlify');await p.waitForSelector('#oauth-connect:visible');assert(await p.isHidden('#cf-account'));assert(await p.isHidden('#site-package'));await p.click('#oauth-connect');await p.waitForSelector('#oauth-ready:visible',{timeout:10000});assert.equal(await p.inputValue('#oauth-account'),'selected-account');await p.fill('#oauth-slug','fjord-oauth-'+provider);await p.check('#oauth-consent');await p.click('#oauth-publish');await p.waitForSelector('#oauth-result:visible');assert.equal(await p.getAttribute('#oauth-result','href'),'https://fjord-oauth-'+provider+(provider==='pages'?'.pages.dev/':'.netlify.app/'));}assert.equal(oauthRequests,6);
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await p.click('#host-fj');await p.click('#review-hosted');await p.click('#export-view');assert.equal(await preview(),exportedHTML);
-  await p.click('#publish-top');await p.click('#host-drop');
+  await p.click('#publish-top');await p.click('#host-drop');await p.click('#advanced-host summary');
   const outside=await c.newPage();await outside.goto('https://sample.pages.dev/');
   const address=await outside.getAttribute('a[target="_blank"]','href');
   assert(address.startsWith(host+'/bot/?site=x_'));assert(await outside.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -166,7 +177,7 @@ const mime={'.html':'text/html;charset=utf-8','.js':'text/javascript','.mjs':'te
   assert.doesNotMatch(await assistant.innerText('body'),/private-draft/);
   assert.match(await assistant.innerText('#answer'),/Creator snapshot/);
   const signin=await assistant.getAttribute('footer a','href');
-  assert.equal(decodeURIComponent(signin),'/?next='+address.slice(host.length));
+  assert.equal(decodeURIComponent(signin),'/sign-in/?next='+address.slice(host.length));
   const login=await c.newPage();await login.goto(host+signin);await login.waitForSelector('#login');
   await login.fill('#email','verified@example.invalid');await login.fill('#password','synthetic');await login.click('#login button');
   await login.waitForURL(address);await login.close();
@@ -174,7 +185,7 @@ const mime={'.html':'text/html;charset=utf-8','.js':'text/javascript','.mjs':'te
   assert.equal(remoteCalls,1);
   assert.equal(await assistant.evaluate(()=>localStorage.getItem('fj.bot.chats.v1')),null);
   await p.fill('#profile-name','New name');assert(await p.isHidden('#profile-use'));
-  assert.doesNotMatch(fs.readFileSync(await download('#export'),'utf8'),/bot\/\?site=/);
+  assert.doesNotMatch(fs.readFileSync(await download('#export2'),'utf8'),/bot\/\?site=/);
   sql.exec("UPDATE studio_export_bots SET changed=1");
   await confirm('#profile-save');await p.waitForSelector('#profile-use:checked');await assistant.reload();
   await assistant.waitForFunction(()=>document.querySelector('#welcome h1')?.textContent==='New name');
@@ -192,7 +203,7 @@ const mime={'.html':'text/html;charset=utf-8','.js':'text/javascript','.mjs':'te
   await p.click('#buyer-language');assert.match(await p.innerText('#buyer-return'),/samma webbläsare/);
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   const [home]=await Promise.all([c.waitForEvent('page'),p.click('#buyer-register')]);
-  await home.waitForURL('https://faissalness.github.io/#account-access');
+  await home.waitForURL(host+'/#account-access');
   assert.equal(await home.evaluate(()=>window.opener),null);await home.close();
   await p.click('#pack-link');await p.waitForSelector('#signin:visible');await p.click('#signin');
   const sign=async email=>{await p.fill('#email',email+'@example.invalid');await p.fill('#password','synthetic');await p.click('#login button')};
@@ -201,7 +212,7 @@ const mime={'.html':'text/html;charset=utf-8','.js':'text/javascript','.mjs':'te
   await p.waitForSelector('#step-publish:visible');assert.equal(await p.inputValue('#name'),'Bageri Åland');
   await p.waitForFunction(()=>document.querySelector('#publish-status').textContent.includes('full'));
   assert.deepEqual(errors,[]);
-  console.log('PASS',width,'Studio UI → real local Worker and DB → renderer → exact preview geometry and bytes, tenant ZIP, update/disable, mock AI, sign-in and return');
+  console.log('PASS',width,'Studio UI → real local Worker and DB → renderer → exact preview geometry and bytes, tenant ZIP, update/disable, mock AI, OAuth connect/publish, sign-in and return');
   await c.close();
  }
  }finally{await browser.close()}

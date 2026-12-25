@@ -1,4 +1,14 @@
 User-agent: *
+Disallow: /api/
+Disallow: /sign-in/
+Disallow: /content-admin/
+Disallow: /owner-content/
+Disallow: /starter/
+Disallow: /ground-zero/
+Disallow: /notes/
+Disallow: /pip/
+Disallow: /meet/
+Disallow: /gods/
 Disallow: /order/
 Disallow: /orders
 Disallow: /bot/ask

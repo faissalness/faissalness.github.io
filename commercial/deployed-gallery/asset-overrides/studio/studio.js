@@ -211,7 +211,7 @@ if(typeof document!=="undefined"){
     const [app,auth,cfg]=await Promise.all([import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"),import("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js"),import("../firebase-config.js")]);
     const instance=app.getApps().length?app.getApp():app.initializeApp(cfg.firebaseConfig);
     const a=auth.getAuth(instance);
-    await new Promise((resolve,reject)=>{let initial=true;auth.onAuthStateChanged(a,user=>{publishUser=user;clearProfile();clearExternal();if(selectedHost==="boom")loadExternal();else if(selectedHost==="pages")loadPages();if($("external-assistant").open)loadProfile();if(!initial){publishState=null;$("bot-name").value="";botSettings();}lastRequest=null;$("published-link").hidden=true;$("copy-published").hidden=true;$("checkout-link").hidden=true;$("accept-terms").checked=false;$("accept-recurring").checked=false;$("accept-territory").checked=false;if(initial){initial=false;resolve();}else refreshPublish();},reject);});
+    await new Promise((resolve,reject)=>{let initial=true;auth.onAuthStateChanged(a,user=>{publishUser=user;clearProfile();clearExternal();if(selectedHost==="boom")loadExternal();else if(selectedHost==="pages"||selectedHost==="more")loadOAuth();if(selectedHost==="pages")loadPages();if($("external-assistant").open)loadProfile();if(!initial){publishState=null;$("bot-name").value="";botSettings();}lastRequest=null;$("published-link").hidden=true;$("copy-published").hidden=true;$("checkout-link").hidden=true;$("accept-terms").checked=false;$("accept-recurring").checked=false;$("accept-territory").checked=false;if(initial){initial=false;resolve();}else refreshPublish();},reject);});
    })();
    return authPromise;
  }
@@ -404,26 +404,26 @@ if(typeof document!=="undefined"){
  $("accept-recurring").addEventListener("change",()=>renderPublish());$("accept-territory").addEventListener("change",()=>renderPublish());
  const extraHosts={github:{url:"https://github.com/new",name:"GitHub Pages",summary:"Personal or noncommercial only. Your repository and page are public.",steps:["Create a public repository and upload index.html (Files below).","In Settings → Pages, publish from main / root.","Open the github.io address when deployment finishes."]},netlify:{url:"https://app.netlify.com/drop",name:"Netlify",summary:"Commercial sites allowed. Free monthly credits; sites pause at the limit.",steps:["Sign in to Netlify on Free.","Drop your website ZIP into Netlify Drop.","Open your published netlify.app address. Leave paid options off."]},firebase:{url:"https://console.firebase.google.com/",name:"Firebase Hosting",summary:"Spark plan · static site. Free quota; no paid billing link.",steps:["Create your own Spark Firebase project, then open Hosting.","Follow Firebase Hosting setup and deploy the exported index.html with their CLI.","Open the assigned web.app address. Do not select Blaze."]},neocities:{url:"https://neocities.org/",name:"Neocities",summary:"Ad-free static site on a free subdomain; external features may be limited.",steps:["Create a free Neocities site.","Upload index.html from Files below in the site editor.","Open your neocities.org address. No paid custom domain needed."]},gitlab:{url:"https://gitlab.com/projects/new",name:"GitLab Pages",summary:"Static website on GitLab Free. CI or identity verification may be required.",steps:["Create a GitLab Pages project using its HTML template.","Replace public/index.html with your exported file. Commit the change.","When the Pages pipeline succeeds, open the GitLab Pages URL."]}};
  let selectedHost="fj",externalChallenge=null,externalBusy=false;
- function clearExternal(){externalChallenge=null;$("boom-code").value="";$("boom-verify").hidden=true;$("boom-result").hidden=true;$("boom-consent").checked=false;$("cf-token").value="";$("cf-account").value="";$("cf-consent").checked=false;$("cf-result").hidden=true;}
+ function clearExternal(){externalChallenge=null;$("boom-code").value="";$("boom-verify").hidden=true;$("boom-result").hidden=true;$("boom-consent").checked=false;$("cf-token").value="";$("cf-account").value="";$("cf-consent").checked=false;$("cf-result").hidden=true;clearOAuth();}
  async function loadExternal(){
   $("boom-controls").hidden=true;$("external-signin").hidden=true;
-  if(!commercial){$("external-state").textContent="Use the free provider handoff.";return;}
-  try{const first=await request("/studio/external/status");if(!first.boomurl){$("external-state").textContent="Direct publishing unavailable; open BoomURL instead.";return;}
+  if(!commercial){$("external-state").textContent="Connection unavailable on this host.";return;}
+  try{const first=await request("/studio/external/status");if(!first.boomurl){$("external-state").textContent="BoomURL connection unavailable.";return;}
    await connectAuth(); const status=await request("/studio/external/status");if(selectedHost!=="boom")return;
    if(!status.verified){$("external-state").textContent="Sign in with a verified email.";$("external-signin").hidden=false;return;}
    $("boom-controls").hidden=false;$("external-state").textContent="We'll send a code to your verified email.";
    if(!$("boom-slug").value)$("boom-slug").value="site-"+crypto.randomUUID().slice(0,8);
-  }catch{$("external-state").textContent="Direct publishing unavailable; open BoomURL instead.";}
+  }catch{$("external-state").textContent="BoomURL connection unavailable.";}
  }
  async function loadPages(){
   $("cf-controls").hidden=true;$("cf-signin").hidden=true;
-  if(!commercial){$("cf-state").textContent="Use the free provider handoff.";return;}
-  try{const first=await request("/studio/external/status");if(!first.pages){$("cf-state").textContent="Direct publishing unavailable; open Cloudflare Pages instead.";return;}
+  if(!commercial){$("cf-state").textContent="Connection unavailable on this host.";return;}
+  try{const first=await request("/studio/external/status");if(!first.pages){$("cf-state").textContent="Temporary token publishing unavailable.";return;}
    await connectAuth();const status=await request("/studio/external/status");if(selectedHost!=="pages")return;
    if(!status.verified){$("cf-state").textContent="Sign in with a verified email.";$("cf-signin").hidden=false;return;}
    $("cf-controls").hidden=false;$("cf-state").textContent="Create a narrowly scoped temporary token.";
    if(!$("cf-slug").value)$("cf-slug").value="site-"+crypto.randomUUID().slice(0,8);
-  }catch{$("cf-state").textContent="Direct publishing unavailable; open Cloudflare Pages instead.";}
+  }catch{$("cf-state").textContent="Temporary token publishing unavailable.";}
  }
  async function pagesAction(){
   if(externalBusy||!publishUser?.emailVerified)return;
@@ -436,6 +436,54 @@ if(typeof document!=="undefined"){
   finally{externalBusy=false;$("cf-send").disabled=false;}
  }
  $("cf-send").onclick=pagesAction;
+ let oauthConnection=null,oauthChannel=null,oauthPopup=null,oauthTimeout=null,oauthGeneration=0;
+ function currentProvider(){return selectedHost==="pages"?"pages":selectedHost==="more"?$("other-host").value:null;}
+ function clearOAuth(){oauthGeneration++;oauthConnection=null;if(oauthChannel)oauthChannel.close();oauthChannel=null;clearTimeout(oauthTimeout);oauthTimeout=null;if(oauthPopup&&!oauthPopup.closed)try{oauthPopup.close()}catch{}oauthPopup=null;$("oauth-ready").hidden=true;$("oauth-result").hidden=true;$("oauth-consent").checked=false;$("oauth-connect").disabled=false;}
+ async function loadOAuth(){
+  const provider=currentProvider(),generation=oauthGeneration;
+  $("oauth-panel").hidden=true;$("oauth-connect").hidden=true;$("oauth-signin").hidden=true;$("oauth-state").textContent="";
+  if(!["pages","netlify"].includes(provider)||!commercial)return;
+  try{const first=await request("/studio/external/status");if(provider!==currentProvider()||generation!==oauthGeneration||!first.connections?.[provider])return;
+   await connectAuth();const status=await request("/studio/external/status");if(provider!==currentProvider()||generation!==oauthGeneration||!status.connections?.[provider])return;
+   $("provider-state").hidden=true;$("oauth-panel").hidden=false;
+   if(!status.verified){$("oauth-signin").hidden=false;$("oauth-state").textContent="Sign in with a verified email.";return;}
+   $("oauth-connect").hidden=false;$("oauth-state").textContent="Connect your account securely.";
+   if(!$("oauth-slug").value)$("oauth-slug").value="site-"+crypto.randomUUID().slice(0,8);
+  }catch{if(generation===oauthGeneration&&provider===currentProvider())$("oauth-state").textContent="Connection unavailable.";}
+ }
+ function oauthRequest(provider,action,d){return request("/studio/external/oauth/"+provider+"/"+action,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)});}
+ $("oauth-connect").onclick=async()=>{
+  const provider=currentProvider(),who=publishUser;if(!["pages","netlify"].includes(provider)||!who?.emailVerified||externalBusy)return;
+  clearOAuth();const generation=oauthGeneration;
+  let popup;try{popup=window.open("about:blank","_blank");if(!popup)throw Error();popup.opener=null;}catch{$("oauth-state").textContent="Allow the sign-in tab and try again.";return;}oauthPopup=popup;
+  externalBusy=true;$("oauth-connect").disabled=true;$("oauth-state").textContent="Opening provider sign-in…";
+  try{const s=await oauthRequest(provider,"start",{consent:true});if(who!==publishUser||generation!==oauthGeneration||provider!==currentProvider())return;
+   const u=new URL(s.authorizationUrl);if(u.protocol!=="https:"||u.username||u.password||u.hostname!==(provider==="pages"?"dash.cloudflare.com":"app.netlify.com")||u.pathname!==(provider==="pages"?"/oauth2/auth":"/authorize")||!/^([a-f0-9]{64})$/.test(s.state))throw Error("Unexpected sign-in address.");
+   oauthChannel=new BroadcastChannel("fj-host-"+s.state);oauthChannel.onmessage=async({data})=>{
+    if(generation!==oauthGeneration||who!==publishUser||provider!==currentProvider()||data?.state!==s.state||data?.provider!==provider)return;
+    oauthChannel.close();oauthChannel=null;clearTimeout(oauthTimeout);oauthTimeout=null;
+    if(!data.code){$("oauth-state").textContent="Connection cancelled.";$("oauth-connect").disabled=false;return;}
+    $("oauth-state").textContent="Checking the account…";
+    try{const r=await oauthRequest(provider,"finish",{state:s.state,code:data.code,verifier:s.verifier});if(generation!==oauthGeneration||who!==publishUser||provider!==currentProvider())return;
+     if(!Array.isArray(r.accounts)||!r.accounts.length||typeof r.ticket!=="string")throw Error("No eligible account found.");
+     oauthConnection={provider,ticket:r.ticket,expires:r.expires,who};$("oauth-account").replaceChildren(...r.accounts.map(a=>Object.assign(document.createElement("option"),{value:a.id,textContent:a.name})));$("oauth-ready").hidden=false;$("oauth-connect").hidden=true;$("oauth-state").textContent="Connected. Choose an account and publish.";
+    }catch(e){if(generation===oauthGeneration)$("oauth-state").textContent=e.message;}finally{$("oauth-connect").disabled=false;}
+   };
+   oauthTimeout=setTimeout(()=>{if(generation===oauthGeneration){clearOAuth();$("oauth-state").textContent="Sign-in expired. Connect again.";$("oauth-connect").disabled=false;}},600000);
+   popup.location.href=u.href;$("oauth-state").textContent="Authorize in the new tab, then return here.";
+  }catch(e){if(generation===oauthGeneration){clearOAuth();$("oauth-state").textContent=e.message;$("oauth-connect").disabled=false;}}finally{externalBusy=false;}
+ };
+ $("oauth-publish").onclick=async()=>{
+  const conn=oauthConnection,slug=normalizeSlug($("oauth-slug").value),bot=exportChoice();if(externalBusy||!conn||conn.who!==publishUser)return;
+  if(!slug||!$("oauth-consent").checked){$("oauth-state").textContent="Choose an address and confirm public publishing.";return;}
+  if(Date.now()/1000>=conn.expires){clearOAuth();$("oauth-connect").hidden=false;$("oauth-state").textContent="Connection expired. Connect again.";return;}
+  const generation=oauthGeneration;externalBusy=true;$("oauth-publish").disabled=true;$("oauth-disconnect").disabled=true;$("oauth-state").textContent="Publishing…";
+  try{const r=await oauthRequest(conn.provider,"publish",{ticket:conn.ticket,accountId:$("oauth-account").value,accepted:true,pageCount:1,slug,project:publicProject(model),bot:typeof bot==="object"?bot.id:!!bot});if(generation!==oauthGeneration||conn.who!==publishUser)return;
+   const u=new URL(r.url),suffix=conn.provider==="pages"?".pages.dev":".netlify.app";if(u.protocol!=="https:"||u.username||u.password||u.port||u.search||u.hash||u.pathname!=="/"||!(u.hostname===slug+suffix||conn.provider==="pages"&&u.hostname.startsWith(slug+"-")&&u.hostname.endsWith(suffix)))throw Error("Unexpected website address.");
+   $("oauth-result").href=u.href;$("oauth-result").hidden=false;$("oauth-state").textContent=r.status==="published"?"Published.":"Provider accepted. Check your website.";
+  }catch(e){if(generation===oauthGeneration)$("oauth-state").textContent=e.message;}finally{externalBusy=false;$("oauth-publish").disabled=false;$("oauth-disconnect").disabled=false;if(generation===oauthGeneration){oauthConnection=null;$("oauth-ready").hidden=true;$("oauth-connect").hidden=false;}}
+ };
+ $("oauth-disconnect").onclick=async()=>{const c=oauthConnection;clearOAuth();$("oauth-connect").hidden=false;$("oauth-state").textContent="Disconnected.";if(c)try{await oauthRequest(c.provider,"disconnect",{ticket:c.ticket})}catch{}};
  function externalPayload(){const bot=exportChoice();return {accepted:$("boom-consent").checked,pageCount:1,slug:normalizeSlug($("boom-slug").value),project:publicProject(model),bot:typeof bot==="object"?bot.id:!!bot};}
  async function boomAction(publish){
   if(externalBusy||!publishUser?.emailVerified)return;
@@ -455,7 +503,7 @@ if(typeof document!=="undefined"){
  }
  $("boom-code-request").onclick=()=>boomAction(false);$("boom-send").onclick=()=>boomAction(true);
  function chooseHost(host){
-  if(selectedHost!==host)clearExternal();selectedHost=host;
+  if(selectedHost!==host||host==="more")clearExternal();selectedHost=host;
   for(const id of ["fj","drop","pages","boom","more"])$("host-"+id).setAttribute("aria-pressed",String(id===host));
   const fj=host==="fj",drop=host==="drop",pages=host==="pages",boom=host==="boom",more=host==="more";
   $("fj-plan").hidden=!fj;$("independent").hidden=fj;$("more-hosts").hidden=!more;$("boom-publish").hidden=!boom;$("cf-publish").hidden=!pages;
@@ -463,9 +511,10 @@ if(typeof document!=="undefined"){
   const other=more?extraHosts[$("other-host").value]:boom?{url:"https://boomurl.com/",name:"BoomURL",summary:"Free static site with a small ad. Provider limits apply.",steps:["Open BoomURL and upload the exported HTML or folder.","Choose a name and confirm your email code.","Open your public address. Skip ad-free paid hosting."]}:null;
   $("open-provider").href=other?other.url:drop?"https://www.cloudflare.com/drop/":"https://dash.cloudflare.com/?to=/:account/workers-and-pages";
   $("open-provider").textContent=other?"Open "+other.name:drop?"Open Drop":"Open Pages";
-  $("external-summary").textContent=other?other.summary:drop?"Free preview for one hour. Claim on Cloudflare to keep it.":"Use your free Cloudflare account and upload the ZIP.";
+  $("external-summary").textContent=other?other.summary:drop?"Free preview. Claim to keep it.":"Free static hosting in your Cloudflare account.";
+  $("provider-state").hidden=!(drop||pages||more);$("provider-state").textContent=pages?"Account connection not configured. Advanced token publishing is available when enabled.":"Account connection not configured yet.";$("advanced-host").open=false;$("cf-publish").open=false;
   $("other-steps").replaceChildren(...(other?.steps||[]).map(t=>Object.assign(document.createElement("li"),{textContent:t})));
-  chooseView(fj);if(boom)loadExternal();else if(pages)loadPages();
+  chooseView(fj);if(boom)loadExternal();else if(pages||more)loadOAuth();if(pages)loadPages();
  }
  for(const id of ["fj","drop","pages","boom","more"])$("host-"+id).onclick=()=>chooseHost(id);
  $("other-host").onchange=()=>chooseHost("more");

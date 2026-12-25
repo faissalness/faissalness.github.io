@@ -1,9 +1,12 @@
+import {frequencyBridge} from './frequency-bridge.mjs';
+import {safeSignInNext} from './sign-in-next.mjs';
 import {starterRoute,starterWebhook,reconcileStarterPending} from './starter.mjs';
 import {checkoutEnv,configuredSeller} from './checkout-profile.mjs';
 import {ownerContentRoute} from './owner-content.mjs';
 import {museumRoute,museumReconcilePending,imageData} from './museum.mjs';
 import {handleCustomSites,purgeExpiredCustomSites} from './custom-sites.mjs';
 import {handleBot} from './bot.mjs';
+import {oauthStatus,oauthRoute,callbackPage} from './oauth-hosts.mjs';
 import {externalHost} from './external-hosts.mjs';
 import {manageExportBot} from './export-bot.mjs';
 import {expireReviews,studioReady,studioRoute,publicSite} from './studio.mjs';
@@ -39,16 +42,41 @@ export function makeWorker({authenticate=verifyFirebaseIdToken}={}){
     // Public, read-only editorial metadata for the exact FJ Pages origin. Never forwards credentials.
     if(origin==='https://faissalness.github.io'&&req.method==='GET'&&!req.headers.has('Authorization')&&/^\/owner-content\/(?:public|image)\/site\/[a-z-]+$/.test(path)){const response=await ownerContentRoute(req,env,null,imageData),headers=new Headers(response.headers);headers.set('Access-Control-Allow-Origin',origin);headers.set('Vary','Origin');return new Response(response.body,{status:response.status,headers});}
     if(origin&&origin!==env.COMMERCE_ORIGIN)throw error(403,'Origin not allowed');
+    if(path.startsWith('/api/'))return await frequencyBridge(req,env);
     if(path.startsWith('/owner-content/'))return await ownerContentRoute(req,env,await identity(req),imageData);
     if(path==='/starter/webhook')return await starterWebhook(req,env);
     if(['/starter/status','/starter/checkout','/starter/order','/starter/download','/starter/ledger'].includes(path))return await starterRoute(req,env,await identity(req));
-    const canonical=["/meet/","/gods/","/notes/","/pip/","/qr/","/jim-yass-06/","/coin-toss-07/","/vip-09/","/ground-zero/","/equb-08/","/toolbox/","/services/","/guide/","/games/","/walk-11/","/debate-12/","/dj-10/","/playlist/","/school/","/thinkgame-13/","/bored/","/piano-16/","/tv-17/","/help-18/","/museum/posters.html"].find(p=>path===p||(!p.endsWith('.html')&&path===p.slice(0,-1)));if(canonical)return Response.redirect('https://faissalness.github.io'+canonical,302);
+    // VIP default payment Worker is still legacy-Origin restricted; do not forge Origin.
+    if(['/vip-09','/vip-09/','/vip-09/index.html'].includes(path)&&['GET','HEAD'].includes(req.method)){
+      if(env.VIP_CANONICAL_READY!=='true')return Response.redirect('https://faissalness.github.io/vip-09/'+url.search,302);
+      if(!env.ASSETS?.fetch)throw error(503,'Site assets unavailable');
+      const asset=await env.ASSETS.fetch(req),headers=new Headers(asset.headers);
+      headers.set('X-Content-Type-Options','nosniff');headers.set('Referrer-Policy','no-referrer');headers.set('X-Frame-Options','DENY');
+      return new Response(asset.body,{status:asset.status,headers});
+    }
+    // Home is the real public index. Old buyer links /?next= remain valid.
+    if((path==='/'||path==='/index.html')&&['GET','HEAD'].includes(req.method)){
+      if(url.searchParams.has('next')){
+        const values=url.searchParams.getAll('next');
+        const candidate=values.length===1?values[0]:'';
+        const target=new URL('/sign-in/',env.COMMERCE_ORIGIN);
+        target.searchParams.set('next',safeSignInNext(candidate));
+        return Response.redirect(target.href,302);
+      }
+      if(!env.ASSETS?.fetch)throw error(503,'Site assets unavailable');
+      const asset=await env.ASSETS.fetch(req),headers=new Headers(asset.headers);
+      headers.set('X-Content-Type-Options','nosniff');headers.set('Referrer-Policy','no-referrer');headers.set('Content-Security-Policy',"frame-ancestors 'none'; object-src 'none'; base-uri 'self'");
+      return new Response(asset.body,{status:asset.status,headers});
+    }
     if(path==='/custom'||path==='/custom/')return Response.redirect(env.COMMERCE_ORIGIN+'/custom-sites/',302);
     if(path==='/museum/spaces'||path==='/museum/exhibits'||path==='/museum/my-rentals'||path==='/museum/reserve'||path==='/museum/submission'||path==='/museum/checkout'||path==='/museum/withdraw'||path.startsWith('/museum/orders/')||path.startsWith('/museum/image/')||path.startsWith('/museum/exhibit-image/')||path.startsWith('/museum/owner/'))
       {const u=await identity(req); return await museumRoute(req,['/museum/spaces','/museum/reserve','/museum/checkout'].includes(path)?await checkoutEnv(env,u):env,u);}
     if(path==='/custom-sites/status'||path==='/custom-sites/request'||path==='/custom-sites/requests'||path.startsWith('/custom-sites/requests/'))
       return await handleCustomSites(req,env,{verifyFirebaseIdToken:authenticate});
     if(path==='/studio/export-bot')return json(await manageExportBot(req,env,await identity(req),bodyJSON));
+    if(path.startsWith('/studio/external/callback/'))return callbackPage(req);
+    if(path.startsWith('/studio/external/oauth/'))return json(await oauthRoute(req,env,await identity(req),bodyJSON));
+    if(path==='/studio/external/status')return json({...await externalHost(req,env,await identity(req),bodyJSON),connections:oauthStatus(env)});
     if(path.startsWith('/studio/external/'))return json(await externalHost(req,env,await identity(req),bodyJSON));
     if(path.startsWith('/studio/')){const u=await identity(req); return await studioRoute(req,await checkoutEnv(env,u),u,{checkout,paidTerms,freshMerchantReady});}
     if(path==='/catalog'&&req.method==='GET')return json({services:Object.values(catalog),checkoutConfigured:!!ready(env),publishingConfigured:!!(ready(env)&&studioReady(env)),equbPayments:false});

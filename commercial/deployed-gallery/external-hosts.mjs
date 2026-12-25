@@ -9,8 +9,8 @@ const digest=async s=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-
 const epoch=()=>Math.floor(Date.now()/1000);
 const BASE='https://boomurl.com/api/v1';
 const CF='https://api.cloudflare.com/client/v4';
-async function tagged(html){const marker=await digest(html);return {html:html.replace('</head>','<meta name="fj-publication" content="'+marker+'"></head>'),marker};}
-async function verifiedView(fetcher,url,marker){try{const r=await fetcher(url,{method:'GET',redirect:'error',signal:AbortSignal.timeout(7000)});if(!r.ok||!r.headers.get('Content-Type')?.toLowerCase().includes('text/html')||!r.body)return false;const reader=r.body.getReader(),decoder=new TextDecoder();let size=0,all='';while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>262144){await reader.cancel();return false;}all+=decoder.decode(value,{stream:true});}all+=decoder.decode();return all.includes('name=\"fj-publication\" content=\"'+marker+'\"');}catch{return false;}}
+export async function tagged(html){const marker=await digest(html);return {html:html.replace('</head>','<meta name="fj-publication" content="'+marker+'"></head>'),marker};}
+export async function verifiedView(fetcher,url,marker){try{const r=await fetcher(url,{method:'GET',redirect:'error',signal:AbortSignal.timeout(7000)});if(!r.ok||!r.headers.get('Content-Type')?.toLowerCase().includes('text/html')||!r.body)return false;const reader=r.body.getReader(),decoder=new TextDecoder();let size=0,all='';while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>262144){await reader.cancel();return false;}all+=decoder.decode(value,{stream:true});}all+=decoder.decode();return all.includes('name=\"fj-publication\" content=\"'+marker+'\"');}catch{return false;}}
 
 async function provider(fetcher,path,method='GET',body,key){
  let r;try{r=await fetcher(BASE+path,{method,headers:{Accept:'application/json',...(body?{'Content-Type':'application/json'}:{}),...(key?{Authorization:'Bearer '+key}:{})},...(body?{body:JSON.stringify(body)}:{}),redirect:'error',signal:AbortSignal.timeout(9000)})}catch{throw fail(503,'Hosting provider unavailable. Check your account before retrying.');}
@@ -24,7 +24,7 @@ function siteURL(raw,slug){
  if(u.hostname==='boomurl.me'&&(u.pathname==='/'+slug||u.pathname==='/'+slug+'/'))return u.href;
  }catch{}return null;
 }
-async function pageHTML(db,user,data){
+export async function pageHTML(db,user,data){
  if(!slugOK(data.slug))throw fail(400,'Choose a 2–40 character address.');
  const p=validate({slug:data.slug,pageCount:1,project:data.project});
  let bot=false;
@@ -101,7 +101,7 @@ export async function externalHost(req,e,user,readBody,fetcher=fetch){
  return {...result,temporaryKeyRevoked:revoked};
 }
 
-async function cf(fetcher,path,method,token,body){
+export async function cf(fetcher,path,method,token,body){
  let r;try{r=await fetcher(CF+path,{method,headers:{Accept:'application/json',Authorization:'Bearer '+token,...(body&&!(body instanceof FormData)?{'Content-Type':'application/json'}:{})},...(body?{body:body instanceof FormData?body:JSON.stringify(body)}:{}),redirect:'error',signal:AbortSignal.timeout(7000)})}catch{throw fail(503,'Cloudflare unavailable. Check your dashboard before retrying.');}
  let data={};try{data=await r.json()}catch{}
  if(r.status===429)throw fail(429,'Cloudflare is rate limiting publishing. Try later.');
@@ -115,14 +115,19 @@ async function publishPages(req,e,user,readBody,fetcher,enabled){
  if(req.method!=='POST'||req.headers.get('Origin')!==e.COMMERCE_ORIGIN||!/^application\/json(?:;|$)/i.test(req.headers.get('Content-Type')||''))throw fail(403,'Use Studio to publish.');
  const d=await readBody(req);
  if(!d||d.accepted!==true||d.pageCount!==1||!slugOK(d.slug)||typeof d.accountId!=='string'||!/^[a-f0-9]{32}$/i.test(d.accountId)||typeof d.token!=='string'||!/^[A-Za-z0-9_-]{20,256}$/.test(d.token)||Object.keys(d).some(k=>!['accepted','pageCount','slug','project','bot','accountId','token'].includes(k)))throw fail(400,'Enter a scoped Pages token, account ID and address; confirm Free plan.');
+ return deployPages(e,user,d,fetcher,d.token);
+}
+export async function deployPages(e,user,d,fetcher,token,rateLimited=false){
  const {html,marker}=await tagged(await pageHTML(e.COMMERCE_DB,user,d)),now=epoch(),day=Math.floor(now/86400),uid='pages:'+user.sub,attempt=crypto.randomUUID();
+ if(!rateLimited){
  const rate=await e.COMMERCE_DB.prepare(`INSERT INTO studio_external_attempts(uid,day,requests,last_request,challenge,fingerprint,expires,attempts)
  SELECT ?,?,1,?,?,?,0,1 WHERE (SELECT COALESCE(SUM(requests),0) FROM studio_external_attempts WHERE day=?)<50
  ON CONFLICT(uid) DO UPDATE SET day=excluded.day,requests=CASE WHEN studio_external_attempts.day=excluded.day THEN studio_external_attempts.requests+1 ELSE 1 END,last_request=excluded.last_request,challenge=excluded.challenge,fingerprint=excluded.fingerprint
  WHERE studio_external_attempts.last_request<=? AND (studio_external_attempts.day<>excluded.day OR studio_external_attempts.requests<5)`)
  .bind(uid,day,now,attempt,marker,day,now-120).run();
  if(!rate.meta?.changes)throw fail(429,'Wait two minutes between attempts. Daily limits also apply.');
- const token=d.token,root='/accounts/'+d.accountId.toLowerCase()+'/pages/projects',path=root+'/'+d.slug;
+ }
+ const root='/accounts/'+d.accountId.toLowerCase()+'/pages/projects',path=root+'/'+d.slug;
  const existing=await cf(fetcher,path,'GET',token);if(existing.ok)throw fail(409,'Project already exists. Choose a new name to avoid overwriting it.');
  if(existing.status!==404)throw fail(403,'Could not verify the selected account. Check the Pages Edit token and account ID.');
  const created=await cf(fetcher,root,'POST',token,{name:d.slug,production_branch:'main'});

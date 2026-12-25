@@ -7,10 +7,10 @@ import { confirmInPage } from "./fj-dialog.mjs";
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import { connectAuthEmulator, getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import { connectFirestoreEmulator, doc, getDoc, getFirestore } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
-import { firebaseConfig, ownerUid } from "./firebase-config.js";
+import { firebaseConfig, ownerUid, frequencyApiOrigin } from "./firebase-config.js";
 import { KhanEngineAudio } from "./jim-yass-06-audio.js";
 
-const API = "https://fj-api.jimyass.workers.dev";
+const API = frequencyApiOrigin();
 const $ = selector => document.querySelector(selector);
 
 const app = initializeApp(firebaseConfig);
