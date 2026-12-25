@@ -79,7 +79,7 @@ const families={
  'Work & create':['Services','Publish website','Studio','Custom website quote','Shop','Toolbox','Launch checklist'],
  'Games':['Games','Roll Run','Daily Doodle','Ocean Dive','Cognitive Benchmark','Karting','One Stroke','Timing','Discover games','Game Lab','ThinkGame','CoinToss'],
  'Wallet':['FJ Wallet','FJ Coin lab'],
- 'Entertainment':['DJ','Find playlist','Piano','TV','Museum MEME','Poster maker','Silent story','Bored'],
+ 'Entertainment':['DJ','Find playlist','Piano','TV','Museum MEME','NFT Studio','Poster maker','Silent story','Bored'],
  'Learn & unwind':['School','Help','Debate','Walk'],
  'Community':['Equb','PIP + Notes','Notes','VIP','JimYass','QR-tech','Meet me','To the gods'],
  'Account & support':['Account help']

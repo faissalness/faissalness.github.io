@@ -39,8 +39,8 @@ export const catalog = [
     "category": "Wallet",
     "title": "FJ Wallet",
     "path": "/wallet/",
-    "keywords": "crypto wallet ethereum eth mainnet sepolia testnet balance address token transfer blockchain",
-    "help": "Connect an existing compatible wallet to view public balances. Ethereum mainnet is read-only. Sepolia testnet transfers only, with your own wallet approval. FJ does not hold funds, recovery phrases or private keys. No real-money payments or exchange."
+    "keywords": "crypto wallet ethereum eth base optimism polygon solana bitcoin btc mainnet sepolia testnet balance address token transfer blockchain",
+    "help": "View public Ethereum, Base, Optimism, Polygon or Solana balances without an account or wallet extension. Bitcoin opens an external explorer. Separate Wallet Lab creates encrypted test-only keys. FJ does not hold funds; real-money buying, selling and transfers are not enabled."
   },
   {
     "category": "Wallet",
@@ -48,6 +48,13 @@ export const catalog = [
     "path": "/coin/",
     "keywords": "fj coin token demo lab practice testnet educational crypto blockchain mock",
     "help": "Explore the educational FJ Coin demonstration. Demo units have no monetary value, are not redeemable and do not provide investment returns. No real-money purchase or transfer."
+  },
+  {
+    "category": "",
+    "title": "NFT Studio",
+    "path": "https://fj-studio-commerce.jimyass.workers.dev/museum/nft-studio/",
+    "keywords": "nft collectible metadata original artwork local preview erc721 museum art token",
+    "help": "Prepare an original image on your device, add a name and description, confirm rights and save an ERC-721 metadata preview or PNG. This is local only: no minting, sale, transfer, ownership proof or payment. Existing Museum exhibits and guest rentals are separate."
   },
   {
     "category": "08",

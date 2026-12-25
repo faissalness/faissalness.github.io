@@ -117,6 +117,10 @@ for file in \
   museum/index.html \
   museum/rent.css \
   museum/rent.mjs \
+  museum/nft-studio/index.html \
+  museum/nft-studio/nft.css \
+  museum/nft-studio/nft.mjs \
+  museum/nft-studio/nft-core.mjs \
   order/index.html \
   order/order.mjs \
   owner-image.mjs \

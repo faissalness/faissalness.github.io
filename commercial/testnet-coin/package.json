@@ -4,8 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test test.mjs",
-    "compile": "node compile.mjs"
+    "test": "node --test test.mjs transfer-demo.test.mjs",
+    "compile": "node compile.mjs",
+    "demo": "node transfer-demo.mjs"
   },
   "devDependencies": {
     "@openzeppelin/contracts": "5.4.0",
