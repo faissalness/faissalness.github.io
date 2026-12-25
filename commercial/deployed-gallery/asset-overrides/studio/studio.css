@@ -160,3 +160,31 @@ body[data-step="publish"] .preview-panel{top:102px}
 .draft-status:empty{display:none}
 @media(max-width:850px){.draft-controls{width:100%;margin:6px 0 0}.draft-controls select{width:auto;flex:1;min-width:0;font-size:16px}.draft-controls button{font-size:.76rem;min-height:44px}.draft-controls label{font-size:.72rem}.studio-title{gap:5px}}
 @media(max-width:350px){.draft-controls{gap:4px}.draft-controls button{padding-inline:7px}.draft-controls label{font-size:.69rem}}
+
+/* Published website management stays outside the draft editor. */
+.my-websites{border:1px solid #333;border-radius:8px;margin:6px 0 8px;background:#111}
+.my-websites>summary{margin:0;padding:9px 12px;color:#ddd;font-size:.86rem;font-weight:650;cursor:pointer}
+.site-manager{padding:9px 12px;border-top:1px solid #333}
+.site-manager-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.site-manager-head p{margin:0;font-size:.86rem}
+.site-manager-head button{min-height:40px}
+#sites-status,#assistant-manager-status{font-size:.84rem;overflow-wrap:anywhere}
+#sites-status:empty,#assistant-manager-status:empty,#sites-list:empty{display:none}
+#sites-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:7px;margin:8px 0}
+.site-manager-card{min-width:0;background:#181818;border:1px solid #414141;border-radius:8px;padding:10px}
+.site-manager-title{display:flex;align-items:center;justify-content:space-between;gap:8px;overflow-wrap:anywhere}
+.site-manager-title strong{min-width:0;font-size:.92rem}
+.site-badge{white-space:nowrap;font-size:.72rem;color:#c5c5c5}
+.site-badge.live{color:#a7f3d0}
+.site-manager-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:8px}
+.site-manager-actions a,.site-manager-actions button{min-height:40px;padding:9px;font-size:.78rem;border:1px solid #4a4a4a;border-radius:6px;text-decoration:none}
+.site-manager-actions .site-unpublish{color:#ffc1b8;border-color:#774d47}
+.site-manager-actions .site-restore{color:#a7f3d0;border-color:#496657}
+.site-external{margin:8px 0 0;border-top:1px solid #333}
+.site-external p{font-size:.82rem}
+#external-bot-manager{margin-top:7px;padding:8px;background:#171717;border-radius:6px}
+#external-bot-manager select,#external-bot-manager input{max-width:320px}
+#external-bot-manager button{min-height:40px;margin-top:8px}
+@media(max-width:850px){.site-manager{padding:8px}.site-manager-title strong{font-size:.86rem}.site-manager-actions a,.site-manager-actions button{min-height:44px}}
+.host-removal-guide{padding-inline-start:18px;margin:6px 0;color:#ccc;font-size:.81rem;line-height:1.55}
+.host-removal-guide li{margin:4px 0}

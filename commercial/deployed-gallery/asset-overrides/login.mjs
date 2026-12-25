@@ -5,7 +5,7 @@ import {safeSignInNext} from '/sign-in-next.mjs';
 const next=safeSignInNext(new URLSearchParams(location.search).get('next'));
 const a=getAuth(getApps().length?getApp():initializeApp(firebaseConfig));
 const form=document.querySelector("#login"),status=document.querySelector("#status"),logout=document.querySelector("#logout");
-const studio=/^\/studio\/\?step=publish(?:&host=|&draft=|$)/.test(next);
+const studio=/^\/studio\/\?step=publish(?:&host=|&draft=|&sites=|$)/.test(next);
 const guided=(studio||next==="/starter-pack/") && !!document.getElementById("buyer");
 const copy={
  en:{

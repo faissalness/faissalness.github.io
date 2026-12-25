@@ -72,11 +72,12 @@ const DRAFT_BASE="fj.studio.v1",DRAFT_PREFIX=DRAFT_BASE+".draft.",PREF_PREFIX=DR
 const DRAFT_HOSTS=["fj","drop","pages","boom","github","netlify","firebase","neocities","gitlab"];
 export const validDraftId=id=>typeof id==="string"&&/^[a-f0-9]{32}$/.test(id);
 export function draftStorageKey(id=""){return validDraftId(id)?DRAFT_PREFIX+id:DRAFT_BASE}
-export function draftUrl(id="",step="style",host="fj"){
+export function draftUrl(id="",step="style",host="fj",websites=false){
  const query=new URLSearchParams();
  if(step!=="style"&&["details","content","preview","publish"].includes(step))query.set("step",step);
  if(DRAFT_HOSTS.includes(host)&&(step==="publish"||host!=="fj"))query.set("host",host);
  if(validDraftId(id))query.set("draft",id);
+ if(websites&&step==="publish")query.set("sites","1");
  const text=query.toString();return "/studio/"+(text?"?"+text:"");
 }
 function draftRecord(raw){try{const value=JSON.parse(raw);return value&&value.version===1&&Array.isArray(value.blocks)?value:null}catch{return null}}
@@ -140,7 +141,7 @@ if(typeof document!=="undefined"){
   try{localStorage.setItem(prefsKey,JSON.stringify(prefs))}catch{/* Draft content still saves independently. */}
  }
  function switchBlocked(){
-  return publishBusy||publishConfirming||externalBusy||mediaPending.size||dropWorker||selectedHost==="drop"&&$("drop-publish").disabled||oauthChannel||oauthPopup&&!oauthPopup.closed;
+  return siteBusy||publishBusy||publishConfirming||externalBusy||mediaPending.size||dropWorker||selectedHost==="drop"&&$("drop-publish").disabled||oauthChannel||oauthPopup&&!oauthPopup.closed;
  }
  function canLeave(){
   if(switchBlocked()){draftNotice("Finish or cancel the current publishing step first.");$("draft-select").value=draftId;return false}
@@ -284,6 +285,7 @@ if(typeof document!=="undefined"){
  $("publish-brief").addEventListener("click",()=>download("fj-publishing-request.txt","Project: "+model.name+"\nIndustry: "+model.industry+"\nFirst page free after approval. No scheduled expiry or renewal. Additional pages: $10/year each, automatically renewing until cancelled.\nThis is a local planning document, not an order or payment.\nAttach your exported website when contacting a hosting provider.","text/plain;charset=utf-8"));
  $("brief").addEventListener("click",()=>download("fj-project-brief.txt","Project: "+model.name+"\nHeadline: "+model.tagline+"\nDescription: "+model.description+"\nAdditional pages: "+model.pages+"\nIndicative design estimate: "+quote(model.pages)+" SEK\nNo service has been ordered. Hosting, payment and project scope require separate agreement.","text/plain;charset=utf-8"));
  let publishState=null,publishUser=null,publishBusy=false,publishConfirming=false,authPromise=null,pendingFingerprint=null;
+ let siteBusy=false,siteGeneration=0,managedAssistant=null,assistantGeneration=0;
  const assistantSlug=()=>normalizeSlug($("bot-target").value);
  function botSettings(slugs=[]){
   $("bot-target").replaceChildren();
@@ -339,10 +341,81 @@ if(typeof document!=="undefined"){
     const [app,auth,cfg]=await Promise.all([import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"),import("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js"),import("../firebase-config.js")]);
     const instance=app.getApps().length?app.getApp():app.initializeApp(cfg.firebaseConfig);
     const a=auth.getAuth(instance);
-    await new Promise((resolve,reject)=>{let initial=true;auth.onAuthStateChanged(a,user=>{publishUser=user;clearProfile();clearExternal();if(selectedHost==="boom")loadExternal();else if(selectedHost==="drop")loadDrop();else if(selectedHost==="pages"||selectedHost==="more")loadOAuth();if($("external-assistant").open)loadProfile();if(!initial){publishState=null;$("bot-name").value=$("external-bot-name").value=prefs.botName??"Site Assistant";botSettings();}lastRequest=null;$("published-link").hidden=true;$("copy-published").hidden=true;$("create-next-page").hidden=true;$("checkout-link").hidden=true;$("accept-terms").checked=false;$("accept-recurring").checked=false;$("accept-territory").checked=false;if(initial){initial=false;resolve();}else refreshPublish();},reject);});
+    await new Promise((resolve,reject)=>{let initial=true;auth.onAuthStateChanged(a,user=>{publishUser=user;clearProfile();clearExternal();if(selectedHost==="boom")loadExternal();else if(selectedHost==="drop")loadDrop();else if(selectedHost==="pages"||selectedHost==="more")loadOAuth();if($("external-assistant").open)loadProfile();if(!initial){publishState=null;$("bot-name").value=$("external-bot-name").value=prefs.botName??"Site Assistant";botSettings();}lastRequest=null;$("published-link").hidden=true;$("copy-published").hidden=true;$("create-next-page").hidden=true;$("checkout-link").hidden=true;$("accept-terms").checked=false;$("accept-recurring").checked=false;$("accept-territory").checked=false;if(initial){initial=false;resolve();}else{refreshPublish();clearSiteManager();if($("my-websites").open)loadSites();}},reject);});
    })();
    return authPromise;
  }
+ function siteNode(tag,text,cls){const node=document.createElement(tag);if(text!==undefined)node.textContent=String(text);if(cls)node.className=cls;return node}
+ function clearSiteManager(){siteGeneration++;assistantGeneration++;managedAssistant=null;$("sites-list").replaceChildren();$("assistant-disable").hidden=true;$("assistant-manager-status").textContent="";}
+ function validSite(row){return row&&typeof row.slug==="string"&&normalizeSlug(row.slug)===row.slug&&typeof row.name==="string"&&row.name.length<=100&&["public","hidden"].includes(row.visibility)&&["published","suspended","expired"].includes(row.state)&&["free","annual","owner"].includes(row.billing)&&Number.isSafeInteger(row.visibilityRevision)&&row.visibilityRevision>=0}
+ function publicSiteURL(row,origin){
+  try{const u=new URL(row.url);return u.protocol==="https:"&&u.origin===origin&&!u.username&&!u.password&&!u.search&&!u.hash&&u.pathname==="/s/"+row.slug?u.href:null}catch{return null}
+ }
+ async function loadSites(message=""){
+  const serial=++siteGeneration,box=$("sites-list");box.replaceChildren();$("sites-signin").hidden=true;
+  $("sites-status").textContent="Loading websites…";$("sites-refresh").disabled=true;
+  try{
+   if(!commercial)throw Error("Open Studio on FJ Hosting.");
+   await connectAuth();const who=publishUser;if(serial!==siteGeneration)return;
+   if(!who?.emailVerified){$("sites-status").textContent=who?"Verify your email, then sign in again.":"Sign in to see your websites.";$("sites-signin").href="/sign-in/?next="+encodeURIComponent(draftUrl(draftId,"publish",currentHost(),true));$("sites-signin").hidden=false;return}
+   const [result,status]=await Promise.all([request("/studio/sites"),publishState?.publicationOrigin?Promise.resolve(publishState):request("/studio/status")]);if(serial!==siteGeneration||who!==publishUser)return;
+   if(!Array.isArray(result.sites))throw Error("Could not load your websites.");
+   const rows=result.sites.filter(validSite);
+   for(const row of rows){
+    const card=siteNode("article",undefined,"site-manager-card"),title=siteNode("div",undefined,"site-manager-title"),name=siteNode("strong",row.name||row.slug);
+    const live=row.visibility==="public"&&row.state==="published",label=row.state==="expired"?"Expired":row.state==="suspended"?"Unavailable":live?"Live":"Hidden";
+    title.append(name,siteNode("span",label,live?"site-badge live":"site-badge"));card.append(title);
+    const url=live?publicSiteURL(row,status.publicationOrigin):null,actions=siteNode("div",undefined,"site-manager-actions");
+    if(url){const open=siteNode("a","Open website");open.href=url;open.target="_blank";open.rel="noopener noreferrer";const copy=siteNode("button","Copy link");copy.type="button";copy.setAttribute("aria-label","Copy link for "+name.textContent);copy.onclick=async()=>{try{await navigator.clipboard.writeText(url);$("sites-status").textContent="Link copied."}catch{$("sites-status").textContent="Open the website and copy its address."}};actions.append(open,copy)}
+    if(row.canUnpublish===true&&row.visibility==="public"){const button=siteNode("button","Unpublish","site-unpublish");button.type="button";button.setAttribute("aria-label","Unpublish "+name.textContent);button.onclick=()=>changeSite(row,"unpublish",button);actions.append(button)}
+    if(row.canRestore===true&&row.visibility==="hidden"){const button=siteNode("button","Restore","site-restore");button.type="button";button.setAttribute("aria-label","Restore "+name.textContent);button.onclick=()=>changeSite(row,"restore",button);actions.append(button)}
+    if(actions.childElementCount)card.append(actions);box.append(card);
+   }
+   $("sites-status").textContent=message||(!rows.length?"No published websites yet.":"");
+  }catch(e){if(serial===siteGeneration)$("sites-status").textContent=e.message||"Could not load your websites."}
+  finally{if(serial===siteGeneration)$("sites-refresh").disabled=false}
+ }
+ async function changeSite(row,operation,button){
+  if(siteBusy||!publishUser?.emailVerified)return;
+  const who=publishUser,serial=siteGeneration,hide=operation==="unpublish";
+  siteBusy=true;button.disabled=true;
+  try{
+   const prompt=hide?"Unpublish "+row.name+"? Visitors will no longer see the page or its assistant. Your draft stays safe."+(row.billing==="annual"?" This does not cancel your paid renewal.":""):"Restore "+row.name+"? Its existing address becomes public again.";
+   if(!await askConfirm(prompt,hide?"Unpublish":"Restore")||who!==publishUser||serial!==siteGeneration)return;
+   $("sites-status").textContent=hide?"Unpublishing…":"Restoring…";
+   const result=await request("/studio/sites",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({slug:row.slug,operation,confirm:true,visibilityRevision:row.visibilityRevision})});
+   if(who!==publishUser||serial!==siteGeneration)return;
+   if(!validSite(result.site)||result.site.slug!==row.slug||result.site.visibility!==(hide?"hidden":"public")||!hide&&result.site.state!=="published")throw Error("Website status is not confirmed.");
+   if(hide&&$("published-link").getAttribute("href")?.endsWith("/s/"+row.slug)){$("published-link").hidden=true;$("copy-published").hidden=true}
+   await loadSites(hide?"Website hidden.":"Website restored.");
+  }catch(e){if(who===publishUser&&serial===siteGeneration)await loadSites("Could not change the website. Refreshed its current status; try again.")}
+  finally{siteBusy=false;if(button.isConnected)button.disabled=false}
+ }
+ $("my-websites").ontoggle=()=>{if($("my-websites").open)loadSites()};
+ $("sites-refresh").onclick=()=>{if(!siteBusy)loadSites()};
+ function clearManagedAssistant(){assistantGeneration++;managedAssistant=null;$("assistant-disable").hidden=true;$("assistant-manager-status").textContent=""}
+ for(const id of ["assistant-provider","assistant-site"])$(id).oninput=clearManagedAssistant;
+ $("assistant-find").onclick=async()=>{
+  if(siteBusy)return;clearManagedAssistant();const serial=assistantGeneration,slug=normalizeSlug($("assistant-site").value),provider=$("assistant-provider").value,who=publishUser;
+  if(!slug||!["drop","pages","boomurl","github","netlify"].includes(provider)){$("assistant-manager-status").textContent="Choose a host and enter the site name.";return}
+  if(!who?.emailVerified){$("assistant-manager-status").textContent="Sign in to manage your assistant.";return}
+  const key=provider+"-"+slug,path="/studio/export-bot?siteKey="+encodeURIComponent(key);$("assistant-manager-status").textContent="Finding assistant…";
+  try{const info=await request(path);if(serial!==assistantGeneration||who!==publishUser)return;
+   if(!/^x_[a-f0-9]{32}$/.test(info.id||"")||!Number.isSafeInteger(info.revision)||info.revision<0){$("assistant-manager-status").textContent="No active FJ assistant found for this site.";return}
+   managedAssistant={path,revision:info.revision,name:String(info.name||"Site Assistant").slice(0,32),who};$("assistant-disable").hidden=false;$("assistant-manager-status").textContent=managedAssistant.name+" is active.";
+  }catch{$("assistant-manager-status").textContent="Could not find the assistant."}
+ };
+ $("assistant-disable").onclick=async()=>{
+  const existing=managedAssistant;if(!existing||siteBusy||existing.who!==publishUser)return;
+  siteBusy=true;$("assistant-disable").disabled=true;
+  try{if(!await askConfirm("Disable "+existing.name+"? The external website stays online without this assistant.","Disable assistant")||managedAssistant!==existing||publishUser!==existing.who)return;
+   const result=await request(existing.path,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({operation:"disable",confirm:true,revision:existing.revision})});
+   if(managedAssistant!==existing||publishUser!==existing.who)return;
+   if(result.id)throw Error("Assistant status is not confirmed.");
+   clearManagedAssistant();$("assistant-manager-status").textContent="Assistant disabled. The website itself is unchanged.";
+  }catch{$("assistant-manager-status").textContent="Could not disable the assistant. Find it again to refresh its status.";clearManagedAssistant();$("assistant-manager-status").textContent="Could not disable the assistant. Find it again to refresh its status."}
+  finally{siteBusy=false;$("assistant-disable").disabled=false}
+ };
  async function refreshPublish(){
    if(publishBusy||publishConfirming)return;
    publishState=null;pendingFingerprint=null;$("published-link").hidden=true;$("copy-published").hidden=true;$("create-next-page").hidden=true;$("checkout-link").hidden=true;
@@ -768,5 +841,5 @@ if(typeof document!=="undefined"){
  $("preview-edit").onclick=()=>showStep('details');$("preview-publish").onclick=()=>showStep('publish');
  $("publish").addEventListener("click",publishPage);$("publish-top").addEventListener("click",()=>showStep('publish'));const requestedStep=new URLSearchParams(location.search).get('step');showStep(['style','details','content','preview','publish'].includes(requestedStep)?requestedStep:'style',false);
  $("copy-published").addEventListener('click',async()=>{if($("published-link").hidden)return;try{await navigator.clipboard.writeText($("published-link").href);renderPublish('Public URL copied.')}catch{renderPublish('Copy the verified public URL using the link.')}});
- sync();refreshPublish();
+ sync();refreshPublish();if(params.get("sites")==="1")$("my-websites").open=true;
 }

@@ -11,12 +11,15 @@ const freeSite=(s,e)=>activeSite(s,e)&&(s.free_slot===1||ownerGrant(s));
 export async function publicBot(e,slug){
  if(!studioReady(e)||!validSlug(slug))return null;
  const s=await bySlug(e.COMMERCE_DB,slug);
- if(!activeSite(s,e))return null;
+ if(!visibleSite(s,e))return null;
  const p=JSON.parse(s.project);
  if(!assistantName(p))return null;
  // Do not expose a configured project if its public URL is unavailable or mismatched.
  try{if((await verifyPublication(s,e)).status!==200)return null;}catch{return null;}
- return publicFacts(p);
+ // Re-read after the asynchronous public probe: a concurrent hide/suspension cannot expose facts.
+ const latest=await bySlug(e.COMMERCE_DB,slug);
+ if(!visibleSite(latest,e)||latest.id!==s.id)return null;
+ return publicFacts(JSON.parse(latest.project));
 }
 export function publicFacts(p){
  // Whitelist only text already visible in the rendered page. No identity or order metadata.
@@ -99,12 +102,13 @@ function activeSite(s,e){
  // Missing cutover keeps the former policy on legacy rows during rollback.
  return s.published_at+30*86400>(cutover(e)??nowSec());
 }
+const visibleSite=(s,e)=>activeSite(s,e)&&s.owner_hidden_at==null;
 function freeReady(e){
  return !!cutover(e)&&e.PUBLISH_TERMS_VERSION===FREE_VERSION&&e.PUBLISH_TERMS_TEXT===FREE_TERMS;
 }
 const getSite=(db,id)=>db.prepare('SELECT * FROM studio_sites WHERE id=?').bind(id).first();
 const bySlug=(db,slug)=>db.prepare('SELECT * FROM studio_sites WHERE slug=?').bind(slug).first();
-const countFree=(db,uid)=>db.prepare('SELECT id,slug,free_slot,state,published_at,hosting_expires_at,terms_version FROM studio_sites WHERE uid=? AND free_slot=1').bind(uid).first();
+const countFree=(db,uid)=>db.prepare('SELECT id,slug,free_slot,state,published_at,hosting_expires_at,terms_version,owner_hidden_at FROM studio_sites WHERE uid=? AND free_slot=1').bind(uid).first();
 const REVIEW_LIFE=7*86400;
 const reviewInfo=(db,uid)=>db.prepare("SELECT id,slug,state FROM studio_free_reviews WHERE uid=? AND created>?").bind(uid,nowSec()-REVIEW_LIFE).first();
 export async function expireReviews(e){
@@ -190,6 +194,47 @@ async function reviewRoute(req,e,user,data){
  if(!activeSite(site,e)||site.uid!==row.uid)throw fail(409,'Publication unavailable');
  return verifyPublication(site,e);
 }
+const managementRow=(s,e)=>{
+ const active=activeSite(s,e),hidden=s.owner_hidden_at!=null;
+ return {slug:s.slug,name:JSON.parse(s.project).name,url:e.PUBLICATION_ORIGIN+'/s/'+s.slug,
+  visibility:hidden?'hidden':'public',visibilityRevision:s.visibility_revision,
+  canRestore:active&&hidden&&e.PUBLICATION_ENABLED==='true'&&studioReady(e),
+  canUnpublish:!hidden&&Number.isSafeInteger(s.published_at)&&s.published_at>0,
+  billing:ownerGrant(s)||s.uid===OWNER_UID&&s.terms_version===OWNER_VERSION?'owner':s.free_slot===1?'free':'annual',
+  state:s.state==='suspended'?'suspended':active?'published':'expired',hostingExpiresAt:s.hosting_expires_at??null};
+};
+export async function manageSites(req,e,user,readJSON){
+ if(!user?.sub||user.email_verified!==true)throw fail(401,'Verified email sign-in required');
+ if(!e.COMMERCE_DB||!origin(e.PUBLICATION_ORIGIN))throw fail(503,'Site management unavailable');
+ const db=e.COMMERCE_DB;
+ if(req.method==='GET'){
+  const r=await db.prepare("SELECT * FROM studio_sites WHERE uid=? AND state IN ('published','suspended') ORDER BY created_at DESC,slug LIMIT 20").bind(user.sub).all();
+  return json({sites:r.results.map(s=>managementRow(s,e))});
+ }
+ if(req.method!=='POST')throw fail(404,'Not found');
+ if(req.headers.get('Origin')!==e.COMMERCE_ORIGIN||!/^application\/json(?:;|$)/i.test(req.headers.get('Content-Type')||''))throw fail(403,'Use Studio');
+ const data=await readJSON(req);
+ if(!data||Object.keys(data).some(k=>!['slug','operation','confirm','visibilityRevision'].includes(k))||!validSlug(data.slug)||!['restore','unpublish'].includes(data.operation)||data.confirm!==true||!Number.isSafeInteger(data.visibilityRevision)||data.visibilityRevision<0)throw fail(400,'Confirm visibility change for a current page');
+ const s=await bySlug(db,data.slug);
+ if(!s||s.uid!==user.sub||!['published','suspended'].includes(s.state))throw fail(404,'Published page not found');
+ const hide=data.operation==='unpublish',hidden=s.owner_hidden_at!=null;
+ // Suspended/expired pages must not be made public. Billing and reserve state are untouched.
+ if(!hide&&!activeSite(s,e))throw fail(409,'Hosting is expired or suspended');
+ if(!Number.isSafeInteger(s.published_at)||s.published_at<=0)throw fail(409,'Page has never been published');
+ if(!hide&&(!studioReady(e)||e.PUBLICATION_ENABLED!=='true'))throw fail(503,'Public hosting unavailable');
+ if(hide===hidden)return json({site:managementRow(s,e)});
+ if(data.visibilityRevision!==s.visibility_revision)throw fail(409,'Page visibility changed. Refresh and try again.');
+ // Compare-and-swap all entitlement fields. Renewal, moderation and another tab cannot
+ // restore a different snapshot; stale opposite operations require refresh.
+ const r=await db.prepare("UPDATE studio_sites SET owner_hidden_at=?,visibility_revision=visibility_revision+1 WHERE id=? AND uid=? AND state=? AND visibility_revision=? AND owner_hidden_at IS ? AND free_slot=? AND terms_version=? AND published_at=? AND hosting_expires_at IS ?")
+  .bind(hide?nowSec():null,s.id,user.sub,s.state,s.visibility_revision,s.owner_hidden_at,s.free_slot,s.terms_version,s.published_at,s.hosting_expires_at).run();
+ const current=await bySlug(db,s.slug);
+ if(!current||current.uid!==user.sub)throw fail(404,'Published page not found');
+ if(!hide&&!activeSite(current,e))throw fail(409,'Hosting is expired or suspended');
+ if(!changed(r)&&(current.owner_hidden_at!=null)!==hide)throw fail(409,'Page changed. Refresh and try again.');
+ if((current.owner_hidden_at!=null)!==hide)throw fail(409,'Page visibility changed. Refresh and try again.');
+ return json({site:managementRow(current,e)});
+}
 export async function studioRoute(req,e,identity,{checkout,paidTerms,freshMerchantReady}){
  const path=new URL(req.url).pathname,db=e.COMMERCE_DB;
  if(path==='/studio/status'&&req.method==='GET'){
@@ -197,7 +242,7 @@ export async function studioRoute(req,e,identity,{checkout,paidTerms,freshMercha
   const verified=!!(identity?.sub&&identity.email_verified===true&&ready);
   const ownFree=verified?await countFree(db,identity.sub):null;
   const owner=verified&&verifiedOwner(e,identity);
-  const assistantPages=verified?(await db.prepare("SELECT slug,uid,state,free_slot,terms_version,published_at,hosting_expires_at FROM studio_sites WHERE uid=? AND state='published' LIMIT 20").bind(identity.sub).all()).results.filter(s=>activeSite(s,e)).map(s=>s.slug):[];
+  const assistantPages=verified?(await db.prepare("SELECT slug,uid,state,free_slot,terms_version,published_at,hosting_expires_at,owner_hidden_at FROM studio_sites WHERE uid=? AND state='published' LIMIT 20").bind(identity.sub).all()).results.filter(s=>visibleSite(s,e)).map(s=>s.slug):[];
   const firstPageFree=verified?(owner||!ownFree||ownFree.state==='reserved'):null;
   // Legacy pending requests remain visible separately; they do not block direct publishing.
   const requiresReview=false,review=null;
@@ -216,7 +261,7 @@ export async function studioRoute(req,e,identity,{checkout,paidTerms,freshMercha
     ownFree&&!firstPageFree?'Additional pages renew annually until cancelled.':'One eligible free page with no scheduled expiry or renewal. Capacity limits apply.';
   return json({publicationReady:configured,firstPageFree,requiresReview,review,legacyReview,assistantPages,ownerPublishing:owner,capacityFull,checkoutReady,
    publicationOrigin:ready?e.PUBLICATION_ORIGIN:null,termsText:selected?.text??null,termsVersion:selected?.version??null,
-   freePageURL:activeSite(ownFree,e)?e.PUBLICATION_ORIGIN+'/s/'+ownFree.slug:null,
+   freePageURL:visibleSite(ownFree,e)?e.PUBLICATION_ORIGIN+'/s/'+ownFree.slug:null,
    additionalPagePrice:{amount:1000,currency:'USD'},paidHostingDays:paid?365:null,paidBilling:paid?'annual_subscription':null,reason});
  }
  const reviews=path==='/studio/reviews';
@@ -255,6 +300,7 @@ export async function studioRoute(req,e,identity,{checkout,paidTerms,freshMercha
   if(site.uid!==identity.sub||site.project!==project||site.terms_version!==chosen||site.free_slot!==(existingFree?0:1))throw fail(409,'Capacity or slug unavailable; retry after checking eligibility');
  }
  if(site.state==='suspended')throw fail(409,'Site suspended');
+ if(site.owner_hidden_at!=null)throw fail(409,'Page is unpublished. Restore it from My sites.');
  if(site.state==='published'&&!activeSite(site,e))throw fail(409,'Hosting term expired or unavailable');
  if(!site.free_slot&&!ownerGrant(site)){
   if(identity.sub===OWNER_UID&&site.state!=='published')throw fail(409,'Use Orders for an existing paid reservation');
@@ -278,7 +324,7 @@ export async function studioRoute(req,e,identity,{checkout,paidTerms,freshMercha
    .bind(nowSec(),version,site.id,identity.sub,site.free_slot).run();
   site=await getSite(db,site.id);
  }
- if(!activeSite(site,e))throw fail(409,'Publication is not active');
+ if(!visibleSite(site,e))throw fail(409,'Publication is not active');
  const response=await verifyPublication(site,e);
  // The matching submitted request is fulfilled only after a real public readback.
  // A different previous request remains untouched; it cannot grant a second free page.
@@ -299,7 +345,7 @@ export async function publicSite(req,e){
  if(e.PUBLICATION_ENABLED!=='true'||!e.COMMERCE_DB||!origin(e.PUBLICATION_ORIGIN)||new URL(req.url).origin!==e.PUBLICATION_ORIGIN)return new Response('Publication unavailable',{status:503});
  const u=new URL(req.url);const match=u.pathname.match(/^\/s\/([a-z0-9][a-z0-9-]{1,39})$/);
  if(!match||req.method!=='GET')return new Response('Not found',{status:404});
- const s=await bySlug(e.COMMERCE_DB,match[1]);if(!activeSite(s,e))return new Response('Not found',{status:404});
+ const s=await bySlug(e.COMMERCE_DB,match[1]);if(!visibleSite(s,e))return new Response('Not found',{status:404,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
  return new Response(render(JSON.parse(s.project),s.slug,s.uid===OWNER_UID&&s.slug==='jimyasset'),{headers:{'Content-Type':'text/html;charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cache-Control':'no-store','X-FJ-Publication-ID':s.id}});
 }
 export async function reserveStudio(e,o){

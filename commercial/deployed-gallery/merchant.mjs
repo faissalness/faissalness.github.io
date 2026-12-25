@@ -104,8 +104,8 @@ export async function publicOrder(e,o,{verifyURL=false}={}){
  siteId:o.site_ref,paidAt:o.paid_at||null,invoiceId:o.invoice_id||null,billing:'annual_subscription',hostingDays:o.hosting_days,cancelAtPeriodEnd:o.cancel_at_period_end===1,nextRenewalAt:o.cancel_at_period_end===1?null:o.paid_period_end,termsVersion:o.terms_version,acceptedTerms:o.accepted_terms_text,hostingActive:false,url:null};
  if(o.status==='pending'&&(!o.provider_status||o.provider_status==='open')&&o.stripe_url&&nowSec()<o.created_at+3600)result.checkoutUrl=o.stripe_url;
  if(o.status==='paid'&&site?.state==='published'&&site.uid===o.uid&&site.hosting_expires_at>nowSec()){
-   result.hostingActive=true;result.hostingExpiresAt=site.hosting_expires_at;
-   if(verifyURL){
+   result.hostingActive=true;result.hostingExpiresAt=site.hosting_expires_at;result.visibility=site.owner_hidden_at!=null?'hidden':'public';
+   if(verifyURL&&site.owner_hidden_at==null){
     try{const url=e.PUBLICATION_ORIGIN+'/s/'+site.slug;const r=await e.PUBLICATION_PROBE.fetch(new Request('https://probe.internal/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url,siteId:site.id})}));const v=r.ok&&await r.json();if(v?.verified===true&&v.url===url&&v.siteId===site.id)result.url=url;}catch{}
    }
  }
