@@ -1,6 +1,7 @@
 name = "fj-studio-probe"
 main = "probe.mjs"
 compatibility_date = "2024-09-23"
+compatibility_flags = ["global_fetch_strictly_public"]
 workers_dev = false
 [vars]
 PUBLICATION_ORIGIN = "https://fj-studio-public.jimyass.workers.dev"
