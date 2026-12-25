@@ -63,7 +63,7 @@ test('Independent share requires exact verified provider proof; direction flag a
  const f=fixture(),id=seedExportProfile(f,'alice','netlify-cafe',sample),scope=host+'/site-share/?site='+id;
  const make=marker=>'<html><head><meta name="fj-publication" content="'+marker+'"></head><body>sample</body></html>';
  const marker='a'.repeat(64),other='b'.repeat(64);let seen=[],revealed=marker;
- const fetcher=async(url,opt)=>{seen.push([url,opt]);return new Response(make(revealed),{headers:{'Content-Type':'text/html'}})};
+ const fetcher=async(url,opt)=>{seen.push([url,opt]);if('cache' in opt)throw Error("The 'cache' field on 'RequestInitializerDict' is not implemented.");return new Response(make(revealed),{headers:{'Content-Type':'text/html'}})};
  const get=()=>siteShareRoute(new Request(scope),f.e,fetcher);
  assert.equal((await get()).status,404);assert.equal(seen.length,0);
  const actual='https://cafe.netlify.app/';
@@ -71,6 +71,7 @@ test('Independent share requires exact verified provider proof; direction flag a
  const r=await get();assert.equal(r.status,200);
  const body=await r.text();assert.match(body,/https:\/\/cafe\.netlify\.app\//);assert.match(body,/Save QR/);assert.doesNotMatch(body,/SECRET-DIRECTION|Open map|alice|fj-publication|a{64}/);
  assert.equal(seen.length,1);assert.equal(seen[0][0],actual);assert.equal(seen[0][1].redirect,'error');
+ const opt=seen[0][1],headers=new Headers(opt.headers);assert.equal(opt.method,'GET');assert.equal(opt.credentials,'omit');assert(!('cache' in opt));assert.equal(headers.get('Cache-Control'),'no-cache, no-store, max-age=0');assert.equal(headers.get('Pragma'),'no-cache');assert.equal(headers.get('Authorization'),null);assert.equal(headers.get('Cookie'),null);assert.equal(opt.cf.cacheTtlByStatus['100-599'],-1);
  revealed=other;assert.equal((await get()).status,404);revealed=marker;
  assert.equal(await recordExternalPublication(f.db,'alice',id,'netlify','cafe',actual,marker,false,true,sample.name,sample.location),true);
  const map=await(await get()).text();assert.match(map,/Open map/);assert.doesNotMatch(map,/Save QR/);

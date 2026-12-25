@@ -13,11 +13,12 @@ const seed=Buffer.alloc(32,23).toString('base64url'),k=3,g=7,challengeToken='syn
 const proof=()=>{let h=createHash('sha256').update(Buffer.from(seed,'base64url')).digest(),a=[h];for(let i=0;i<k;i++){for(let j=0;j<g;j++)h=createHash('sha256').update(h).digest();a.push(h);}return Buffer.concat(a).toString('base64');};
 const user={sub:'u1',email_verified:true,email:'private@example.net'};
 const draft={...project,botName:'Mira',...imageFields},d={accepted:true,pageCount:1,slug:'test-site',project:draft,bot:true};
-async function setup({invalidClaim=false,placeholder=false,malformedChallenge=false}={}){
+async function setup({invalidClaim=false,placeholder=false,malformedChallenge=false,rejectStage='',rejectStatus=403,rejectBody=null}={}){
  const f=fixture(),calls=[];Object.assign(f.e,{STUDIO_DROP_READY:'true',STUDIO_OAUTH_SEAL_KEY:'synthetic-test-only-encryption-key-with-at-least-43-characters'});
  let page='',expiry=new Date(Date.now()+3600000).toISOString();
  const fetcher=async(url,o)=>{calls.push({url,method:o.method});const data=o.body instanceof FormData?o.body:o.body?JSON.parse(o.body):undefined;
   const ok=r=>Response.json({success:true,result:r});
+  if(rejectStage&&url.endsWith(rejectStage))return rejectBody===null?Response.json({success:false,errors:[{code:12345,message:'PRIVATE '+accountToken+' '+claimUrl},{code:'bad-secret'},{code:12345}]},{status:rejectStatus}):new Response(rejectBody,{status:rejectStatus});
   if(url.endsWith('/provisioning/previews/challenge')){assert(!o.headers.Authorization);assert.deepEqual(data,{});return ok({challengeToken,seed,k:malformedChallenge?64000001:k,g});}
   if(url.endsWith('/provisioning/previews')){assert(!o.headers.Authorization);assert.deepEqual(data,{termsOfService:'https://www.cloudflare.com/terms/',privacyPolicy:'https://www.cloudflare.com/privacypolicy/',acceptTermsOfService:'yes',challengeToken,solution:{checkpoints:proof()}});return ok({account:{id:'a'.repeat(32),apiToken:accountToken,expiresAt:expiry},claim:{url:invalidClaim?'https://evil.example/claim-preview?claimToken='+claimToken:claimUrl,expiresAt:expiry}});}
   if(url==='https://test-site.new-preview.workers.dev/')return new Response(placeholder?'placeholder':page,{headers:{'Content-Type':'text/html'}});
@@ -78,4 +79,14 @@ test('Owner-only Drop smoke is hidden and inaccessible to guests and ordinary ac
  assert.equal(start.status,'challenge');assert.equal(f.calls.length,1);await assert.rejects(()=>f.api('publish',{...payload,ticket:start.ticket,checkpoints:proof()},user),{status:503});assert.equal(f.calls.length,1);
  assert.equal((await f.api('publish',{...payload,ticket:start.ticket,checkpoints:proof()},who)).status,'preview');
  f.e.MUSEUM_OWNER_UID='incorrect';assert.equal(await status(owner),false);f.e.STUDIO_DROP_READY='true';assert.equal(await status(),true);assert.equal(await status('visitor'),true);
+});
+
+test('Drop reports safe exact stage/status/numeric provider code with no raw messages or auto retry',async()=>{
+ const cases=[['/provisioning/previews/challenge','challenge',1],['/provisioning/previews','create preview',2],['/scripts/test-site','site upload',3],['/workers/subdomain','preview address',4]];
+ for(const [rejectStage,stage,count] of cases){
+  const f=await setup({rejectStage});let run;if(count===1)run=()=>f.api('start',f.payload);else{const a=await f.api('start',f.payload);run=()=>f.api('publish',{...f.payload,ticket:a.ticket,checkpoints:proof()});}
+  await assert.rejects(run,e=>e.status===502&&e.message==='Cloudflare '+stage+' rejected (HTTP 403, code 12345). Check the provider before retrying.'&&!/PRIVATE|synthetic|claimToken|bad-secret/.test(e.message));assert.equal(f.calls.length,count);
+ }
+ const f=await setup({rejectStage:'/provisioning/previews/challenge',rejectStatus:429});await assert.rejects(()=>f.api('start',f.payload),{status:429,message:'Cloudflare challenge rate limit reached (HTTP 429). Try later.'});assert.equal(f.calls.length,1);
+ const html=await setup({rejectStage:'/provisioning/previews/challenge',rejectStatus:503,rejectBody:'private raw response'});await assert.rejects(()=>html.api('start',html.payload),{status:502,message:'Cloudflare challenge rejected (HTTP 503). Check the provider before retrying.'});assert.equal(html.calls.length,1);
 });

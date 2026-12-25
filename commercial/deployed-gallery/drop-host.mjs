@@ -10,12 +10,19 @@ const validSeed=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{43}=?$/.test(s)&&decode6
 function decode64(s){try{return Uint8Array.from(atob(s),x=>x.charCodeAt(0))}catch{return new Uint8Array()}}
 const validParams=(seed,k,g)=>validSeed(seed)&&Number.isSafeInteger(k)&&Number.isSafeInteger(g)&&k>0&&k<=11000&&g>0&&k*g<=64000000;
 export function dropReady(e,user){return (e.STUDIO_DROP_READY==='true'||(e.STUDIO_DROP_OWNER_TEST==='true'&&verifiedOwner(e,user)))&&!!e.COMMERCE_DB&&typeof e.STUDIO_OAUTH_SEAL_KEY==='string'&&e.STUDIO_OAUTH_SEAL_KEY.length>=43;}
+// Fixed stage labels and numeric provider codes only. Provider error text may contain secrets.
+const stageFor=path=>path==='/provisioning/previews/challenge'?'challenge':path==='/provisioning/previews'?'create preview':path.endsWith('/subdomain')?'preview address':'site upload';
+function rejection(path,status,j){
+ const stage=stageFor(path),http=Number.isInteger(status)&&status>=100&&status<=599?String(status):'unknown';
+ const codes=Array.isArray(j?.errors)?[...new Set(j.errors.slice(0,5).map(x=>x?.code).filter(x=>Number.isSafeInteger(x)&&x>0&&x<=99999999))].join(','):'';
+ return 'Cloudflare '+stage+' rejected (HTTP '+http+(codes?', code '+codes:'')+'). Check the provider before retrying.';
+}
 async function call(fetcher,path,method,body,token){
  const multipart=body instanceof FormData;
- let r;try{r=await fetcher(CF+path,{method,headers:{Accept:'application/json','User-Agent':'FJ-Studio/1.0',...token?{Authorization:'Bearer '+token}:{},...body&&!multipart?{'Content-Type':'application/json'}:{}},...body?{body:multipart?body:JSON.stringify(body)}:{},redirect:'error',signal:AbortSignal.timeout(10000)})}catch{throw fail(503,'Cloudflare unavailable. Check your account before retrying.');}
- if(r.status===429)throw fail(429,'Cloudflare rate limit reached. Try later.');
- let j;try{j=await r.json()}catch{throw fail(502,'Cloudflare sent an unexpected response.');}
- if(!r.ok||j?.success!==true)throw fail(502,'Cloudflare did not accept the request. Check the provider before retrying.');
+ let r;try{r=await fetcher(CF+path,{method,headers:{Accept:'application/json','User-Agent':'FJ-Studio/1.0',...token?{Authorization:'Bearer '+token}:{},...body&&!multipart?{'Content-Type':'application/json'}:{}},...body?{body:multipart?body:JSON.stringify(body)}:{},redirect:'error',signal:AbortSignal.timeout(10000)})}catch{throw fail(503,'Cloudflare '+stageFor(path)+' unavailable. Check the provider before retrying.');}
+ if(r.status===429)throw fail(429,'Cloudflare '+stageFor(path)+' rate limit reached (HTTP 429). Try later.');
+ let j;try{j=await r.json()}catch{throw fail(502,rejection(path,r.status,null));}
+ if(!r.ok||j?.success!==true)throw fail(502,rejection(path,r.status,j));
  return j.result;
 }
 function claimLink(raw){

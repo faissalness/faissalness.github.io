@@ -36,6 +36,20 @@ export const catalog = [
     "help": "Explore 22 cultural images and the 18-exhibit archive. Save a favorite or follow a source. Make a poster opens six original designs. Three guest rental spaces cost $5 USD for 30 days, one-time, subject to availability, approval and checkout in the hosted Museum."
   },
   {
+    "category": "Wallet",
+    "title": "FJ Wallet",
+    "path": "/wallet/",
+    "keywords": "crypto wallet ethereum eth mainnet sepolia testnet balance address token transfer blockchain",
+    "help": "Connect an existing compatible wallet to view public balances. Ethereum mainnet is read-only. Sepolia testnet transfers only, with your own wallet approval. FJ does not hold funds, recovery phrases or private keys. No real-money payments or exchange."
+  },
+  {
+    "category": "Wallet",
+    "title": "FJ Coin lab",
+    "path": "/coin/",
+    "keywords": "fj coin token demo lab practice testnet educational crypto blockchain mock",
+    "help": "Explore the educational FJ Coin demonstration. Demo units have no monetary value, are not redeemable and do not provide investment returns. No real-money purchase or transfer."
+  },
+  {
     "category": "08",
     "title": "Equb",
     "path": "/equb-08/",

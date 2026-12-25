@@ -11,6 +11,7 @@ const icons={
  menu:'M3 6h18M3 12h18M3 18h18',
  search:'M11 3a8 8 0 1 1 0 16 8 8 0 0 1 0-16Zm6 14 4 4',
  close:'M5 5l14 14M19 5 5 19',
+ wallet:'M3 5h16a2 2 0 0 1 2 2v3H15a3 3 0 0 0 0 6h6v1a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5Zm0 0 14-3v3m-2 8h.1M21 10v6',
  account:'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2c0-6 16-6 16 0v2'
 };
 const $=id=>document.getElementById(id);
@@ -22,7 +23,7 @@ const hosted=location.origin==='https://fj-studio-commerce.jimyass.workers.dev';
 const projectHref=path=>canonicalProjectHref(path,location.origin);
 const active=directory.find(x=>x[2]===base)?.[2]||'';
 const top=node('nav',null,'fj-bar');
-top.innerHTML='<div class="fj-row"><a class="fj-logo" aria-label="FJ home" href="/">FJ<span>.</span></a><div class="fj-products"><a href="/services/">Services</a><a href="https://fj-studio-commerce.jimyass.workers.dev/studio/">Studio</a><a href="/games/">Games</a><a href="/equb-08/">Equb</a><a href="/museum/">Museum</a><a href="https://fj-studio-commerce.jimyass.workers.dev/shop/">Shop</a></div><button class="fj-menu" data-fj-open="menu" aria-label="Explore all products and services" aria-haspopup="dialog" aria-controls="fj-explore" aria-expanded="false"><span data-fj-icon="search"></span>Explore</button><a class="fj-bot" href="https://fj-studio-commerce.jimyass.workers.dev/bot/" aria-label="Open FJ Bot"><span data-fj-icon="bot"></span>FJ Bot</a><a class="fj-account" href="/#account-access" aria-label="Account" title="Account"><span data-fj-icon="account"></span></a></div>';
+top.innerHTML='<div class="fj-row"><a class="fj-logo" aria-label="FJ home" href="/">FJ<span>.</span></a><div class="fj-products"><a href="/services/">Services</a><a href="https://fj-studio-commerce.jimyass.workers.dev/studio/">Studio</a><a href="/games/">Games</a><a href="/equb-08/">Equb</a><a href="/museum/">Museum</a><a href="https://fj-studio-commerce.jimyass.workers.dev/shop/">Shop</a></div><button class="fj-menu" data-fj-open="menu" aria-label="Explore all products and services" aria-haspopup="dialog" aria-controls="fj-explore" aria-expanded="false"><span data-fj-icon="search"></span>Explore</button><a class="fj-wallet" href="/wallet/" aria-label="FJ Wallet" title="FJ Wallet"><span data-fj-icon="wallet"></span><span class="fj-wallet-text">Wallet</span></a><a class="fj-bot" href="https://fj-studio-commerce.jimyass.workers.dev/bot/" aria-label="Open FJ Bot"><span data-fj-icon="bot"></span>FJ Bot</a><a class="fj-account" href="/#account-access" aria-label="Account" title="Account"><span data-fj-icon="account"></span></a></div>';
 top.setAttribute('role','navigation');top.setAttribute('aria-label','FJ products');
 document.body.prepend(top);
 for(const a of top.querySelectorAll('a[href]'))a.href=projectHref(a.getAttribute('href'));
@@ -77,6 +78,7 @@ function row(item,detail=false){
 const families={
  'Work & create':['Services','Publish website','Studio','Custom website quote','Shop','Toolbox','Launch checklist'],
  'Games':['Games','Roll Run','Daily Doodle','Ocean Dive','Cognitive Benchmark','Karting','One Stroke','Timing','Discover games','Game Lab','ThinkGame','CoinToss'],
+ 'Wallet':['FJ Wallet','FJ Coin lab'],
  'Entertainment':['DJ','Find playlist','Piano','TV','Museum MEME','Poster maker','Silent story','Bored'],
  'Learn & unwind':['School','Help','Debate','Walk'],
  'Community':['Equb','PIP + Notes','Notes','VIP','JimYass','QR-tech','Meet me','To the gods'],

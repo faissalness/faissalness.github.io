@@ -78,7 +78,8 @@ export async function oauthRoute(req,e,user,readBody,fetcher=fetch){
  }
  const ticket=await unseal(e,d?.ticket);if(ticket.uid!==user.sub||ticket.provider!==provider||!Number.isSafeInteger(ticket.expires)||ticket.expires<=t||!tokenOK(ticket.token)||!Array.isArray(ticket.accounts))throw fail(409,'Connection expired. Connect your account again.');
  if(action==='publish'||action==='resume'){
-  if(d.accepted!==true||d.pageCount!==1||!slug(d.slug)||!ticket.accounts.includes(d.accountId)||Object.keys(d).some(k=>!['ticket','accountId','accepted','pageCount','slug','project','bot',...(provider==='github'?['personalUse']:[])].includes(k)))throw fail(400,'Select an account and confirm public publishing.');
+  if(d.accepted!==true||d.pageCount!==1||!slug(d.slug)||!ticket.accounts.includes(d.accountId)||Object.keys(d).some(k=>!['ticket','accountId','accepted','pageCount','slug','project','bot',...(provider==='github'?['personalUse','reconnectExisting']:[])].includes(k)))throw fail(400,'Select an account and confirm public publishing.');
+  if(provider==='github'&&Object.hasOwn(d,'reconnectExisting')&&d.reconnectExisting!==true)throw fail(400,'Confirm reuse of the exact newly created repository.');
   if(provider==='github'&&d.personalUse!==true)throw fail(400,'GitHub Pages is personal/noncommercial only.');
   await pageHTML(db,user,d,provider); // Validate before consuming connection.
  }
@@ -92,7 +93,7 @@ export async function oauthRoute(req,e,user,readBody,fetcher=fetch){
   let repo,html,installation;
   if(initial){
    const w=await db.prepare('UPDATE studio_external_attempts SET attempts=2 WHERE uid=? AND challenge=? AND expires>? AND attempts=1').bind(uid,ticket.state,t).run();if(!w.meta?.changes)throw fail(409,'Connection already used.');
-   try{const p=await prepareGitHub(fetcher,e,user,d,ticket);repo=p.repository;html=p.html;installation=repo.guided?null:await selectedInstallation(fetcher,c,ticket.token,repo);}
+   try{const p=await prepareGitHub(fetcher,e,user,d,ticket);repo=p.repository;html=p.html;installation=repo.guided&&!repo.reconnect?null:await selectedInstallation(fetcher,c,ticket.token,repo);if(repo.reconnect&&!installation)throw fail(403,'Choose only the exact newly created repository in the GitHub App installation before reconnecting.');}
    catch(err){await revokeGitHub(fetcher,c,ticket.token);throw err;}
    if(!installation){
     const w=await db.prepare('UPDATE studio_external_attempts SET attempts=3 WHERE uid=? AND challenge=? AND expires>? AND attempts=2').bind(uid,ticket.state,t).run();if(!w.meta?.changes)throw fail(409,'Connection expired. Check your new repository.');

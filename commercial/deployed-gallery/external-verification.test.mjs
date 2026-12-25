@@ -42,3 +42,21 @@ test('Every provider target constrained; all exact markers and URLs confirmed wi
  }
  for(const p of [target('pages','https://127.0.0.1/'),target('pages','https://other.pages.dev/'),target('pages','https://test-site.pages.dev.evil.example/'),target('pages','https://user@test-site.pages.dev/'),target('pages','https://test-site.pages.dev/?secret=x'),target('github','https://alice.github.io/other/'),target('netlify','https://test-site.netlify.app/#x'),target('boomurl','https://boomurl.me/test-site/other'),{...target('drop','https://test-site.temp.workers.dev/'),claimUrl:'https://evil.example/claim-preview?claimToken=synthetic-secret-claim-token',expires:exp()}])await assert.rejects(()=>settleVerification(setup().e,actor,async()=>{throw Error('Network forbidden')},p),{status:502});
 });
+test('Netlify private-by-default production deploy stays unverified and exposes only exact project setting handoff',async()=>{
+ const f=setup(),address='https://test-site.netlify.app/',settings='https://app.netlify.com/projects/test-site/configuration/general/#project-visibility',p=target('netlify',address),orig=globalThis.fetch;
+ let calls=0,mode='private';
+ const fetcher=async(u,o)=>{calls++;assert.equal(u,address);assert.equal(o.method,'GET');assert.equal(o.redirect,'error');assert(!o.headers);return mode==='private'?new Response('Login Redirect',{status:401,headers:{'Content-Type':'text/html'}}):mode==='ready'?good():noPage();};
+ const pending=await settleVerification(f.e,actor,fetcher,p);
+ assert.equal(pending.status,'provider_accepted');assert.equal(pending.accessRequired,true);assert.equal(pending.managementUrl,settings);assert(!('url' in pending));assert.equal(calls,1);
+ try{
+  globalThis.fetch=fetcher;
+  assert.equal((await call(f,pending.verificationTicket,'other')).status,409);assert.equal(calls,1);
+  f.sql.exec('UPDATE studio_external_verifications SET checked_at=0');
+  const restricted=await (await call(f,pending.verificationTicket)).json();assert.equal(restricted.accessRequired,true);assert.equal(restricted.managementUrl,settings);assert(!('url' in restricted));assert.equal(calls,2);
+  mode='placeholder';f.sql.exec('UPDATE studio_external_verifications SET checked_at=0');
+  const wait=await (await call(f,pending.verificationTicket)).json();assert.equal(wait.status,'provider_accepted');assert(!('url' in wait));assert.equal(calls,3);
+  mode='ready';f.sql.exec('UPDATE studio_external_verifications SET checked_at=0');
+  assert.deepEqual(await (await call(f,pending.verificationTicket)).json(),{status:'published',url:address});assert.equal(calls,4);
+ }finally{globalThis.fetch=orig}
+ const other=await settleVerification(setup().e,actor,async()=>new Response('Restricted',{status:401}),target());assert(!other.accessRequired);assert(!('managementUrl' in other));assert(!('url' in other));
+});

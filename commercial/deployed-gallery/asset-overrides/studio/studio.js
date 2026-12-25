@@ -830,7 +830,7 @@ if(typeof document!=="undefined"){
  function renderExternalVerification(){
   clearTimeout(verificationTimer);verificationTimer=null;
   const panel=$("external-verification"),r=verificationRecords.get(verificationHost());
-  for(const id of ["drop-result","drop-claim","oauth-result","boom-result","cf-result"]){$(id).hidden=true;$(id).removeAttribute("href")}
+  for(const id of ["drop-result","drop-claim","oauth-result","boom-result","cf-result","netlify-make-public"]){$(id).hidden=true;$(id).removeAttribute("href")}
   $("drop-expiry").hidden=$("external-copy-link").hidden=$("external-check-again").hidden=true;
   panel.hidden=!r;
   if(!r){if(!externalBusy&&!verificationBusy)for(const id of ["drop-publish","oauth-connect","oauth-publish","boom-code-request","boom-send","cf-send"])$(id).disabled=false;return}
@@ -838,6 +838,7 @@ if(typeof document!=="undefined"){
   if(r.phase==="verified"&&r.claimExpires&&Date.now()/1000>=r.claimExpires){r.phase="expired";r.url=null;r.claim=null;r.message="The preview expired. Check your Cloudflare account if you claimed it."}
   $("external-verification-status").textContent=r.message;
   $(verificationState[r.provider]).textContent=r.message;
+  if(r.accessRequired&&r.provider==="netlify"&&r.phase!=="verified"&&r.managementUrl){$("netlify-make-public").href=r.managementUrl;$("netlify-make-public").hidden=false;}
   if(r.phase==="verified"){
    const link=$(r.output||verificationOutput[r.provider]);link.href=r.url;link.hidden=false;$("external-copy-link").hidden=false;
    if(r.claim){$("drop-claim").href=r.claim;$("drop-claim").hidden=false;$("drop-expiry").textContent="Claim the site before the preview expires. Your claim link is private.";$("drop-expiry").hidden=false;verificationTimer=setTimeout(renderExternalVerification,Math.max(1000,(r.claimExpires-Date.now()/1000)*1000))}
@@ -850,16 +851,21 @@ if(typeof document!=="undefined"){
   for(const id of ["drop-publish","oauth-connect","oauth-publish","boom-code-request","boom-send","cf-send"])$(id).disabled=blocked||verificationBusy;
  }
  function pendingRecord(r,result){
+  if(result.accessRequired===true&&r.provider==="netlify"){
+   const expected="https://app.netlify.com/projects/"+r.slug+"/configuration/general/#project-visibility";
+   if(result.managementUrl!==expected)throw Error("Unexpected Netlify management address.");
+   r.accessRequired=true;r.managementUrl=expected;
+  }
   const ticket=result.verificationTicket,expiry=result.verificationExpiresAt;
   if(typeof ticket!=="string"||!ticket.length||ticket.length>32768||!Number.isFinite(expiry)||expiry<=Date.now()/1000){
    r.phase="expired";r.ticket=null;r.message="The host accepted your website, but verification is not available. Check the existing site at your host.";return false;
   }
   r.ticket=ticket;r.expires=expiry;r.nextAt=Date.now()+1000*Math.max(1,Math.min(600,Number(result.retryAfter)||5));
-  r.phase="pending";r.message="Verifying your website…";return true;
+  r.phase="pending";r.message=r.accessRequired?"Netlify requires sign-in. Make production public (keep previews private), then Check again.":"Verifying your website…";return true;
  }
  function acceptExternalResult(r,result){
   if(result.status==="provider_accepted")return pendingRecord(r,result);
-  const links=validExternalResult(r,result);Object.assign(r,links,{phase:"verified",ticket:null,message:r.provider==="drop"?"Preview is ready. Claim it to keep it.":"Published. Your website is ready."});return false;
+  const links=validExternalResult(r,result);Object.assign(r,links,{phase:"verified",ticket:null,accessRequired:false,managementUrl:null,message:r.provider==="drop"?"Preview is ready. Claim it to keep it.":"Published. Your website is ready."});return false;
  }
  async function pollExternal(r,automatic=true){
   if(verificationBusy||r.phase!=="pending"||r.who!==publishUser)return;
@@ -877,7 +883,7 @@ if(typeof document!=="undefined"){
     try{
      const result=await request("/studio/external/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ticket:r.ticket})});
      if(r.who!==publishUser||verificationRecords.get(r.provider)!==r)return;
-     if(!acceptExternalResult(r,result))break;
+     if(!acceptExternalResult(r,result)||r.accessRequired)break;
     }catch(error){
      if(r.who!==publishUser||verificationRecords.get(r.provider)!==r)return;
      if(error.status===409){r.phase="expired";r.ticket=null;r.message="Verification expired. Sign in to your host and check the existing website.";break}
@@ -886,13 +892,13 @@ if(typeof document!=="undefined"){
      break;
     }
    }
-   if(r.phase==="pending"){if(Date.now()/1000>=r.expires){r.phase="expired";r.ticket=null;r.message="Verification expired. Sign in to your host and check the existing website."}else r.message="Your host accepted the website. Its public link is not ready yet. Check again.";}
+   if(r.phase==="pending"){if(Date.now()/1000>=r.expires){r.phase="expired";r.ticket=null;r.message="Verification expired. Sign in to your host and check the existing website."}else r.message=r.accessRequired?"Netlify requires sign-in. Make production public (keep previews private), then Check again.":"Your host accepted the website. Its public link is not ready yet. Check again.";}
   }finally{verificationBusy=false;for(const btn of document.querySelectorAll(".host-choice"))btn.disabled=false;renderExternalVerification()}
  }
  async function finishExternal(provider,slug,account,result,output){
   const r={provider,slug,account:account||"",output,who:publishUser,phase:"pending",message:"Verifying your website…",ticket:null};
   verificationRecords.set(provider,r);
-  try{const pending=acceptExternalResult(r,result);renderExternalVerification();if(pending)await pollExternal(r);}
+  try{const pending=acceptExternalResult(r,result);renderExternalVerification();if(pending&&!r.accessRequired)await pollExternal(r);}
   catch{r.phase="expired";r.ticket=null;r.message="Your host accepted the request, but the public link was not verified. Check your existing website at the host.";renderExternalVerification()}
  }
  $("external-check-again").onclick=()=>{const r=verificationRecords.get(verificationHost());if(r)pollExternal(r,false)};
@@ -978,7 +984,7 @@ if(typeof document!=="undefined"){
  let oauthConnection=null,oauthChannel=null,oauthPopup=null,oauthTimeout=null,oauthGeneration=0;
  function currentProvider(){return selectedHost==="pages"?"pages":selectedHost==="more"?$("other-host").value:null;}
  function clearGitHubGuide(){$("github-install").hidden=true;$("github-create").hidden=true;$("github-create-note").hidden=true;$("github-create").removeAttribute("href");$("github-approve").removeAttribute("href")}
- function clearOAuth(){clearGitHubGuide();$("external-messages-consent").disabled=false;oauthGeneration++;oauthConnection=null;if(oauthChannel)oauthChannel.close();oauthChannel=null;clearTimeout(oauthTimeout);oauthTimeout=null;if(oauthPopup&&!oauthPopup.closed)try{oauthPopup.close()}catch{}oauthPopup=null;$("oauth-ready").hidden=true;$("oauth-result").hidden=true;$("oauth-consent").checked=false;$("oauth-connect").disabled=false;$("oauth-personal").checked=false;$("github-install").hidden=true;$("oauth-slug").readOnly=false;$("oauth-account").disabled=false;$("oauth-publish").textContent="Publish";}
+ function clearOAuth(){clearGitHubGuide();$("external-messages-consent").disabled=false;oauthGeneration++;oauthConnection=null;if(oauthChannel)oauthChannel.close();oauthChannel=null;clearTimeout(oauthTimeout);oauthTimeout=null;if(oauthPopup&&!oauthPopup.closed)try{oauthPopup.close()}catch{}oauthPopup=null;$("oauth-ready").hidden=true;$("oauth-result").hidden=true;$("oauth-consent").checked=false;$("oauth-connect").disabled=false;$("oauth-personal").checked=false;$("oauth-reconnect").checked=false;$("github-install").hidden=true;$("oauth-slug").readOnly=false;$("oauth-reconnect").disabled=false;$("oauth-account").disabled=false;$("oauth-publish").textContent="Publish";}
  async function loadOAuth(){
   const provider=currentProvider(),generation=oauthGeneration;
   $("oauth-panel").hidden=true;$("oauth-connect").hidden=true;$("oauth-signin").hidden=true;$("oauth-state").textContent="";
@@ -987,7 +993,7 @@ if(typeof document!=="undefined"){
    await connectAuth();const status=await request("/studio/external/status");if(provider!==currentProvider()||generation!==oauthGeneration||!status.connections?.[provider])return;
    $("provider-state").hidden=true;$("oauth-panel").hidden=false;
    if(!status.verified){$("oauth-signin").hidden=false;$("oauth-state").textContent="Sign in with a verified email.";return;}
-   $("oauth-connect").hidden=false;$("oauth-state").textContent="Connect your account securely.";$("oauth-personal-label").hidden=provider!=="github";
+   $("oauth-connect").hidden=false;$("oauth-state").textContent="Connect your account securely.";$("oauth-personal-label").hidden=provider!=="github";$("oauth-reconnect-label").hidden=provider!=="github";
    if(!$("oauth-slug").value)$("oauth-slug").value="site-"+crypto.randomUUID().slice(0,8);savePrefs();addressHints();
   }catch{if(generation===oauthGeneration&&provider===currentProvider())$("oauth-state").textContent="Connection unavailable.";}
  }
@@ -1016,7 +1022,7 @@ if(typeof document!=="undefined"){
  $("oauth-publish").onclick=async()=>{
   const conn=oauthConnection,slug=normalizeSlug($("oauth-slug").value),project=externalProject();if(externalBusy||!conn||conn.who!==publishUser||externalBlocked(conn.provider))return;
   if(!slug||!$("oauth-consent").checked||(conn.provider==="github"&&!$("oauth-personal").checked)){$("oauth-state").textContent=conn.provider==="github"?"Confirm personal, public publishing and choose an address.":"Choose an address and confirm public publishing.";return;}
-  if(Date.now()/1000>=conn.expires){const guided=!!conn.resumePayload;clearOAuth();$("oauth-connect").hidden=false;$("oauth-state").textContent=guided?"Connection expired. Your draft is saved. Check the repository on GitHub before trying again.":"Connection expired. Connect again.";return;}
+  if(Date.now()/1000>=conn.expires){const guided=!!conn.resumePayload;clearOAuth();$("oauth-connect").hidden=false;$("oauth-state").textContent=guided?"Connection expired. Your draft is saved. Reconnect, then select Resume an untouched README-only repository if already created.":"Connection expired. Connect again.";return;}
   const generation=oauthGeneration,account=$("oauth-account").value;let pending=!!conn.resumePayload;externalBusy=true;$("oauth-publish").disabled=true;$("oauth-disconnect").disabled=true;$("oauth-state").textContent="Publishing…";
   try{
    let payload;
@@ -1025,7 +1031,7 @@ if(typeof document!=="undefined"){
     payload={...conn.resumePayload,ticket:conn.ticket};
    }else{
     const assistant=await prepareAssistant(conn.provider,slug,project,conn.who);if(generation!==oauthGeneration||conn.who!==publishUser)return;
-    payload={ticket:conn.ticket,accountId:account,accepted:true,pageCount:1,slug,project,bot:assistant.id,...(conn.provider==="github"?{personalUse:true}:{})};
+    payload={ticket:conn.ticket,accountId:account,accepted:true,pageCount:1,slug,project,bot:assistant.id,...(conn.provider==="github"?{personalUse:true,...($("oauth-reconnect").checked?{reconnectExisting:true}:{})}:{})};
    }
    const r=await oauthRequest(conn.provider,conn.resumePayload?"resume":"publish",payload);if(generation!==oauthGeneration||conn.who!==publishUser)return;
    if(conn.provider==="github"&&["installation_required","repository_creation_required"].includes(r.status)){
@@ -1040,12 +1046,12 @@ if(typeof document!=="undefined"){
     pending=true;oauthConnection={...conn,ticket:r.ticket,expires:r.expires,installationUrl:u.href,resumePayload:{...payload,ticket:undefined}};
     $("github-repository").textContent=repo;$("github-install").hidden=false;$("github-create").hidden=$("github-create-note").hidden=!create;
     if(create)$("github-create").href=create;else $("github-create").removeAttribute("href");
-    $("github-approve").href=u.href;$("oauth-slug").readOnly=true;$("oauth-account").disabled=true;$("external-messages-consent").disabled=true;
+    $("github-approve").href=u.href;$("oauth-slug").readOnly=true;$("oauth-reconnect").disabled=true;$("oauth-account").disabled=true;$("external-messages-consent").disabled=true;
     $("oauth-publish").textContent="Continue publishing";$("oauth-state").textContent=create?"Create the new repository, then approve it.":"Approve only this new repository.";return;
    }
    pending=false;
    await finishExternal(conn.provider,slug,$("oauth-account").value,r);
-  }catch(e){if(generation===oauthGeneration)$("oauth-state").textContent=e.message;}finally{externalBusy=false;$("oauth-publish").disabled=false;$("oauth-disconnect").disabled=false;if(generation===oauthGeneration&&!pending){oauthConnection=null;$("oauth-ready").hidden=true;$("oauth-connect").hidden=false;clearGitHubGuide();$("external-messages-consent").disabled=false;$("oauth-slug").readOnly=false;$("oauth-account").disabled=false;$("oauth-publish").textContent="Publish";}renderExternalVerification()}
+  }catch(e){if(generation===oauthGeneration)$("oauth-state").textContent=e.message;}finally{externalBusy=false;$("oauth-publish").disabled=false;$("oauth-disconnect").disabled=false;if(generation===oauthGeneration&&!pending){oauthConnection=null;$("oauth-ready").hidden=true;$("oauth-connect").hidden=false;clearGitHubGuide();$("external-messages-consent").disabled=false;$("oauth-slug").readOnly=false;$("oauth-reconnect").disabled=false;$("oauth-account").disabled=false;$("oauth-publish").textContent="Publish";}renderExternalVerification()}
  };
  $("oauth-disconnect").onclick=async()=>{const c=oauthConnection;clearOAuth();$("oauth-connect").hidden=false;$("oauth-state").textContent="Disconnected.";if(c)try{await oauthRequest(c.provider,"disconnect",{ticket:c.ticket})}catch{}};
  function externalPayload(bot){return {accepted:$("boom-consent").checked,pageCount:1,slug:normalizeSlug($("boom-slug").value),project:externalProject(),bot};}

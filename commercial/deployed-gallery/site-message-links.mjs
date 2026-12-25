@@ -38,5 +38,7 @@ export async function readExternalPublication(db,scope){
 }
 export async function verifyExternalPublication(fetcher,proof){
  if(!proof||!externalProofTarget(proof.provider,proof.slug,proof.url,proof.marker))return false;
- try{const r=await fetcher(proof.url,{method:'GET',redirect:'error',signal:AbortSignal.timeout(7000),credentials:'omit',cache:'no-store'});if(!r.ok||!r.headers.get('Content-Type')?.toLowerCase().includes('text/html')||!r.body)return false;const reader=r.body.getReader(),decoder=new TextDecoder();let size=0,all='';while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>262144){await reader.cancel();return false;}all+=decoder.decode(value,{stream:true});}all+=decoder.decode();return all.includes('name="fj-publication" content="'+proof.marker+'"');}catch{return false;}
+ // Request.cache requires a newer Workers compatibility date. Request revalidation and disable
+ // this Worker's caching without relying on that optional runtime API. No provider credentials.
+ try{const r=await fetcher(proof.url,{method:'GET',redirect:'error',signal:AbortSignal.timeout(7000),credentials:'omit',headers:{'Cache-Control':'no-cache, no-store, max-age=0','Pragma':'no-cache'},cf:{cacheTtlByStatus:{'100-599':-1}}});if(!r.ok||!r.headers.get('Content-Type')?.toLowerCase().includes('text/html')||!r.body)return false;const reader=r.body.getReader(),decoder=new TextDecoder();let size=0,all='';while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>262144){await reader.cancel();return false;}all+=decoder.decode(value,{stream:true});}all+=decoder.decode();return all.includes('name="fj-publication" content="'+proof.marker+'"');}catch{return false;}
 }

@@ -316,3 +316,11 @@ body.fj-unified .page-footer{border-color:#303030}
 body.fj-unified :is(#sign-out,#pip-sign-out,#pip-access-signout,#signout,#logout){width:40px;min-width:40px;height:40px;min-height:40px;padding:0!important;display:inline-grid;place-items:center;border:1px solid #393939;border-radius:6px;color:#f2f2f2;font:600 1.25rem/1 system-ui,sans-serif;letter-spacing:0;text-transform:none}
 body.fj-unified :is(#sign-out,#pip-sign-out,#pip-access-signout,#signout,#logout)[hidden]{display:none!important}
 body.fj-unified :is(#sign-out,#pip-sign-out,#pip-access-signout,#signout,#logout):hover{background:#242424;color:#fff}
+
+/* The wallet shortcut remains visible without crowding small screens. */
+.fj-bar .fj-wallet{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;min-width:40px;box-sizing:border-box;padding:8px 11px;border:1px solid #3c3c3c;border-radius:5px;background:#131313;color:#ddd;white-space:nowrap;font-size:.85rem;text-decoration:none}
+.fj-bar .fj-wallet[aria-current=page]{border-color:#a9a9a9;color:#fff}
+.fj-bar .fj-wallet:focus-visible{outline:2px solid #fff;outline-offset:3px}
+@media(max-width:1030px){.fj-bar .fj-products{display:none}}
+@media(max-width:490px){.fj-bar .fj-wallet{padding:7px;min-width:36px}.fj-wallet-text{display:none}}
+@media(max-width:350px){.fj-bar .fj-wallet{min-width:34px;padding:6px}.fj-bar .fj-row{gap:4px}}

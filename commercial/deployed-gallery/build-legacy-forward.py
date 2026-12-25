@@ -21,6 +21,14 @@ for relative in private:
 # Museum's verified legacy forward already handles historical archive anchors and guest slot queries.
 keep = private | {'legacy-account/index.html','museum/index.html'}
 alias = {'meet.html':'/meet/','gods.html':'/gods/','qr.html':'/qr/','coin-toss.html':'/coin-toss-07/','ground-zero.html':'/ground-zero/'}
+# These commercial/custody-free learning tools are hosted only on the canonical origin.
+# Publish a compatibility entry, never wallet or contract code, on GitHub Pages.
+for route in ('wallet','coin'):
+    folder = root/route
+    folder.mkdir(exist_ok=True)
+    entry = folder/'index.html'
+    if not entry.exists():
+        entry.write_text('<!doctype html><title>FJ</title>',encoding='utf-8')
 count=0
 for page in root.rglob('*.html'):
     rel = page.relative_to(root).as_posix()

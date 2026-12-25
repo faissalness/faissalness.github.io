@@ -70,6 +70,8 @@ for route in bored dj-10 piano-16 playlist tv-17; do
 done
 mkdir -p "$dest"/guide
 cp -- guide/index.html guide/guide.css guide/guide.mjs "$dest"/guide/
+mkdir -p "$dest"/wallet
+cp -- wallet/index.html wallet/wallet.css wallet/wallet.mjs wallet/wallet-core.mjs "$dest"/wallet/
 mkdir -p "$dest"/toolbox/vendor "$dest"/studio
 cp -- toolbox/index.html toolbox/toolbox.css toolbox/toolbox.js "$dest"/toolbox/
 cp -- toolbox/vendor/PDFJS-LICENSE.txt toolbox/vendor/pdf.min.mjs toolbox/vendor/pdf-render.min.mjs "$dest"/toolbox/vendor/
@@ -90,6 +92,11 @@ for file in \
   bot/bot.css \
   bot/client.mjs \
   bot/index.html \
+  coin/index.html \
+  coin/coin.css \
+  coin/coin.mjs \
+  coin/ledger.mjs \
+  coin/miner.mjs \
   bot/public-catalog.mjs \
   content-admin/content.css \
   content-admin/content.mjs \
