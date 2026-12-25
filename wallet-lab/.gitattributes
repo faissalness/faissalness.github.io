@@ -1,0 +1,2 @@
+vendor/ethers-6.18.0.mjs -text
+vendor/*.txt -text

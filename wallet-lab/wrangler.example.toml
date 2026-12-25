@@ -1,0 +1,7 @@
+# Isolated static Worker, no payment or backend bindings. Review free plan before deployment.
+name = "fj-wallet-lab"
+compatibility_date = "2026-03-10"
+workers_dev = true
+[assets]
+directory = "./wallet-lab-assets"
+not_found_handling = "none"
