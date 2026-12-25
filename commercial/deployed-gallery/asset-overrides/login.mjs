@@ -1,11 +1,11 @@
 import {initializeApp,getApps,getApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
 import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {firebaseConfig} from "/firebase-config.js";
-const candidate=new URLSearchParams(location.search).get("next")||"/studio/";const next=/^\/bot\/\?site=[a-z0-9][a-z0-9-]{1,39}$/.test(candidate)||/^\/(studio|museum|custom-sites|order|bot|starter-pack)\/$/.test(candidate)||/^\/museum\/\?slot=[123]$/.test(candidate)||/^\/studio\/\?step=publish$/.test(candidate)?candidate:"/studio/";
+const candidate=new URLSearchParams(location.search).get("next")||"/studio/";const next=/^\/bot\/\?site=(?:[a-z0-9][a-z0-9-]{1,39}|x_[a-f0-9]{32})$/.test(candidate)||/^\/(studio|museum|custom-sites|order|bot|starter-pack)\/$/.test(candidate)||/^\/museum\/\?slot=[123]$/.test(candidate)||/^\/studio\/\?step=publish$/.test(candidate)?candidate:"/studio/";
 const a=getAuth(getApps().length?getApp():initializeApp(firebaseConfig));
 const form=document.querySelector("#login"),status=document.querySelector("#status"),logout=document.querySelector("#logout");
-// Only the existing allowlisted Starter Pack return route uses buyer copy.
-const buyer=next==="/starter-pack/" && !!document.getElementById("buyer");
+const studio=next==="/studio/?step=publish";
+const guided=(studio||next==="/starter-pack/") && !!document.getElementById("buyer");
 const copy={
  en:{
   back:"Back to Starter Pack",toggle:"Svenska",title:"Sign in",
@@ -36,17 +36,33 @@ const copy={
   busy:"Loggar in…",error:"Det gick inte att logga in. Kontrollera e-postadressen och lösenordet och försök igen."
  }
 };
+if(studio){
+ Object.assign(copy.en,{
+  back:"Back to Studio",info:"Sign in with your verified FJ email to publish.",
+  membership:"Creating an FJ account also requests membership. Only private tools need separate approval.",
+  returnHere:"Return to this tab and sign in. If you closed it, reopen Studio in this browser and choose Publish.",
+  verified:"Signed in. Choose “Back to Studio” to continue."
+ });
+ Object.assign(copy.sv,{
+  back:"Tillbaka till Studio",info:"Logga in med din bekräftade FJ-e-postadress för att publicera.",
+  membership:"När du skapar ett FJ-konto ansöker du också om medlemskap. Bara privata verktyg kräver separat godkännande.",
+  returnHere:"Gå tillbaka till den här fliken och logga in. Om du stängt fliken öppnar du Studio i samma webbläsare och väljer Publish.",
+  verified:"Du är inloggad. Välj ”Tillbaka till Studio” för att fortsätta."
+ });
+ document.querySelector("#buyer h1").textContent="FJ Studio";
+ document.getElementById("pack-link").href=next;
+}
 let language=/^sv(?:-|$)/i.test(navigator.language)?"sv":"en",state="out";
 function message(key,defaultText){
  state=key;
- status.textContent=buyer?copy[language][key]:defaultText;
+ status.textContent=guided?copy[language][key]:defaultText;
 }
-function renderBuyer(){
+function renderGuide(){
  const t=copy[language],el=id=>document.getElementById(id);
  el("studio-intro").hidden=true;
  el("buyer").hidden=false;
  document.querySelector("a.small").hidden=true;
- document.title="Starter Pack · "+t.title;
+ document.title=(studio?"FJ Studio":"Starter Pack")+" · "+t.title;
  el("buyer").lang=form.closest("section").lang=language;
  el("buyer-language").lang=language==="sv"?"en":"sv";
  for(const [id,key] of Object.entries({"pack-link":"back","buyer-language":"toggle","buyer-info":"info","buyer-membership":"membership","buyer-request":"request","buyer-verify":"verify","buyer-return":"returnHere","buyer-register":"register","email-label":"email","password-label":"password","logout":"logout"})){
@@ -57,17 +73,17 @@ function renderBuyer(){
  status.textContent=t[state];
  el("buyer-help").hidden=form.hidden;
 }
-if(buyer){
- renderBuyer();
+if(guided){
+ renderGuide();
  document.getElementById("buyer-language").onclick=()=>{
   language=language==="sv"?"en":"sv";
-  renderBuyer();
+  renderGuide();
  };
 }
 onAuthStateChanged(a,u=>{
  form.hidden=!!u;
  logout.hidden=!u;
- if(buyer)document.getElementById("buyer-help").hidden=!!u;
+ if(guided)document.getElementById("buyer-help").hidden=!!u;
  if(u?.emailVerified)message("verified","Signed in. Choose a tool.");
  else if(u)message("pending","Email must be verified via the main FJ account before publishing.");
  else message("out","Sign in with your existing FJ account.");

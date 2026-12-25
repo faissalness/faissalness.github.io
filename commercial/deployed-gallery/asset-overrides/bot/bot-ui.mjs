@@ -7,7 +7,7 @@ const scoped=params.has('site');
 let tenant=null;
 if(scoped){
  try{
-  if(location.origin!==COMMERCIAL_ORIGIN||params.getAll('site').length!==1||!/^[a-z0-9][a-z0-9-]{1,39}$/.test(slug))throw Error();
+  if(location.origin!==COMMERCIAL_ORIGIN||params.getAll('site').length!==1||!/^(?:[a-z0-9][a-z0-9-]{1,39}|x_[a-f0-9]{32})$/.test(slug))throw Error();
   const response=await fetch('/bot/status?site='+slug,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(10000)});
   const data=await response.json();
   if(!response.ok||!data.site?.name||!Array.isArray(data.site.facts))throw Error();
@@ -16,6 +16,11 @@ if(scoped){
   document.querySelector('#welcome h1').textContent=tenant.name;
   document.querySelector('#welcome h1').style.overflowWrap='anywhere';
   document.querySelector('#welcome .examples').remove();
+  if(tenant.independent){
+   const note=document.createElement('p');
+   note.textContent='Creator-shared snapshot · External site not verified or synced.';
+   document.querySelector('#welcome h1').after(note);
+  }
   document.querySelector('.history-heading').textContent='Chats in this tab';
   document.querySelector('.sidebar-bottom p').textContent='This site chat stays in this tab. Optional AI sends questions, recent context and selected public text to Cloudflare. Deep may use NVIDIA with separate consent. Avoid personal information.';
   const login=document.querySelector('footer a');
@@ -25,6 +30,7 @@ if(scoped){
  }
 }
 if(!scoped||tenant){
+const localSource=tenant?.independent?'Creator snapshot':tenant?'Public site':'Local FJ catalog';
 const STORAGE='fj.bot.chats.v1';
 const siteFetch=(url,options)=>fetch(tenant&&url===COMMERCIAL_ORIGIN+'/bot/ask'?url+'?site='+slug:url,options);
 const items=tenant?tenant.facts.map(([title,text])=>['Site',title,'',title+' '+text,text]):catalog.map(e=>[e.category,e.title,e.path,e.keywords,e.help]);
@@ -101,7 +107,7 @@ function format(parent,text){
  }
 }
 function modelName(id){if(id==='@cf/openai/gpt-oss-120b')return 'GPT-OSS 120B';if(id==='nvidia/nemotron-3-ultra-550b-a55b:free')return 'Nemotron 3 Ultra';if(id==='@cf/google/gemma-4-26b-a4b-it')return 'Gemma 4';return typeof id==='string'&&/^[a-zA-Z0-9_/.@:-]{1,120}$/.test(id)?id:''}
-function sourceName(m){const model=modelName(m.model);const provider=m.source==='workers-ai'?'Workers AI':m.source==='openrouter'?'OpenRouter':m.source==='local'?(tenant?'Public site':'Local FJ catalog'):m.error?'Not sent':'';return provider+(model?' · '+model:'')+(m.deep&&model?' · Deep':'')}
+function sourceName(m){const model=modelName(m.model);const provider=m.source==='workers-ai'?'Workers AI':m.source==='openrouter'?'OpenRouter':m.source==='local'?(localSource):m.error?'Not sent':'';return provider+(model?' · '+model:'')+(m.deep&&model?' · Deep':'')}
 function bottom(){const el=$('scroll');el.scrollTop=el.scrollHeight}
 function renderThread(scroll=true){
  const c=active(),root=$('answer');root.replaceChildren();$('welcome').hidden=!!c.messages.length||!!activeRun;
@@ -169,7 +175,7 @@ function updateControls(){
  $('question').placeholder=mode==='site'?'Find an FJ tool…':mode==='chat'?'Message FJ…':'Ask a general question…';
  $('welcome-text').textContent=mode==='site'?'Find the right tool, or switch to Chat and ask anything.':mode==='chat'?'Ask follow-up questions in one conversation.':'Ask a standalone question with free cloud AI.';
  if(tenant){
-  $('question').placeholder=mode==='site'?'Search this page…':'Ask '+tenant.name+'…';
+  $('question').placeholder=mode==='site'?(tenant.independent?'Search shared details…':'Search this page…'):'Ask '+tenant.name+'…';
   if(mode==='site')$('welcome-text').textContent='Search '+tenant.site+' or choose Chat.';
  }
  $('question').maxLength=mode==='chat'?($('deep').checked?1200:2000):480
@@ -203,7 +209,7 @@ function send(question){
 async function execute(c,q,retried=false){
  const mode=q.mode,question=q.content;
  if(mode==='site'){
-  const matching=local(question),localResult=localMessage(matching);add(c,localResult);status(tenant?'Public site':'Local FJ catalog');
+  const matching=local(question),localResult=localMessage(matching);add(c,localResult);status(localSource);
   if(tenant)return;
   if(!control.enabled()||questionIssue(question,'site'))return;
   const run={chatId:c.id,abort:new AbortController()};activeRun=run;setBusy(true);status('Checking an AI-assisted match…');

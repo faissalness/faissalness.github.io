@@ -1,3 +1,5 @@
+import {render,botLabel,validSlug} from './asset-overrides/studio/hosted-view.mjs';
+export {render};
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 const enc=new TextEncoder();
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
@@ -5,8 +7,6 @@ const origin=s=>{try{const u=new URL(s);return u.protocol==='https:'&&u.origin==
 const caps={industry:80,language:8,theme:16,name:80,tagline:160,description:500,contact:254,phone:32,whatsapp:32,location:160,hours:160,currency:12,action:32};
 const actions=['','Request a booking','Ask about an order','Request a quote','RSVP'];
 const clean=(value,n)=>{if(typeof value!=='string'||value.length>n||/[\u0000-\u0008\u000e-\u001f]/.test(value))throw fail(400,'Invalid project field');return value.trim()};
-const botLabel=s=>typeof s==='string'&&/^[\p{L}\p{N}][\p{L}\p{M}\p{N} ’'-]{0,31}$/u.test(s)&&s.trim()===s&&!/\b(?:official|admin|support|verification|payment|password|login|stripe|cloudflare|firebase|FJ)\b/i.test(s);
-const validSlug=s=>typeof s==='string'&&/^[a-z0-9][a-z0-9-]{1,39}$/.test(s)&&!s.endsWith('-');
 const freeSite=(s,e)=>activeSite(s,e)&&(s.free_slot===1||ownerGrant(s));
 export async function publicBot(e,slug){
  if(!studioReady(e)||!validSlug(slug))return null;
@@ -16,6 +16,9 @@ export async function publicBot(e,slug){
  if(!botLabel(p.botName))return null;
  // Do not expose a configured project if its public URL is unavailable or mismatched.
  try{if((await verifyPublication(s,e)).status!==200)return null;}catch{return null;}
+ return publicFacts(p);
+}
+export function publicFacts(p){
  // Whitelist only text already visible in the rendered page. No identity or order metadata.
  const facts=[['About',[p.name,p.tagline,p.description].filter(Boolean).join(' · ')],
   ['Hours',p.hours],['Location',p.location],['Contact',[p.contact,p.phone,p.whatsapp].filter(Boolean).join(' · ')],
@@ -52,17 +55,10 @@ export function validate(data){
    if(!botLabel(p.botName))throw fail(400,'Choose a short assistant name without links or official titles');
    result.botName=p.botName;
   }
-  // No actionable destinations, credentials or form handlers. Content is always displayed as text.
+  // The renderer constructs contact actions only from validated fields. Never accept user URLs.
   if(/https?:\/\/|www\.|javascript:|data:text\/html/i.test(JSON.stringify(result)))throw fail(400,'External links or executable content are not supported');
   if(enc.encode(JSON.stringify(result)).length>65536)throw fail(413,'Project exceeds publication limit');
   return result;
-}
-const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
-export function render(project,slug){
- const link=validSlug(slug)&&botLabel(project.botName)?'<p><a style="color:inherit" rel="noopener noreferrer" target="_blank" href="https://fj-studio-commerce.jimyass.workers.dev/bot/?site='+slug+'">Ask '+esc(project.botName)+' · FJ Bot</a></p>':'';
- const p=project;const palettes={orbit:['#101827','#b5deff'],linen:['#191614','#faefe3'],forest:['#102921','#c7f7d8'],signal:['#141414','#f7ef72'],neon:['#120d26','#f4bdff'],obsidian:['#121212','#e9e9ee'],lunar:['#061b30','#eff8ff'],ember:['#2d1512','#ffc9a9']};
- const [bg,fg]=palettes[p.theme]||palettes.orbit;
- return '<!doctype html><html lang="'+esc(p.language)+'"'+(p.language==='ar'?' dir="rtl"':'')+'><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+esc(p.name)+'</title><style>body{background:'+bg+';color:'+fg+';max-width:780px;padding:24px;margin:auto;font:18px/1.6 system-ui}header{padding:10vh 0 3vh}h1{font-size:clamp(2rem,7vw,5rem);line-height:1.04}section{border-top:1px solid currentColor;padding:16px 0;white-space:pre-wrap;overflow-wrap:anywhere}footer{opacity:.7;font-size:13px}</style></head><body><header><p>'+esc(p.industry)+'</p><h1>'+esc(p.name)+'</h1><h2>'+esc(p.tagline)+'</h2><p>'+esc(p.description)+'</p></header><main>'+p.blocks.map(b=>'<section><h2>'+esc(b.title)+'</h2><p>'+esc(b.body)+'</p><strong>'+esc(b.price)+' '+esc(p.currency)+'</strong></section>').join('')+'<section><h2>Contact</h2><p>'+[p.contact,p.phone,p.whatsapp,p.location,p.hours].filter(Boolean).map(esc).join('<br>')+'</p></section></main>'+link+'<footer>User-generated website · No payment, login or account verification forms are hosted on this page.</footer></body></html>';
 }
 export function studioReady(e){
  return !!e.COMMERCE_DB&&e.STUDIO_ENABLED==='true'&&e.HOSTING_REVIEWED==='true'&&origin(e.COMMERCE_ORIGIN)&&origin(e.PUBLICATION_ORIGIN)&&e.COMMERCE_ORIGIN!==e.PUBLICATION_ORIGIN&&typeof e.PUBLICATION_PROBE?.fetch==='function'&&typeof e.PUBLISH_TERMS_TEXT==='string'&&e.PUBLISH_TERMS_TEXT.length>=30&&e.PUBLISH_TERMS_TEXT.length<=4000&&/^[a-zA-Z0-9._-]{1,64}$/.test(e.PUBLISH_TERMS_VERSION||'')&&Number.isSafeInteger(Number(e.STUDIO_MAX_SITES))&&Number(e.STUDIO_MAX_SITES)>0&&Number(e.STUDIO_MAX_SITES)<=1000;

@@ -2,6 +2,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('n
 const {chromium}=require('playwright');
 const {execFileSync}=require('node:child_process');
 const root=path.join(__dirname,'asset-overrides'),repo=path.resolve(__dirname,'../..');
+const csp=fs.readFileSync(path.join(root,'_headers'),'utf8').match(/Content-Security-Policy: ([^\r\n]+)/)[1];
 const mime={'.html':'text/html;charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.svg':'image/svg+xml'};
 (async()=>{
  const {host,pub,fixture,owner}=await import('./studio-fixture.mjs');
@@ -11,7 +12,7 @@ const mime={'.html':'text/html;charset=utf-8','.js':'text/javascript','.mjs':'te
   const c=await browser.newContext({viewport:{width,height:844},isMobile:width<600,hasTouch:width<600});
   const p=await c.newPage(),{w,e,sql,view}=fixture(1),errors=[];
   p.setDefaultTimeout(6000);p.on('pageerror',x=>errors.push(x.message));
-  let user=width===320?owner:'visitor',remoteCalls=0;
+  let exportedHTML='',user=width===320?owner:'visitor',remoteCalls=0;
   Object.assign(e,{BOT_AI_ENABLED:'true',BOT_FREE_PLAN_REVIEWED:'true',AI:{run:async(_,opt)=>{
    remoteCalls++;
    const context=JSON.stringify(opt.messages);
@@ -23,24 +24,44 @@ const mime={'.html':'text/html;charset=utf-8','.js':'text/javascript','.mjs':'te
    const js=body=>r.fulfill({body,contentType:'text/javascript'});
    const reply=async res=>r.fulfill({status:res.status,headers:Object.fromEntries(res.headers),body:await res.text()});
    if(url.hostname==='www.gstatic.com'&&s.endsWith('firebase-app.js'))return js('export const initializeApp=x=>x,getApp=()=>({}),getApps=()=>[];');
+   if(url.hostname==='www.gstatic.com'&&s.endsWith('firebase-auth.js')&&!user)
+    return js('export const getAuth=()=>({});let cb;const current=()=>sessionStorage.signed?{emailVerified:sessionStorage.signed==="yes",getIdToken:async()=>"visitor"}:null;export const onAuthStateChanged=(_,fn)=>{cb=fn;fn(current())};export async function signInWithEmailAndPassword(_,email){sessionStorage.signed=email.startsWith("pending")?"no":"yes";cb(current());return {user:current()}}export async function signOut(){delete sessionStorage.signed;cb(null)}');
+   if(url.origin==='https://faissalness.github.io'&&s==='/')return r.fulfill({body:'<main>FJ Home</main>',contentType:'text/html'});
+   if(url.origin==='https://sample.pages.dev'&&s==='/'&&exportedHTML)return r.fulfill({body:exportedHTML,contentType:'text/html;charset=utf-8'});
    if(url.hostname==='www.gstatic.com'&&s.endsWith('firebase-auth.js'))return js('export const getAuth=()=>({}),onAuthStateChanged=(a,cb)=>cb('+ (user?"{emailVerified:true,uid:'fixture',getIdToken:async()=>'"+user+"'}":"null")+');');
    if(url.origin===pub)return reply(await view(s.split('/').at(-1)));
    if(url.origin!==host){errors.push('unexpected origin');return r.abort()}
    if(s==='/firebase-config.js')return js('export const firebaseConfig={};');
-   if(['/studio/status','/studio/publish','/bot/status','/bot/ask'].includes(s)){
+   if(['/studio/export-bot','/studio/status','/studio/publish','/bot/status','/bot/ask'].includes(s)){
     return reply(await w.fetch(new Request(url,{headers:q.headers(),method:q.method(),body:q.postData()||undefined}),e));
    }
    const n=(s.endsWith('/')?s+'index.html':s).slice(1);
-   if(q.method()!=='GET'||!/^((studio|bot)\/[\w.-]+|inline-dialog\.(mjs|css)|fj-shell\.mjs|fj\.css|favicon\.svg|guide\/guide\.mjs|services\/(catalog|extra|creative)\.mjs)$/.test(n)){errors.push(s);return r.abort()}
+   if(q.method()!=='GET'||!/^(index\.html|login\.(css|mjs)|(studio|bot)\/[\w.-]+|inline-dialog\.(mjs|css)|fj-shell\.mjs|fj\.css|favicon\.svg|guide\/guide\.mjs|services\/(catalog|extra|creative)\.mjs)$/.test(n)){errors.push(s);return r.abort()}
    const a=path.join(root,n),f=fs.existsSync(a)?a:path.join(repo,n);
-   return r.fulfill({contentType:mime[path.extname(f)],body:fs.readFileSync(f)});
+   return r.fulfill({headers:{'Content-Security-Policy':csp},contentType:mime[path.extname(f)],body:fs.readFileSync(f)});
   });
   await p.goto(host+'/studio/');
   await p.click('.steps [data-step="details"]');await p.fill('#name','Bageri Åland');
+  await p.locator('details').filter({has:p.locator('#contact')}).locator('summary').click();
+  await p.fill('#phone','+46 (70) 1234567');await p.fill('#whatsapp','+46701234567');await p.fill('#contact','owner+public@example.org');
   await p.click('.steps [data-step="content"]');await p.locator('details').filter({has:p.locator('#notes')}).locator('summary').click();
   await p.fill('#notes','private-draft');
   await p.click('#publish-top');await p.waitForFunction(()=>document.querySelector('#publish-slug').value.length>1);
   await p.click('#assistant-options summary');await p.fill('#bot-name','Mira');
+  await p.click('#review-hosted');
+  const preview=()=>p.locator('#preview').evaluate(node=>node.srcdoc);
+  assert.equal(await p.getAttribute('#preview','sandbox'),'');
+  const pageHTML=await preview();
+  assert.match(pageHTML,/Ask Mira/);assert.doesNotMatch(pageHTML,/private-draft|wa\.me/);
+  await p.click('#export-view');assert.match(await preview(),/wa\.me\/46701234567/);
+  await p.click('#hosted-view');assert.equal(await preview(),pageHTML);
+  const frame=p.frameLocator('#preview');
+  await frame.locator('a[href*="bot/?site"]').waitFor();
+  const metrics=el=>{const d=el.ownerDocument;return ['h1','article','.cta'].map(k=>{const {x,y,width,height}=d.querySelector(k).getBoundingClientRect();return [x,y,width,height]})};
+  const bounds=await frame.locator('body').evaluate(metrics);
+  const size=await frame.locator('html').evaluate(node=>({width:node.clientWidth,height:node.clientHeight,fits:node.scrollWidth<=node.clientWidth}));
+  assert(size.fits);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await p.click('#publish-top');
   assert(await p.isHidden('#paid-consent'));assert(await p.isDisabled('#publish'));
   await p.check('#accept-terms');await p.click('#publish');
   await p.locator('dialog.fj-choice button').first().click();
@@ -48,6 +69,12 @@ const mime={'.html':'text/html;charset=utf-8','.js':'text/javascript','.mjs':'te
   const link=await p.getAttribute('#published-link','href');assert(link.startsWith(pub+'/s/'));
   const [site]=await Promise.all([c.waitForEvent('page'),p.click('#published-link')]);
   await site.waitForSelector('h1');assert.equal(await site.innerText('h1'),'Bageri Åland');
+  assert.equal(await (await view(link.split('/').at(-1))).text(),pageHTML);
+  assert(await site.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  assert.equal(await site.getAttribute('a[href^="tel:"]','href'),'tel:+46701234567');
+  assert.equal(await site.getAttribute('a[href^="mailto:"]','href'),'mailto:owner+public@example.org');
+  await site.setViewportSize({width:size.width,height:size.height});
+  assert.deepEqual(await site.locator('body').evaluate(metrics),bounds);
   assert(!(await site.content()).includes('private-draft'));
   assert.equal(sql.prepare('SELECT count(*) AS n FROM merchant_orders').get().n,0);
   const [chat]=await Promise.all([c.waitForEvent('page'),site.click('a[href*="/bot/?site="]')]);
@@ -72,10 +99,64 @@ const mime={'.html':'text/html;charset=utf-8','.js':'text/javascript','.mjs':'te
   const zip=await download('#site-package'),html=await download('#export');
   execFileSync('python3',['-c',"import zipfile,sys;z=zipfile.ZipFile(sys.argv[1]);assert z.namelist()==['index.html']; h=z.read('index.html');assert h==open(sys.argv[2],'rb').read() and b'private-draft' not in h and 'Åland' in h.decode() and b'/bot/' in h and b'/bot/?site' not in h",zip,html]);
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await p.click('#external-assistant summary');await p.fill('#profile-name','Selam');
+  const confirm=async selector=>{await p.click(selector);await p.locator('dialog.fj-choice button').first().click()};
+  await confirm('#profile-save');await p.waitForSelector('#profile-use:checked');
+  assert(!await p.isChecked('#export-link'));
+  const standalone=await download('#site-package');
+  exportedHTML=execFileSync('python3',['-c',"import zipfile,sys;sys.stdout.buffer.write(zipfile.ZipFile(sys.argv[1]).read('index.html'))",standalone],{encoding:'utf8'});
+  assert.equal(exportedHTML,fs.readFileSync(await download('#export'),'utf8'));
+  assert.doesNotMatch(exportedHTML,/private-draft|<script|firebase|Authorization/);
+  await p.click('#review-hosted');await p.click('#export-view');assert.equal(await preview(),exportedHTML);
+  await p.click('#publish-top');
+  const outside=await c.newPage();await outside.goto('https://sample.pages.dev/');
+  const address=await outside.getAttribute('a[target="_blank"]','href');
+  assert(address.startsWith(host+'/bot/?site=x_'));assert(await outside.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  const accountBefore=user;user=null; // The visitor is signed out, even on the FJ origin.
+  const [assistant]=await Promise.all([c.waitForEvent('page'),outside.click('a[target="_blank"]')]);
+  await assistant.waitForFunction(()=>document.querySelector('#welcome h1')?.textContent==='Selam');
+  assert.match(await assistant.innerText('#welcome'),/not verified or synced/);
+  await assistant.fill('#question','About');await assistant.click('#ask [type=submit]');
+  await assistant.waitForFunction(()=>document.querySelector('#answer').innerText.includes('Bageri Åland'));
+  assert.doesNotMatch(await assistant.innerText('body'),/private-draft/);
+  assert.match(await assistant.innerText('#answer'),/Creator snapshot/);
+  const signin=await assistant.getAttribute('footer a','href');
+  assert.equal(decodeURIComponent(signin),'/?next='+address.slice(host.length));
+  const login=await c.newPage();await login.goto(host+signin);await login.waitForSelector('#login');
+  await login.fill('#email','verified@example.invalid');await login.fill('#password','synthetic');await login.click('#login button');
+  await login.waitForURL(address);await login.close();
+  user=accountBefore;
+  assert.equal(remoteCalls,1);
+  assert.equal(await assistant.evaluate(()=>localStorage.getItem('fj.bot.chats.v1')),null);
+  await p.fill('#profile-name','New name');assert(await p.isHidden('#profile-use'));
+  assert.doesNotMatch(fs.readFileSync(await download('#export'),'utf8'),/bot\/\?site=/);
+  sql.exec("UPDATE studio_export_bots SET changed=1");
+  await confirm('#profile-save');await p.waitForSelector('#profile-use:checked');await assistant.reload();
+  await assistant.waitForFunction(()=>document.querySelector('#welcome h1')?.textContent==='New name');
+  await confirm('#profile-disable');await p.waitForSelector('#profile-disable',{state:'hidden'});
+  await assistant.reload();await assistant.waitForFunction(()=>document.body.innerText.includes('assistant is unavailable'));
+  assert.equal(sql.prepare('select count(*) n from merchant_orders').get().n,0);
   user=null;await p.reload();await p.click('#publish-top');await p.waitForSelector('#signin:visible');
   assert(await p.isDisabled('#publish'));assert(await p.isHidden('#published-link'));
+  await p.click('#signin');await p.waitForSelector('#buyer:visible');
+  assert.equal(await p.evaluate(()=>window.isSecureContext),true);
+  assert.equal(await p.getAttribute('#pack-link','href'),'/studio/?step=publish');
+  assert.equal(await p.innerText('#buyer h1'),'FJ Studio');
+  await p.click('#buyer-help summary');assert.match(await p.innerText('#buyer-return'),/reopen Studio/);
+  assert.doesNotMatch(await p.innerText('body'),/Starter Pack|\$7/);
+  await p.click('#buyer-language');assert.match(await p.innerText('#buyer-return'),/samma webbläsare/);
+  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  const [home]=await Promise.all([c.waitForEvent('page'),p.click('#buyer-register')]);
+  await home.waitForURL('https://faissalness.github.io/#account-access');
+  assert.equal(await home.evaluate(()=>window.opener),null);await home.close();
+  await p.click('#pack-link');await p.waitForSelector('#signin:visible');await p.click('#signin');
+  const sign=async email=>{await p.fill('#email',email+'@example.invalid');await p.fill('#password','synthetic');await p.click('#login button')};
+  await sign('pending');await p.waitForSelector('#logout:visible');assert.match(await p.innerText('#status'),/Verify your email/);
+  await p.click('#logout');await sign('verified');await p.waitForURL(host+'/studio/?step=publish');
+  await p.waitForSelector('#step-publish:visible');assert.equal(await p.inputValue('#name'),'Bageri Åland');
+  await p.waitForSelector('#independent[open]');
   assert.deepEqual(errors,[]);
-  console.log('PASS',width,'Studio UI → real local Worker and DB → renderer → URL, consent, quota fallback, ZIP parity, signed-out boundary, tenant answers and opt-in mock AI');
+  console.log('PASS',width,'Studio UI → real local Worker and DB → renderer → exact preview geometry and bytes, tenant ZIP, update/disable, mock AI, sign-in and return');
   await c.close();
  }
  }finally{await browser.close()}

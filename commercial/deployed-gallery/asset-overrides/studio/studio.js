@@ -1,14 +1,6 @@
 import {askConfirm,askReason,informPanel} from '../inline-dialog.mjs';
-const themes={
- orbit:{bg:"#101321",fg:"#f3f5ff",sub:"#b8c2df",accent:"#a7ffc6",card:"#1d2337",font:"system-ui, sans-serif"},
- linen:{bg:"#191614",fg:"#faefe3",sub:"#cdbfb4",accent:"#ffbe86",card:"#2f2622",font:"Georgia, serif"},
- forest:{bg:"#142a22",fg:"#f5f6e8",sub:"#bbd4c0",accent:"#d1ed92",card:"#203c31",font:"system-ui, sans-serif"},
- signal:{bg:"#191729",fg:"#fff9e8",sub:"#cdc5da",accent:"#ffdc53",card:"#302848",font:"system-ui, sans-serif"},
- neon:{bg:"#100c22",fg:"#f9f2ff",sub:"#cdc0f2",accent:"#dba3ff",card:"#221a40",font:"system-ui, sans-serif"},
- obsidian:{bg:"#0b1013",fg:"#f5f4ec",sub:"#b9c3c4",accent:"#e7c787",card:"#171e22",font:"Georgia, serif"},
- lunar:{bg:"#061b30",fg:"#eff8ff",sub:"#b5d1ef",accent:"#81dfff",card:"#142e4a",font:"system-ui, sans-serif"},
- ember:{bg:"#1a1016",fg:"#fff0eb",sub:"#e9bdbb",accent:"#ff996d",card:"#341f2a",font:"system-ui, sans-serif"}
-};
+import {themes,translations,internationalNumber,validEmail,render as renderHosted,renderExport} from "./hosted-view.mjs";
+export {internationalNumber};
 const item=(title,body,price="")=>({title,body,price});
 const preset=[
  {id:"food",match:/bakery|cafe|coffee|restaurant|food|café|bageri|restaurang|catering|injera|ምግብ|مطعم/i,theme:"linen",name:"Your restaurant",tagline:"Good food. A warm welcome.",description:"Introduce your kitchen, your neighbourhood and what makes your food special.",blocks:[item("Signature dish","Add your dish, ingredients and allergy information if available."),item("Drinks & sides","Add your favourites and prices."),item("Visit or ask about takeaway","Describe dine-in, takeaway and delivery availability. Ask us directly before ordering.")]},
@@ -23,7 +15,6 @@ const preset=[
  {id:"personal",match:/personal|individual|resume|cv|biography|about me/i,theme:"orbit",name:"Your name",tagline:"A little about me.",description:"Tell visitors who you are and what you do.",blocks:[item("About me","Share your story and interests."),item("My projects","Describe something you are proud of."),item("Keep in touch","Share ways you want visitors to contact you.")]},
  {id:"general",match:/sale|launch|offer|advertis|service|business/i,theme:"signal",name:"Your business",tagline:"Make your next move.",description:"Introduce your business, what you offer and why visitors should care.",blocks:[item("What we do","Present the key offer in clear language."),item("Why choose us","Explain what makes your work distinct and helpful.")] }
 ];
-const translations={en:["Email","Call","WhatsApp","Location","Hours"],am:["ኢሜይል","ይደውሉ","ዋትሳፕ","አድራሻ","የስራ ሰዓት"],ar:["البريد الإلكتروني","اتصل","واتساب","الموقع","ساعات العمل"],fr:["E-mail","Appeler","WhatsApp","Lieu","Horaires"],sw:["Barua pepe","Piga simu","WhatsApp","Mahali","Saa za kazi"],sv:["E-post","Ring","WhatsApp","Plats","Öppettider"],so:["Iimayl","Wac","WhatsApp","Goobta","Saacadaha"],om:["Imeelii","Bilbili","WhatsApp","Bakka","Sa'aatii hojii"],ti:["ኢመይል","ደውሉ","ዋትሳፕ","ኣድራሻ","ሰዓት ስራሕ"]};
 const defaults=()=>({version:1,industry:"auto",action:"",language:"en",theme:"orbit",name:"Your brand",tagline:"A new idea starts here.",description:"Write a short introduction to your business, project or personal page.",contact:"",phone:"",whatsapp:"",location:"",hours:"",currency:"",notes:"",pages:0,blocks:[item("About","Share your story and what makes your work different."),item("What we do","Describe your services, interests or current project.")]});
 const limit=(v,n)=>typeof v==="string"?v.slice(0,n):"";
 export function clean(raw){
@@ -31,18 +22,8 @@ export function clean(raw){
  const d=defaults();
  return {version:1,action:["Request a booking","Ask about an order","Request a quote","RSVP"].includes(x.action)?x.action:"",industry:preset.some(p=>p.id===x.industry)?x.industry:"auto",language:Object.hasOwn(translations,x.language)?x.language:"en",phone:limit(x.phone,32),whatsapp:limit(x.whatsapp,32),location:limit(x.location,160),hours:limit(x.hours,160),currency:limit(x.currency,12),theme:Object.hasOwn(themes,x.theme)?x.theme:d.theme,name:limit(x.name,80),tagline:limit(x.tagline,160),description:limit(x.description,500),contact:limit(x.contact,254),notes:limit(x.notes,5000),pages:Math.min(1000,Math.max(0,Number.isFinite(Number(x.pages))?Math.floor(Number(x.pages)):0)),blocks:Array.isArray(x.blocks)?x.blocks.slice(0,40).map(b=>({title:limit(b?.title,100),body:limit(b?.body,1500),price:limit(b?.price,40)})):d.blocks};
 }
-const escape=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const validEmail=s=>/^[^\s@<>:"'?&]+@[^\s@<>:"'?&]+\.[^\s@<>:"'?&]+$/.test(s);
-export function internationalNumber(value){const raw=String(value||"").trim();if(!/^\+[0-9 ()-]+$/.test(raw))return "";const digits=raw.replace(/\D/g,"");return /^[1-9][0-9]{6,14}$/.test(digits)?digits:"";}
 export function createPage(input,includeBot=false){
- const x=clean(input),t=themes[x.theme],mail=validEmail(x.contact)?x.contact:"";
- const words=translations[x.language],phone=internationalNumber(x.phone),wa=internationalNumber(x.whatsapp);
- const link=(href,label)=>'<a class="cta" href="'+escape(href)+'">'+escape(label)+'</a>';
- const contacts=[mail&&link("mailto:"+mail+(x.action?"?subject="+encodeURIComponent(x.action):""),words[0]),phone&&link("tel:+"+phone,words[1]),phone&&link("sms:+"+phone,"SMS"),wa&&link("https://wa.me/"+wa,words[2])].filter(Boolean).join("");
- const details=(x.location?'<p><strong>'+words[3]+'</strong> · '+escape(x.location)+'</p>':'')+(x.hours?'<p><strong>'+words[4]+'</strong> · '+escape(x.hours)+'</p>':'');
- const blocks=x.blocks.map(b=>'<article><h2>'+escape(b.title)+'</h2><p>'+escape(b.body)+'</p>'+(b.price?'<p class="price">'+escape(b.price)+(x.currency?' '+escape(x.currency):'')+'</p>':'')+'</article>').join("");
- return '<!doctype html><html lang="'+x.language+'" dir="'+(x.language==='ar'?'rtl':'ltr')+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="description" content="'+escape(x.description)+'"><title>'+escape(x.name||"My website")+'</title><style>'+
- ':root{color-scheme:dark;--bg:'+t.bg+';--fg:'+t.fg+';--sub:'+t.sub+';--a:'+t.accent+';--card:'+t.card+';font-family:'+t.font+'}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% 0%,var(--card) 0%,transparent 55%),var(--bg);color:var(--fg);line-height:1.55}header,main,footer{max-width:1120px;margin:auto;padding:24px clamp(20px,7vw,80px)}header,footer{overflow-wrap:anywhere}header{display:flex;align-items:center;justify-content:space-between;font-weight:800;border-bottom:1px solid var(--card);gap:10px}a{color:var(--a)}.hero{padding:clamp(35px,8vw,95px) 0}.badge{color:var(--a);font-size:.77rem;letter-spacing:.18em;text-transform:uppercase;font-weight:bold}h1{font-size:clamp(2.6rem,7vw,5.8rem);line-height:1.02;letter-spacing:-.055em;overflow-wrap:anywhere;white-space:pre-wrap;margin:12px 0 24px}p{color:var(--sub);white-space:pre-wrap;overflow-wrap:anywhere}.hero p:not(.badge){font-size:clamp(1rem,2.4vw,1.35rem);max-width:65ch}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}article{padding:clamp(20px,4vw,32px);border:1px solid color-mix(in srgb,var(--a) 18%,transparent);border-radius:16px;background:var(--card);overflow-wrap:anywhere}h2{font-size:1.4rem;margin:0 0 12px}.price{font-weight:bold;color:var(--a);font-size:1.15rem}.contact-links{display:flex;flex-wrap:wrap;gap:8px}.cta{display:inline-block;padding:12px 20px;background:var(--a);color:var(--bg);border-radius:10px;font-weight:bold;text-decoration:none;margin-top:8px}footer{font-size:.86rem;color:var(--sub);border-top:1px solid var(--card);margin-top:24px}</style></head><body><header><span>'+escape(x.name)+'</span>'+''+'</header><main><section class="hero"><p class="badge">'+escape(x.name)+'</p><h1>'+escape(x.tagline)+'</h1><p>'+escape(x.description)+'</p>'+details+'<div class="contact-links">'+contacts+'</div>'+'</section><section class="cards" aria-label="More information">'+blocks+'</section></main><footer>'+(includeBot===true?'<a target="_blank" rel="noopener noreferrer" href="https://fj-studio-commerce.jimyass.workers.dev/bot/">FJ Bot · General help</a> · ':'')+escape(x.name)+(mail?' · <a href="mailto:'+escape(mail)+'">'+escape(mail)+'</a>':'')+'</footer></body></html>';
+ return renderExport(clean(input),includeBot);
 }
 // One stored ZIP entry. Use exactly the same UTF-8 bytes as Download index.html.
 export function sitePackage(input,includeBot=false){
@@ -82,8 +63,15 @@ if(typeof document!=="undefined"){
  try{const saved=localStorage.getItem(key);if(saved)model=clean(JSON.parse(saved));}catch{}
  const updateStatus=s=>{$("save-status").textContent=s};
  function save(){try{localStorage.setItem(key,JSON.stringify(model));updateStatus("Draft saved locally");}catch{updateStatus("Local save unavailable. Back up your draft.");}}
- function renderPreview(){const page=createPage(model);$("preview").srcdoc=page;
- $("weight").textContent=(new Blob([page]).size/1024).toFixed(1)+" KB · standalone HTML";
+ let hosted=true;
+ const hostedProject=()=>({...publicProject(model),...(publishState?.firstPageFree&&$("bot-name").value.trim()?{botName:$("bot-name").value.trim()}:{})});
+ function renderPreview(){
+ const choice=exportChoice();
+ const page=hosted?renderHosted(hostedProject(),normalizeSlug($("publish-slug").value)):createPage(model,choice);
+ if($("preview").srcdoc!==page)$("preview").srcdoc=page;
+ $("preview").title=hosted?"FJ hosted preview":"HTML export preview";
+ $("preview-note").hidden=!hosted||!internationalNumber(model.whatsapp);
+ $("weight").textContent=(new Blob([page]).size/1024).toFixed(1)+" KB · "+(hosted?"FJ hosted":"standalone HTML");
  $("contact-check").textContent=[model.phone&&!internationalNumber(model.phone)?"Check the country code for the public phone link.":"",
  model.whatsapp&&!internationalNumber(model.whatsapp)?"Check your WhatsApp number and country code.":"",
  model.contact&&!validEmail(model.contact)?"Enter a valid contact email.":""].filter(Boolean).join(" ");
@@ -130,10 +118,24 @@ if(typeof document!=="undefined"){
  $("reset").addEventListener("click",async()=>{if(await askConfirm("Clear this local project and start again?")){model=defaults();$("prompt").value="";sync();}});
  $("add-block").addEventListener("click",()=>{if(model.blocks.length<40){model.blocks.push({title:"New section",body:""});renderBlocks();update();$("blocks").lastElementChild.querySelector("input").focus();}});
  function device(mobile){$("preview").parentElement.classList.toggle("mobile",mobile);$("mobile").setAttribute("aria-pressed",String(mobile));$("desktop").setAttribute("aria-pressed",String(!mobile));}
+ function chooseView(value){
+  hosted=value;
+  $("hosted-view").setAttribute("aria-pressed",String(value));
+  $("export-view").setAttribute("aria-pressed",String(!value));
+  renderPreview();
+ }
+ $("hosted-view").onclick=()=>chooseView(true);
+ $("export-view").onclick=()=>chooseView(false);
+ $("review-hosted").onclick=()=>{
+  chooseView(true);
+  if(document.querySelector(".mobile-preview").getClientRects().length)showStep("preview");
+  $("hosted-view").focus();
+ };
+ $("bot-name").oninput=renderPreview;
  $("mobile").addEventListener("click",()=>device(true));$("desktop").addEventListener("click",()=>device(false));
  function download(filename,content,mime){const url=URL.createObjectURL(new Blob([content],{type:mime}));const a=document.createElement("a");a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);}
- $("site-package").onclick=()=>download("fj-website.zip",sitePackage(model,$("export-link").checked),"application/zip");
- for(const id of ["export","export2"])$(id).addEventListener("click",()=>download("index.html",createPage(model,$("export-link").checked),"text/html;charset=utf-8"));
+ $("site-package").onclick=()=>download("fj-website.zip",sitePackage(model,exportChoice()),"application/zip");
+ for(const id of ["export","export2"])$(id).addEventListener("click",()=>download("index.html",createPage(model,exportChoice()),"text/html;charset=utf-8"));
  $("download-project").addEventListener("click",()=>download("fj-project.json",JSON.stringify(model,null,2),"application/json"));
  $("restore-project").addEventListener("click",()=>$("import-project").click());
  $("import-project").addEventListener("change",async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>300000)throw Error();const x=JSON.parse(await file.text());if(x.version!==1||!Array.isArray(x.blocks))throw Error();if(!await askConfirm("Replace this draft with the selected backup, including notes?"))return;model=clean(x);sync();}catch{await informPanel("Could not restore a valid FJ project file.")}finally{e.target.value="";}});
@@ -161,6 +163,7 @@ if(typeof document!=="undefined"){
  };
  const commercial=commerceOrigin(document.querySelector('meta[name="fj-commerce-origin"]')?.content,location.origin);
  function renderPublish(message){
+   if(hosted)renderPreview();
    const ready=!!publishUser&&publicationReady(publishState)&&!!normalizeSlug($("publish-slug").value)&&$("accept-terms").checked&&(publishState.firstPageFree===true||($("accept-recurring").checked&&$("accept-territory").checked))&&!publishBusy&&!publishConfirming;
    $("publish").disabled=!ready;
    $("publish").textContent=publishState?.firstPageFree===false&&publishState?.checkoutReady?"Continue · $10/year":"Publish";
@@ -188,7 +191,7 @@ if(typeof document!=="undefined"){
     const [app,auth,cfg]=await Promise.all([import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"),import("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js"),import("../firebase-config.js")]);
     const instance=app.getApps().length?app.getApp():app.initializeApp(cfg.firebaseConfig);
     const a=auth.getAuth(instance);
-    await new Promise((resolve,reject)=>{let initial=true;auth.onAuthStateChanged(a,user=>{publishUser=user;if(!initial){publishState=null;$("bot-name").value="";botSettings();}lastRequest=null;$("published-link").hidden=true;$("copy-published").hidden=true;$("checkout-link").hidden=true;$("accept-terms").checked=false;$("accept-recurring").checked=false;$("accept-territory").checked=false;if(initial){initial=false;resolve();}else refreshPublish();},reject);});
+    await new Promise((resolve,reject)=>{let initial=true;auth.onAuthStateChanged(a,user=>{publishUser=user;clearProfile();if($("external-assistant").open)loadProfile();if(!initial){publishState=null;$("bot-name").value="";botSettings();}lastRequest=null;$("published-link").hidden=true;$("copy-published").hidden=true;$("checkout-link").hidden=true;$("accept-terms").checked=false;$("accept-recurring").checked=false;$("accept-territory").checked=false;if(initial){initial=false;resolve();}else refreshPublish();},reject);});
    })();
    return authPromise;
  }
@@ -218,10 +221,82 @@ if(typeof document!=="undefined"){
     renderPublish(publishState.firstPageFree?"Publish free with FJ. Edit your address below.":"Extra page · $10/year until cancelled.");
    }catch(e){publishState=null;renderPublish("Publishing unavailable. "+e.message);}
  }
+ let profile=null,attached=null,profileBusy=false;
+ const profileProject=()=>({...publicProject(model),botName:$("profile-name").value.trim()});
+ function exportChoice(){
+  if(attached&&attached.key!==JSON.stringify(profileProject())){
+   attached=null;$("profile-use").checked=false;$("profile-choice").hidden=true;
+   $("profile-status").textContent="Draft changed. Update your assistant before including it.";
+  }
+  return attached&&$("profile-use").checked?attached:$("export-link").checked;
+ }
+ function clearProfile(){
+  profile=null;attached=null;
+  $("profile-name").value="";$("profile-status").textContent="";
+  $("profile-controls").hidden=$("profile-login").hidden=$("profile-choice").hidden=true;
+  $("profile-use").checked=false;
+  if(!hosted)renderPreview();
+ }
+ function profileControls(data){
+  profile=data;
+  $("profile-controls").hidden=false;
+  $("profile-disable").hidden=!data.id;
+  $("profile-save").textContent=data.id?"Update and add to export":"Share and add to export";
+ }
+ async function loadProfile(){
+  if(profileBusy||profile)return;
+  $("profile-login").hidden=!!publishUser||!commercial;
+  if(!publishUser?.emailVerified||!commercial){
+   $("profile-status").textContent="Use a verified FJ email for a site assistant.";
+   return;
+  }
+  const account=publishUser;
+  try{
+   const data=await request("/studio/export-bot");
+   if(account!==publishUser||profile)return;
+   profileControls(data);
+   $("profile-name").value=data.name;
+   $("profile-status").textContent=data.id?data.name+" · "+data.site+". Updates affect every copy of this link.":"Choose a name for this site.";
+  }catch(e){if(account===publishUser)$("profile-status").textContent=e.message}
+ }
+ async function saveProfile(disable){
+  if(profileBusy||!profile||!publishUser?.emailVerified)return;
+  const account=publishUser,prior=profile,project=profileProject();
+  profileBusy=true;$("profile-save").disabled=$("profile-disable").disabled=true;
+  try{
+   const prompt=disable?"Disable this link everywhere and remove its public details?":
+    (prior.id?"Replace public text and contacts for everyone with this link?":"Share this page’s public text and contacts with anyone who has the link?")+" Only share authorized details. Private notes stay here.";
+   if(!await askConfirm(prompt,disable?"Disable":"Share public details"))return;
+   if(account!==publishUser||profile!==prior||(!disable&&JSON.stringify(project)!==JSON.stringify(profileProject())))return;
+   const data=await request("/studio/export-bot",{method:"POST",headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({operation:disable?"disable":"save",confirm:true,revision:prior.revision,...(disable?{}:{project})})});
+   if(account!==publishUser)return;
+   profileControls(data);
+   attached=disable?null:{id:data.id,name:data.name,key:JSON.stringify(project)};
+   $("profile-choice").hidden=disable;$("profile-use").checked=!disable;
+   $("export-link").checked=false;
+   $("profile-status").textContent=disable?"Assistant disabled.":"Ready. Download your website with "+data.name+".";
+   exportChoice();renderPreview();
+  }catch(e){
+   if(account===publishUser){
+    attached=null;$("profile-choice").hidden=true;$("profile-use").checked=false;
+    $("profile-status").textContent=e.message;renderPreview();
+   }
+  }finally{
+   profileBusy=false;$("profile-save").disabled=$("profile-disable").disabled=false;
+   if(account!==publishUser&&$("external-assistant").open)loadProfile();
+  }
+ }
+ $("external-assistant").ontoggle=()=>{if($("external-assistant").open)loadProfile()};
+ $("profile-name").oninput=()=>{exportChoice();renderPreview()};
+ $("profile-save").onclick=()=>saveProfile(false);
+ $("profile-disable").onclick=()=>saveProfile(true);
+ $("profile-use").onchange=()=>{if($("profile-use").checked)$("export-link").checked=false;renderPreview()};
+ $("export-link").onchange=()=>{if($("export-link").checked)$("profile-use").checked=false;renderPreview()};
  let lastRequest=null;
  async function publishPage(){
    if($("publish").disabled||publishBusy||publishConfirming)return;
-   const makePayload=()=>({slug:normalizeSlug($("publish-slug").value),project:{...publicProject(model),...(publishState?.firstPageFree&&$("bot-name").value.trim()?{botName:$("bot-name").value.trim()}:{})},pageCount:1,acceptedTermsVersion:publishState?.termsVersion,territoryConfirmed:$("accept-territory").checked,recurringConfirmed:$("accept-recurring").checked});
+   const makePayload=()=>({slug:normalizeSlug($("publish-slug").value),project:hostedProject(),pageCount:1,acceptedTermsVersion:publishState?.termsVersion,territoryConfirmed:$("accept-territory").checked,recurringConfirmed:$("accept-recurring").checked});
    const userAtConfirm=publishUser,stateAtConfirm=publishState, fingerprint=JSON.stringify(makePayload());
    publishConfirming=true;renderPublish();let agreed=false;
    try{agreed=await askConfirm(publishState.firstPageFree?"Publish this page publicly?":"Continue to $10/year secure checkout? Renews until cancelled.",publishState.firstPageFree?"Publish":"Continue to checkout")}finally{publishConfirming=false;renderPublish()}

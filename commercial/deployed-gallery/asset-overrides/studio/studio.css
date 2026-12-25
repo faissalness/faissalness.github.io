@@ -25,3 +25,8 @@ input:focus,textarea:focus,select:focus{border-color:var(--accent)}
 #independent a,#published-link{color:var(--accent);text-decoration:underline;overflow-wrap:anywhere}
 #site-package{display:block;margin-top:8px}
 #step-publish [hidden]{display:none!important}
+
+.preview-head{flex-wrap:wrap}.preview-head .inline{flex-wrap:wrap;gap:6px}
+.preview-head button{min-height:42px;padding-inline:10px}
+#preview-note{margin:8px 14px}#preview{min-width:0}
+#profile-status{overflow-wrap:anywhere}#external-assistant button{margin-top:8px}

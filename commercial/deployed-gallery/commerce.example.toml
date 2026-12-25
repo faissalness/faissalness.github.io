@@ -61,7 +61,7 @@ entrypoint = "MerchantService"
 crons = ["0 * * * *"]
 [assets]
 directory = "./assets"
-run_worker_first = ["/starter/*","/meet","/meet/","/gods","/gods/","/notes","/notes/","/pip","/pip/","/qr","/qr/","/jim-yass-06","/jim-yass-06/","/coin-toss-07","/coin-toss-07/","/vip-09","/vip-09/","/ground-zero","/ground-zero/","/equb-08","/equb-08/","/toolbox","/toolbox/","/services","/services/","/guide","/guide/","/museum/posters.html","/custom","/custom/","/bot/status","/bot/ask","/museum/spaces","/museum/exhibits","/museum/my-rentals","/museum/reserve","/museum/submission","/museum/checkout","/museum/withdraw","/museum/orders/*","/museum/image/*","/museum/exhibit-image/*","/museum/owner/*","/custom-sites/status","/custom-sites/request","/custom-sites/requests","/custom-sites/requests/*","/orders","/orders/*","/studio/status","/studio/publish","/catalog","/quote","/checkout","/webhook"]
+run_worker_first = ["/starter/*","/meet","/meet/","/gods","/gods/","/notes","/notes/","/pip","/pip/","/qr","/qr/","/jim-yass-06","/jim-yass-06/","/coin-toss-07","/coin-toss-07/","/vip-09","/vip-09/","/ground-zero","/ground-zero/","/equb-08","/equb-08/","/toolbox","/toolbox/","/services","/services/","/guide","/guide/","/museum/posters.html","/custom","/custom/","/bot/status","/bot/ask","/museum/spaces","/museum/exhibits","/museum/my-rentals","/museum/reserve","/museum/submission","/museum/checkout","/museum/withdraw","/museum/orders/*","/museum/image/*","/museum/exhibit-image/*","/museum/owner/*","/custom-sites/status","/custom-sites/request","/custom-sites/requests","/custom-sites/requests/*","/orders","/orders/*","/studio/status","/studio/export-bot","/studio/publish","/catalog","/quote","/checkout","/webhook"]
 
 [ai]
 binding = "AI"

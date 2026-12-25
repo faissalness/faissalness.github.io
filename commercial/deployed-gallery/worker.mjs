@@ -3,6 +3,7 @@ import {checkoutEnv,configuredSeller} from './checkout-profile.mjs';
 import {museumRoute,museumReconcilePending} from './museum.mjs';
 import {handleCustomSites,purgeExpiredCustomSites} from './custom-sites.mjs';
 import {handleBot} from './bot.mjs';
+import {manageExportBot} from './export-bot.mjs';
 import {studioReady,studioRoute,publicSite} from './studio.mjs';
 import {verifyFirebaseIdToken} from './auth.mjs';
 import {ready,paidTerms,freshMerchantReady,gateway,checkout,byId,reconcile,publicOrder,reconcilePending,cancelRenewal} from './merchant.mjs';
@@ -41,6 +42,7 @@ export function makeWorker({authenticate=verifyFirebaseIdToken}={}){
       {const u=await identity(req); return await museumRoute(req,['/museum/spaces','/museum/reserve','/museum/checkout'].includes(path)?await checkoutEnv(env,u):env,u);}
     if(path==='/custom-sites/status'||path==='/custom-sites/request'||path==='/custom-sites/requests'||path.startsWith('/custom-sites/requests/'))
       return await handleCustomSites(req,env,{verifyFirebaseIdToken:authenticate});
+    if(path==='/studio/export-bot')return json(await manageExportBot(req,env,await identity(req),bodyJSON));
     if(path.startsWith('/studio/')){const u=await identity(req); return await studioRoute(req,await checkoutEnv(env,u),u,{checkout,paidTerms,freshMerchantReady});}
     if(path==='/catalog'&&req.method==='GET')return json({services:Object.values(catalog),checkoutConfigured:!!ready(env),publishingConfigured:!!(ready(env)&&studioReady(env)),equbPayments:false});
     if(path==='/quote'&&req.method==='POST')return json(quote(await bodyJSON(req)));
