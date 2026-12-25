@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fixture,owner,project,host} from './studio-fixture.mjs';
 import {handleBot} from './bot.mjs';
-test('Opt-in, strict names, owner-only change with cooldown, paid and suspended exclusions',async()=>{
+test('Default assistant, valid names, owner-only change with cooldown, paid included and suspended excluded',async()=>{
  const {approve,publish,api,view,sql,w,e}=fixture();
  for(const botName of ['<script>','FJ Admin','evil.test','\u202e','a'.repeat(33)])assert.equal((await approve('a','alpha',{project:{...project,botName}})).status,400);
  assert.equal((await approve('a','alpha')).status,200);
- assert(!(await(await view('alpha')).text()).includes('/bot/?site'));
+ assert.match(await(await view('alpha')).text(),/Ask Site Assistant/);
  const change=(account,botName)=>api(account,{operation:'assistant',slug:'alpha',confirm:true,botName});
  assert.equal((await change('b','Bogus')).status,404);
  assert.equal((await change('unverified','Name')).status,401);
@@ -24,9 +24,9 @@ test('Opt-in, strict names, owner-only change with cooldown, paid and suspended 
  const stored=JSON.parse(sql.prepare("SELECT project FROM studio_sites WHERE slug='alpha'").get().project);
  assert.equal(stored.name,project.name);assert.equal(stored.blocks[0].body,project.blocks[0].body);
  sql.exec("UPDATE studio_sites SET project=json_set(project,'$.botChangedAt',1)");
- assert.equal((await change('a','')).status,200);assert.equal((await profile()).status,404);
+ assert.equal((await change('a','')).status,200);assert.equal((await(await profile()).json()).site.name,'Site Assistant');
  sql.exec("UPDATE studio_sites SET free_slot=0,terms_version='paid',hosting_expires_at=2500000000");
- assert.equal((await change('a','Name')).status,404);
+ assert.equal((await profile()).status,200);assert.match(await(await view('alpha')).text(),/Ask Site Assistant/);sql.exec("UPDATE studio_sites SET project=json_set(project,'$.botChangedAt',1)");assert.equal((await change('a','Name')).status,200);assert.match(await(await view('alpha')).text(),/Ask Name/);sql.exec("UPDATE studio_sites SET hosting_expires_at=1 WHERE slug='alpha'");assert.equal((await profile()).status,404);
  for(const slug of ['one','two'])assert.equal((await publish(owner,slug,{project:{...project,botName:'ጤና'}})).status,200);
  assert.match(await(await view('two')).text(),/Ask ጤና/);
  sql.exec("UPDATE studio_sites SET state='suspended' WHERE slug='two'");
@@ -50,8 +50,10 @@ test('Isolated public context, visitor auth, consent, shared quota and origin ga
  assert.equal((await send('blue','visitor',{deep:true},host,1810000020)).status,200);
  assert.match(input,/blue-soup/);assert.doesNotMatch(input,/red-store|red-soup|contact@example/);
  assert.equal(sql.prepare('SELECT COUNT(*) n FROM fj_bot_usage').get().n,3);
- assert.equal((await send('red','visitor',{mode:'general'},host,1810000040)).status,200);
+ assert.equal((await send('red','visitor',{mode:'general'},host,1810000040)).status,200);assert.match(input,/red-soup/);assert.doesNotMatch(input,/blue-soup|public FJ catalog|contact@example/);assert.equal((await send('red','visitor',{mode:'help',topic:'formal'},host,1810000060)).status,200);assert.doesNotMatch(input,/red-soup|blue-soup|contact@example/);
  e.BOT_FREE_PLAN_REVIEWED='false';
  assert.equal((await send('red','new')).status,503);
- assert.equal(count,3);
+ assert.equal(count,4);
 });
+
+test('Hosted scoped public research excludes site facts and prior chat, retains same reserved quota',async()=>{const {approve,e,sql}=fixture();assert.equal((await approve('a','research-site',{project:{...project,name:'Business fixture',botName:'Mira',blocks:[{title:'Secret-like label',body:'Public site facts only'}]}})).status,200);let search='',input='';Object.assign(e,{BOT_AI_ENABLED:'true',BOT_FREE_PLAN_REVIEWED:'true',AI:{run:async(model,opt)=>{input=JSON.stringify(opt.messages);return {choices:[{message:{content:'Public article [1]'},finish_reason:'stop'}]}}}});const r=await handleBot(new Request(host+'/bot/ask?site=research-site',{method:'POST',headers:{Origin:host,Authorization:'Bearer visitor','Content-Type':'application/json'},body:JSON.stringify({mode:'chat',consent:true,question:'History of tea',research:true,history:[{role:'user',content:'Prior business conversation'}]})}),e,{verifyFirebaseIdToken:async()=>({sub:'visitor',email_verified:true}),now:()=>1810000000,fetcher:async url=>{const u=new URL(url);assert.equal(u.origin,'https://en.wikipedia.org');search=u.searchParams.get('gsrsearch');return Response.json({query:{pages:[{pageid:1,title:'Tea',ns:0,extract:'Public source.'}]}});}});assert.equal(r.status,200);assert.equal(search,'History of tea');assert.match(input,/Public source/);assert.doesNotMatch(input,/Business fixture|Public site facts|Prior business conversation|publishedExcerpts/);assert.equal(sql.prepare('SELECT count(*) n FROM fj_bot_usage').get().n,1);});

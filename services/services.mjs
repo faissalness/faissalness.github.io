@@ -1,5 +1,6 @@
 import {tools as originals,categories as originalCategories,runTool} from './catalog.mjs';
 import {creativeTools,toolboxTools,creativeCategories,mountCreative} from './creative.mjs';
+const directoryHash=location.hash==='#discover';
 const tools=[...originals,...toolboxTools,...creativeTools],categories=[...new Set([...creativeCategories,...originalCategories,...toolboxTools.map(t=>t.category)])];
 const $=id=>document.getElementById(id);
 let category='',active=tools[0],last='',fieldControls=[],dispose=null;
@@ -20,7 +21,7 @@ $('search').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault(
 $('search').addEventListener('input',()=>{if($('browse'))$('browse').open=true;filter()});
 $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(last);status('Copied.')}catch{status('Select and copy the result manually.',true)}});
 $('download').addEventListener('click',()=>{const mime={json:'application/json',csv:'text/csv',md:'text/markdown',txt:'text/plain'}[active.ext]||'text/plain';const u=URL.createObjectURL(new Blob([last],{type:mime+';charset=utf-8'}));let a=document.createElement('a');a.href=u;a.download='fj-'+active.id+'.'+active.ext;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)});
-$('print').addEventListener('click',()=>window.print());$('tool-count').textContent=tools.length+' tools';choices();select(tools.find(t=>t.id===location.hash.slice(1))||tools[0]);
+$('print').addEventListener('click',()=>window.print());$('tool-count').textContent=tools.length+' tools';choices();select(tools.find(t=>t.id===location.hash.slice(1))||tools[0]);if(directoryHash)history.replaceState(null,'','#discover');
 
 // Follow direct service links, including same-page selections from the shared menu.
 window.addEventListener?.("hashchange",()=>{

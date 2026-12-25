@@ -44,7 +44,7 @@ mkdir -p "$dest"/equb-08
 cp -- equb-08/index.html "$dest"/equb-08/index.html
 sed -i '/<head>/a\  <base href="/">' "$dest"/equb-08/index.html
 mkdir -p "$dest"/services
-cp -- services/index.html services/services.css services/services.mjs services/catalog.mjs services/extra.mjs services/creative.mjs "$dest"/services/
+cp -- services/index.html services/services.css services/services.mjs services/catalog.mjs services/extra.mjs services/creative.mjs services/directory.mjs services/directory-core.mjs services/directory.css services/web-index.json services/selfhosted-index.json services/selfhosted-LICENSE.txt "$dest"/services/
 mkdir -p "$dest"/services/vendor
 for file in eng.traineddata.gz fflate-LICENSE.txt fflate.mjs gifenc-LICENSE.txt gifenc.mjs heic2any-LICENSE.txt heic2any.min.js lame-LICENSE.txt lame.min.js ocr-engine-LICENSE.txt ocr-engine.min.js pdf-lib-LICENSE.txt pdf-lib.mjs tesseract-LICENSE.txt tesseract-core-LICENSE.txt tesseract-core-lstm.wasm.js tesseract.mjs LGPL-2.1.txt NOTICES.txt; do
   cp -- "services/vendor/$file" "$dest/services/vendor/$file"
@@ -123,6 +123,7 @@ for file in \
   starter-pack/starter-preview/stad-desktop.webp \
   starter-pack/starter-preview/stad-mobile.webp \
   starter-pack/starter.mjs \
+  studio/drop-pow-worker.js \
   studio/hosted-view.mjs \
   studio/index.html \
   studio/studio.css \

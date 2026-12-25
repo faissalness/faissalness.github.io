@@ -1,5 +1,6 @@
 // Shared by Studio's sandbox preview and the public Worker. No account or network access.
 export const botLabel=s=>typeof s==='string'&&/^[\p{L}\p{N}][\p{L}\p{M}\p{N} ’'-]{0,31}$/u.test(s)&&s.trim()===s&&!/\b(?:official|admin|support|verification|payment|password|login|stripe|cloudflare|firebase|FJ)\b/i.test(s);
+export const assistantName=project=>botLabel(project?.botName)?project.botName:project?.botChangedAt&&!project?.botName?null:'Site Assistant';
 export const validSlug=s=>typeof s==='string'&&/^[a-z0-9][a-z0-9-]{1,39}$/.test(s)&&!s.endsWith('-');
 export const themes={
  orbit:{bg:"#101321",fg:"#f3f5ff",sub:"#b8c2df",accent:"#a7ffc6",card:"#1d2337",font:"system-ui, sans-serif"},
@@ -33,7 +34,7 @@ export function render(project,slug){
  if(!Object.hasOwn(themes,x.theme))x.theme="orbit";
  if(!Object.hasOwn(translations,x.language))x.language="en";
  x.blocks=project.blocks.map(b=>({title:text(b.title),body:text(b.body),price:text(b.price)}));
- const bot=validSlug(slug)&&botLabel(project.botName)?'<p><a rel="noopener noreferrer" target="_blank" href="https://fj-studio-commerce.jimyass.workers.dev/bot/?site='+slug+'">Ask '+escape(project.botName)+' · FJ Bot</a></p>':'';
+ const name=assistantName(project),bot=validSlug(slug)&&name?assistantWidget(slug,name,x.name):'';
  const mail=validEmail(x.contact)?x.contact:"",phone=internationalNumber(x.phone);
  const words=translations[x.language];
  const action=["Request a booking","Ask about an order","Request a quote","RSVP"].includes(x.action)?x.action:"";
@@ -61,15 +62,16 @@ export function renderExport(x,includeBot){
  const identity='<header><span>'+escape(x.name)+'</span></header>';
  const hero='<section class="hero"><p class="badge">'+escape(x.name)+'</p><h1>'+escape(x.tagline)+'</h1><p>'+escape(x.description)+'</p>';
  const profile=includeBot&&typeof includeBot.id==='string'&&/^x_[a-f0-9]{32}$/.test(includeBot.id)&&botLabel(includeBot.name);
- const end='<footer>'+(profile?'<a target="_blank" rel="noopener noreferrer" href="https://fj-studio-commerce.jimyass.workers.dev/bot/?site='+includeBot.id+'">Ask '+escape(includeBot.name)+' · FJ Bot</a> · ':includeBot===true?'<a target="_blank" rel="noopener noreferrer" href="https://fj-studio-commerce.jimyass.workers.dev/bot/">FJ Bot · General help</a> · ':'')+escape(x.name)+(mail?' · <a href="mailto:'+escape(mail)+'">'+escape(mail)+'</a>':'')+'</footer>';
- return page(x,identity,hero,"",contacts,"",end);
+ const end='<footer>'+(includeBot===true?'<a target="_blank" rel="noopener noreferrer" href="https://fj-studio-commerce.jimyass.workers.dev/bot/">FJ Bot · General help (not site-specific)</a> · ':'')+escape(x.name)+(mail?' · <a href="mailto:'+escape(mail)+'">'+escape(mail)+'</a>':'')+'</footer>';
+ return page(x,identity,hero,"",contacts,profile?assistantWidget(includeBot.id,includeBot.name,x.name):"",end);
 }
+function assistantWidget(id,name,site){return '<aside class="fj-site-assistant" aria-label="Website assistant"><details class="assistant-info"><summary aria-label="About '+escape(name)+'">i</summary><div class="assistant-panel"><strong>'+escape(name)+'</strong><p>Help with '+escape(site)+', chat, practical tools and research.</p><small>Site help is free. Cloud AI uses verified sign-in and shared free limits.</small></div></details><a class="assistant-open" target="_blank" rel="noopener noreferrer" href="https://fj-studio-commerce.jimyass.workers.dev/bot/?site='+escape(id)+'">Ask '+escape(name)+'</a></aside>';}
 function page(x,identity,hero,contact,contacts,bot,end){
  const t=themes[x.theme],words=translations[x.language];
  const details=(x.location?'<p><strong>'+words[3]+'</strong> · '+escape(x.location)+'</p>':'')+(x.hours?'<p><strong>'+words[4]+'</strong> · '+escape(x.hours)+'</p>':'');
  const blocks=x.blocks.map(b=>'<article><h2>'+escape(b.title)+'</h2><p>'+escape(b.body)+'</p>'+(b.price?'<p class="price">'+escape(b.price)+(x.currency?' '+escape(x.currency):'')+'</p>':'')+'</article>').join("");
  return '<!doctype html><html lang="'+x.language+'" dir="'+(x.language==='ar'?'rtl':'ltr')+'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="description" content="'+escape(x.description)+'"><title>'+escape(x.name||"My website")+'</title><style>'+
-  styles(t)+'main,.cta,header span{overflow-wrap:anywhere;min-width:0}.cta{max-width:100%}</style></head><body>'+
+  styles(t)+'main,.cta,header span{overflow-wrap:anywhere;min-width:0}.cta{max-width:100%}.fj-site-assistant{position:fixed;right:clamp(12px,3vw,30px);bottom:clamp(12px,3vw,30px);z-index:10;max-width:calc(100vw - 24px);text-align:start;display:flex;align-items:center;gap:6px;pointer-events:none}.assistant-open,.assistant-info summary{pointer-events:auto;background:var(--a);color:var(--bg);border-radius:999px;padding:12px 18px;font-weight:800;box-shadow:0 6px 24px #0006;overflow-wrap:anywhere;max-width:calc(100vw - 68px);text-decoration:none}.assistant-info summary{cursor:pointer;list-style:none;padding:10px 15px;border:1px solid var(--a);background:var(--card);color:var(--fg)}.assistant-info summary::-webkit-details-marker{display:none}.assistant-panel{pointer-events:auto;position:absolute;bottom:calc(100% + 10px);right:0;width:min(316px,calc(100vw - 24px));padding:15px;border:1px solid var(--a);border-radius:14px;background:var(--card);color:var(--fg);box-shadow:0 12px 35px #0007}.assistant-panel p{margin:8px 0;font-size:.95rem!important}.assistant-panel small{display:block;color:var(--sub);margin-top:8px;font-size:.78rem}footer{padding-bottom:92px}</style></head><body>'+
   identity+'<main>'+hero+details+contact+'<div class="contact-links">'+contacts+'</div>'+bot+
   '</section><section class="cards" aria-label="More information">'+blocks+'</section></main>'+end+'</body></html>';
 }

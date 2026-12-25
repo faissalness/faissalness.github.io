@@ -7,7 +7,7 @@ const save=(override={},revision=0)=>({operation:'save',confirm:true,revision,pr
 const disable=revision=>({operation:'disable',confirm:true,revision});
 function setup(){
  const app=fixture(1),{w,e}=app;
- const manage=(uid,body,origin=host)=>w.fetch(new Request(host+'/studio/export-bot',{method:body?'POST':'GET',headers:{...uid?{Authorization:'Bearer '+uid}:{},...origin?{Origin:origin}:{},'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined}),e);
+ const manage=(uid,body,origin=host,key=null)=>w.fetch(new Request(host+'/studio/export-bot'+(key!==null?'?siteKey='+encodeURIComponent(key):''),{method:body?'POST':'GET',headers:{...uid?{Authorization:'Bearer '+uid}:{},...origin?{Origin:origin}:{},'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined}),e);
  const read=id=>w.fetch(new Request(host+'/bot/status?site='+id),e);
  return {...app,manage,read};
 }
@@ -83,8 +83,12 @@ test('Independent assistant shares consent and AI budget, never crosses tenant c
  assert.equal((await ask(b,{deep:true},20)).status,200);assert.match(input,/green Bakery/);assert.doesNotMatch(input,/orange Bakery/);
  assert.equal((await ask(b,{mode:'general'},40)).status,200);
  assert.equal((await ask(a,{research:true},60)).status,200);assert.equal(searches,1);
- assert.match(input,/Fixture content/);assert.match(input,/orange Bakery/);assert.doesNotMatch(input,/green Bakery/);
+ assert.match(input,/Fixture content/);assert.doesNotMatch(input,/orange Bakery|green Bakery|publishedExcerpts/);
  assert.equal(sql.prepare('SELECT count(*) n FROM fj_bot_usage').get().n,5);
  assert.equal((await manage('green',disable(1))).status,200);
  assert.equal((await ask(b,{},80)).status,404);assert.equal(calls,4);
 });
+
+test('Dedicated profile per creator+site preserves legacy IDs and never overwrites unrelated pages',async()=>{const {manage,read,sql}=setup();const legacy=await(await manage('owner',save({name:'Legacy snapshot'}))).json();const a=await(await manage('owner',save({name:'Alpha snapshot'}),host,'drop-alpha')).json(),b=await(await manage('owner',save({name:'Beta snapshot'}),host,'github-beta')).json();assert.notEqual(a.id,b.id);assert.notEqual(a.id,legacy.id);assert.equal((await(await read(a.id)).json()).site.site,'Alpha snapshot');assert.equal((await(await read(b.id)).json()).site.site,'Beta snapshot');assert.equal((await(await read(legacy.id)).json()).site.site,'Legacy snapshot');assert.equal((await manage('other',disable(1),host,'drop-alpha')).status,409);assert.equal((await manage('owner',save({},1),host,'invalid?key')).status,400);assert.equal((await manage('owner',save({name:'New Alpha'},1),host,'drop-alpha')).status,429);sql.exec("UPDATE studio_export_bot_sites SET changed=1");const next=await(await manage('owner',save({name:'New Alpha'},1),host,'drop-alpha')).json();assert.equal(next.id,a.id);assert.equal((await(await read(a.id)).json()).site.site,'New Alpha');assert.equal((await(await read(b.id)).json()).site.site,'Beta snapshot');assert.equal((await manage('owner',disable(2),host,'drop-alpha')).status,200);assert.equal((await read(a.id)).status,404);assert.equal((await read(b.id)).status,200);const long='github-'+('a'.repeat(40));assert.equal((await manage('owner',save({name:'Long site'}),host,long)).status,200);});
+
+test('External publication requires the exact owner, provider and slug and unchanged public facts',async()=>{const {manage,db}=setup();const {pageHTML}=await import('./external-hosts.mjs');const owner={sub:'buyer'},a=(await(await manage(owner.sub,save(),host,'pages-alpha')).json()).id,b=(await(await manage(owner.sub,save(),host,'drop-alpha')).json()).id;const d={slug:'alpha',project:draft,bot:a};assert.match(await pageHTML(db,owner,d,'pages'),new RegExp('bot/\\?site='+a));await assert.rejects(()=>pageHTML(db,owner,d,'drop'),{status:409});await assert.rejects(()=>pageHTML(db,{sub:'other'},d,'pages'),{status:409});await assert.rejects(()=>pageHTML(db,owner,{...d,slug:'beta'},'pages'),{status:409});await assert.rejects(()=>pageHTML(db,owner,{...d,bot:true},'pages'),{status:409});await assert.rejects(()=>pageHTML(db,owner,{...d,project:{...draft,name:'Wrong draft'}},'pages'),{status:409});assert.match(await pageHTML(db,owner,{...d,bot:b},'drop'),new RegExp('bot/\\?site='+b));});

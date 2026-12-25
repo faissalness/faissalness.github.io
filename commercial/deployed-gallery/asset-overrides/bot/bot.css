@@ -110,3 +110,5 @@ footer{font-size:.6rem}
 }
 @media(max-height:550px){.welcome{padding:0}.orb{display:none}.welcome p{margin:6px 0}.examples button{min-height:35px}.composer textarea{min-height:36px;max-height:80px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+
+#help-control{display:flex;align-items:center;gap:8px;font-size:.83rem;color:var(--muted);flex-wrap:wrap}#help-control[hidden]{display:none!important}#help-topic{background:#121212;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:7px;max-width:100%;font:inherit}.brand,.top-brand{max-width:min(100%,180px);overflow-wrap:anywhere;line-height:1.15}

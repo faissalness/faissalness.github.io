@@ -71,21 +71,21 @@ if(typeof document!=="undefined"){
  let model=defaults(), dragIndex=-1, timer;
  try{const saved=localStorage.getItem(key);if(saved)model=clean(JSON.parse(saved));}catch{}
  const updateStatus=s=>{$("save-status").textContent=s};
- function save(){try{localStorage.setItem(key,JSON.stringify(model));updateStatus("Draft saved locally");}catch{updateStatus("Local save unavailable. Back up your draft.");}}
+ function save(){try{localStorage.setItem(key,JSON.stringify(model));updateStatus("Draft saved");}catch{updateStatus("Draft not saved. Keep this tab open.");}}
  let hosted=true;
- const hostedProject=()=>({...publicProject(model),...(publishState?.firstPageFree&&$("bot-name").value.trim()?{botName:$("bot-name").value.trim()}:{})});
+ const hostedProject=()=>({...publicProject(model),botName:$("bot-name").value.trim()||"Site Assistant"});
  function renderPreview(){
  const choice=exportChoice();
  const page=hosted?renderHosted(hostedProject(),normalizeSlug($("publish-slug").value)):createPage(model,choice);
  if($("preview").srcdoc!==page)$("preview").srcdoc=page;
- $("preview").title=hosted?"FJ hosted preview":"HTML export preview";
+ $("preview").title=hosted?"FJ page preview":"Other host preview";
  $("preview-note").hidden=!hosted||!internationalNumber(model.whatsapp);
- $("weight").textContent=(new Blob([page]).size/1024).toFixed(1)+" KB · "+(hosted?"FJ hosted":"standalone HTML");
+ $("weight").textContent="Live preview";
  $("contact-check").textContent=[model.phone&&!internationalNumber(model.phone)?"Check the country code for the public phone link.":"",
  model.whatsapp&&!internationalNumber(model.whatsapp)?"Check your WhatsApp number and country code.":"",
  model.contact&&!validEmail(model.contact)?"Enter a valid contact email.":""].filter(Boolean).join(" ");
  $("estimate").textContent=new Intl.NumberFormat("sv-SE").format(quote(model.pages))+" SEK";}
- function update(){forgetTemplate();save();clearTimeout(timer);timer=setTimeout(renderPreview,100);}
+ function update(){pendingFingerprint=null;forgetTemplate();save();clearTimeout(timer);timer=setTimeout(renderPreview,100);}
  function sync(){for(const k of ["industry","action","language","theme","name","tagline","description","contact","phone","whatsapp","location","hours","currency","notes","pages"])$(k).value=model[k];renderBlocks();renderPreview();renderThemes();save();}
  let previousTemplate=null;
  function forgetTemplate(){
@@ -145,7 +145,7 @@ if(typeof document!=="undefined"){
   if(document.querySelector(".mobile-preview").getClientRects().length)showStep("preview");
   $("hosted-view").focus();
  };
- $("bot-name").oninput=renderPreview;
+ $("bot-name").oninput=()=>{pendingFingerprint=null;$("external-bot-name").value=$("bot-name").value;renderPreview()};$("external-bot-name").oninput=()=>{$("bot-name").value=$("external-bot-name").value;renderPreview()};
  $("mobile").addEventListener("click",()=>device(true));$("desktop").addEventListener("click",()=>device(false));
  function download(filename,content,mime){const url=URL.createObjectURL(new Blob([content],{type:mime}));const a=document.createElement("a");a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);}
  $("site-package").onclick=()=>download("fj-website.zip",sitePackage(model,exportChoice()),"application/zip");
@@ -155,13 +155,13 @@ if(typeof document!=="undefined"){
  $("import-project").addEventListener("change",async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>300000)throw Error();const x=JSON.parse(await file.text());if(x.version!==1||!Array.isArray(x.blocks))throw Error();if(!await askConfirm("Replace this draft with the selected backup, including notes?"))return;forgetTemplate();model=clean(x);sync();}catch{await informPanel("Could not restore a valid FJ project file.")}finally{e.target.value="";}});
  $("publish-brief").addEventListener("click",()=>download("fj-publishing-request.txt","Project: "+model.name+"\nIndustry: "+model.industry+"\nFirst page free after approval. No scheduled expiry or renewal. Additional pages: $10/year each, automatically renewing until cancelled.\nThis is a local planning document, not an order or payment.\nAttach your exported website when contacting a hosting provider.","text/plain;charset=utf-8"));
  $("brief").addEventListener("click",()=>download("fj-project-brief.txt","Project: "+model.name+"\nHeadline: "+model.tagline+"\nDescription: "+model.description+"\nAdditional pages: "+model.pages+"\nIndicative design estimate: "+quote(model.pages)+" SEK\nNo service has been ordered. Hosting, payment and project scope require separate agreement.","text/plain;charset=utf-8"));
- let publishState=null,publishUser=null,publishBusy=false,publishConfirming=false,authPromise=null;
+ let publishState=null,publishUser=null,publishBusy=false,publishConfirming=false,authPromise=null,pendingFingerprint=null;
  const assistantSlug=()=>normalizeSlug($("bot-target").value);
  function botSettings(slugs=[]){
   $("bot-target").replaceChildren();
   for(const slug of slugs.filter(s=>s&&normalizeSlug(s)===s))$("bot-target").add(new Option(slug,slug));
   $("bot-existing").hidden=!assistantSlug();
-  $("assistant-options").hidden=!assistantSlug()&&publishState?.firstPageFree!==true;
+  $("assistant-options").hidden=false;
  }
  $("update-bot").onclick=async()=>{
   const account=publishUser,slug=assistantSlug(),botName=$("bot-name").value.trim();
@@ -179,16 +179,16 @@ if(typeof document!=="undefined"){
  function renderPublish(message){
    if(hosted)renderPreview();
    const pending=publishState?.review?.state==="pending";
-   $("withdraw-review").hidden=!pending;
+   const legacy=publishState?.legacyReview?.state==="pending";$("legacy-request").hidden=!(pending||legacy);$("withdraw-review").hidden=!(pending||legacy);
    $("owner-reviews").hidden=!publishState?.ownerPublishing;
    if(!publishState?.ownerPublishing){
     $("owner-reviews").open=false;$("review-list").replaceChildren();$("decision").textContent="";
    }
    const ready=!pending&&!!publishUser&&publicationReady(publishState)&&!!normalizeSlug($("publish-slug").value)&&$("accept-terms").checked&&(publishState.firstPageFree===true||($("accept-recurring").checked&&$("accept-territory").checked))&&!publishBusy&&!publishConfirming;
    $("publish").disabled=!ready;
-   $("publish").textContent=pending?"Awaiting approval":publishState?.requiresReview?"Request free hosting":publishState?.firstPageFree===false&&publishState?.checkoutReady?"Continue · $10/year":"Publish";
+   $("publish").textContent=pending?"Awaiting approval":publishState?.requiresReview?"Request free hosting":publishState?.firstPageFree===false&&publishState?.checkoutReady?"Continue · $10/year":pendingFingerprint?"Check again":"Publish";
    $("extra-plan").hidden=!!publishState?.ownerPublishing;
-   $("free-summary").textContent=publishState?.ownerPublishing?"Owner pages are free within capacity.":"First page free after FJ approval. No expiry or renewal. Capacity limits apply.";
+   $("free-summary").textContent=publishState?.ownerPublishing?"Owner pages are free within capacity.":"First eligible page free. No scheduled expiry. Capacity limits apply.";
    $("publish-terms").textContent=publishState?.termsText||"";
    $("accept-terms-label").hidden=pending||!publicationReady(publishState)||!publishUser;
    $("paid-consent").hidden=!publicationReady(publishState)||publishState?.firstPageFree!==false||!publishUser;
@@ -211,19 +211,19 @@ if(typeof document!=="undefined"){
     const [app,auth,cfg]=await Promise.all([import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"),import("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js"),import("../firebase-config.js")]);
     const instance=app.getApps().length?app.getApp():app.initializeApp(cfg.firebaseConfig);
     const a=auth.getAuth(instance);
-    await new Promise((resolve,reject)=>{let initial=true;auth.onAuthStateChanged(a,user=>{publishUser=user;clearProfile();clearExternal();if(selectedHost==="boom")loadExternal();else if(selectedHost==="pages"||selectedHost==="more")loadOAuth();if(selectedHost==="pages")loadPages();if($("external-assistant").open)loadProfile();if(!initial){publishState=null;$("bot-name").value="";botSettings();}lastRequest=null;$("published-link").hidden=true;$("copy-published").hidden=true;$("checkout-link").hidden=true;$("accept-terms").checked=false;$("accept-recurring").checked=false;$("accept-territory").checked=false;if(initial){initial=false;resolve();}else refreshPublish();},reject);});
+    await new Promise((resolve,reject)=>{let initial=true;auth.onAuthStateChanged(a,user=>{publishUser=user;clearProfile();clearExternal();if(selectedHost==="boom")loadExternal();else if(selectedHost==="drop")loadDrop();else if(selectedHost==="pages"||selectedHost==="more")loadOAuth();if($("external-assistant").open)loadProfile();if(!initial){publishState=null;$("bot-name").value="Site Assistant";botSettings();}lastRequest=null;$("published-link").hidden=true;$("copy-published").hidden=true;$("create-next-page").hidden=true;$("checkout-link").hidden=true;$("accept-terms").checked=false;$("accept-recurring").checked=false;$("accept-territory").checked=false;if(initial){initial=false;resolve();}else refreshPublish();},reject);});
    })();
    return authPromise;
  }
  async function refreshPublish(){
    if(publishBusy||publishConfirming)return;
-   publishState=null;$("published-link").hidden=true;$("copy-published").hidden=true;$("checkout-link").hidden=true;
+   publishState=null;pendingFingerprint=null;$("published-link").hidden=true;$("copy-published").hidden=true;$("create-next-page").hidden=true;$("checkout-link").hidden=true;
    $("accept-terms").checked=false;$("accept-recurring").checked=false;$("accept-territory").checked=false;
-   botSettings();renderPublish("Checking availability...");
-   if(!commercial){renderPublish("Publishing is unavailable on this host. You can still download your website for free.");return;}
+   botSettings();renderPublish("Getting hosting ready…");
+   if(!commercial){renderPublish("FJ cannot publish from this address. Open Studio on FJ Hosting.");return;}
    try{
     publishState=await request("/studio/status");
-    if(publishState.publicationReady!==true){renderPublish(publishState.reason||"Verified publication capacity is not available.");return;}
+    if(publishState.publicationReady!==true){renderPublish(publishState.reason||"FJ hosting is unavailable right now.");return;}
     await connectAuth();
     if(!publishUser){renderPublish("Sign in to publish.");return;}
     publishState=await request("/studio/status");
@@ -232,17 +232,17 @@ if(typeof document!=="undefined"){
     if(publishState.freePageURL){
      const link=new URL(publishState.freePageURL);
      if(link.origin===publishState.publicationOrigin&&link.protocol==="https:"&&/^\/s\/[a-z0-9][a-z0-9-]{1,39}$/.test(link.pathname)){
-      $("published-link").href=link.href;$("published-link").textContent="Open your free page";$("published-link").hidden=false;$("copy-published").hidden=false;
+      $("published-link").href=link.href;$("published-link").textContent="Open your free page";$("published-link").hidden=false;$("copy-published").hidden=false;$("create-next-page").hidden=false;
      }
     }
     if(publishState.review?.state==="pending"){
      $("publish-slug").value=publishState.review.slug;
      renderPublish("Pending FJ approval · "+publishState.review.slug+". Refresh for updates.");return;
     }
-    if(publishState.capacityFull){renderPublish("FJ hosting is full. Choose Drop or Pages.");return;}
-    if(!publicationReady(publishState)){renderPublish(publishState.reason||"Publishing or additional-page checkout is not yet verified.");return;}
+    if(publishState.capacityFull){renderPublish("FJ hosting is full. Choose another host.");return;}
+    if(!publicationReady(publishState)){renderPublish(publishState.reason||"Publishing is unavailable right now. Choose another host.");return;}
     if(publishState.firstPageFree&&!$("publish-slug").value)$("publish-slug").value="site-"+crypto.randomUUID().slice(0,8);
-    renderPublish(publishState.review?.state==="declined"?"Declined. Edit and resubmit or choose another host.":publishState.requiresReview?"FJ publishes the submitted page after approval.":publishState.firstPageFree?"Free owner page.":"Extra page · $10/year until cancelled.");
+    renderPublish(publishState.review?.state==="declined"?"Declined. Edit and resubmit or choose another host.":publishState.requiresReview?"FJ publishes the submitted page after approval.":publishState.firstPageFree?(publishState.ownerPublishing?"Owner page · free.":"First page · free."):"Extra page · $10/year until cancelled.");
    }catch(e){publishState=null;renderPublish("Publishing unavailable. "+e.message);}
  }
  let profile=null,attached=null,profileBusy=false;
@@ -323,36 +323,47 @@ if(typeof document!=="undefined"){
    const review=publishState.requiresReview===true;
    const makePayload=()=>({...(review?{operation:"request",confirm:true}:{}),slug:normalizeSlug($("publish-slug").value),project:hostedProject(),pageCount:1,acceptedTermsVersion:publishState?.termsVersion,territoryConfirmed:$("accept-territory").checked,recurringConfirmed:$("accept-recurring").checked});
    const userAtConfirm=publishUser,stateAtConfirm=publishState, fingerprint=JSON.stringify(makePayload());
-   publishConfirming=true;renderPublish();let agreed=false;
-   try{agreed=await askConfirm(review?"Send these public details to FJ for review and publish automatically if approved within 7 days?":publishState.firstPageFree?"Publish this page publicly?":"Continue to $10/year secure checkout? Renews until cancelled.",review?"Send request":publishState.firstPageFree?"Publish":"Continue to checkout")}finally{publishConfirming=false;renderPublish()}
+   publishConfirming=true;renderPublish();let agreed=pendingFingerprint===fingerprint;
+   try{if(!agreed)agreed=await askConfirm(review?"Send these public details to FJ for review and publish automatically if approved within 7 days?":publishState.firstPageFree?"Publish this page publicly?":"Continue to $10/year secure checkout? Renews until cancelled.",review?"Send request":publishState.firstPageFree?"Publish":"Continue to checkout")}finally{publishConfirming=false;renderPublish()}
    if(!agreed)return;
    if(publishUser!==userAtConfirm||publishState!==stateAtConfirm||JSON.stringify(makePayload())!==fingerprint||$("publish").disabled){renderPublish("Your page or account changed. Review before publishing again.");return;}
 
    if(lastRequest?.fingerprint!==fingerprint)lastRequest={fingerprint,key:crypto.randomUUID()};
-   publishBusy=true;$("published-link").hidden=true;$("copy-published").hidden=true;$("checkout-link").hidden=true;renderPublish(review?"Sending request…":"Publishing…");
+   publishBusy=true;$("published-link").hidden=true;$("copy-published").hidden=true;$("create-next-page").hidden=true;$("checkout-link").hidden=true;renderPublish(review?"Sending request…":"Publishing…");
    try{
-    const result=await request(review?"/studio/reviews":"/studio/publish",{method:"POST",headers:{"Content-Type":"application/json","Idempotency-Key":lastRequest.key},body:fingerprint});
+    const attempt=()=>request(review?"/studio/reviews":"/studio/publish",{method:"POST",headers:{"Content-Type":"application/json","Idempotency-Key":lastRequest.key},body:fingerprint});
+    let result=await attempt();
+    for(const delay of [750,1500,3000]){
+     if(result.status!=="publication_pending"||review||publishState?.firstPageFree!==true)break;
+     pendingFingerprint=fingerprint;renderPublish("Publishing… finishing your public link.");
+     await new Promise(resolve=>setTimeout(resolve,delay));
+     if(publishUser!==userAtConfirm||publishState!==stateAtConfirm||JSON.stringify(makePayload())!==fingerprint){renderPublish("Your page changed. Review it before publishing again.");return}
+     result=await attempt();
+    }
     if(publishUser!==userAtConfirm)return;
+    if(result.status!=="publication_pending")pendingFingerprint=null;
     if(review&&result.status==="pending"){
      publishState.review={...result,state:"pending",slug:JSON.parse(fingerprint).slug};
      $("accept-terms").checked=false;
      renderPublish("Pending FJ approval. Refresh for updates.");
     }else if(result.status==="published"){
-     const url=new URL(result.url);if(url.protocol!=="https:"||!publishState.publicationOrigin||url.origin!==publishState.publicationOrigin)throw Error("Published address could not be verified against the hosting service.");
-     $("published-link").textContent="Open published website";$("published-link").href=url.href;$("published-link").hidden=false;$("copy-published").hidden=false;
+     const url=new URL(result.url);if(url.protocol!=="https:"||!publishState.publicationOrigin||url.origin!==publishState.publicationOrigin||url.username||url.password||url.search||url.hash||url.pathname!=="/s/"+normalizeSlug($("publish-slug").value))throw Error("Your link is not ready yet. Try again.");
+     $("published-link").textContent="Open website";$("published-link").href=url.href;$("published-link").hidden=false;$("copy-published").hidden=false;$("create-next-page").hidden=false;
      $("accept-terms").checked=false;
      if(publishState.firstPageFree)botSettings([...new Set([normalizeSlug($("publish-slug").value),...(publishState.assistantPages||[])])]);
      renderPublish("Published. Your link is ready.");
+    }else if(result.status==="publication_pending"){
+     pendingFingerprint=fingerprint;renderPublish("Your page is saved. Its link is not ready yet. Check again in a moment.");
     }else if(result.status==="checkout_required"){
      const url=new URL(result.checkoutUrl);if(url.protocol!=="https:"||url.origin!=="https://checkout.stripe.com"||url.username||url.password)throw Error("Checkout destination was not recognized.");
-     $("checkout-link").href=url.href;$("checkout-link").hidden=false;renderPublish("Checkout is ready. Review payment details before confirming; the page is not published yet.");
+     $("checkout-link").href=url.href;$("checkout-link").hidden=false;renderPublish("Checkout is ready. Your page goes live after payment is confirmed.");
     }else renderPublish(typeof result.reason==="string"?result.reason:"Publication is pending, not yet verified.");
    }catch(e){renderPublish(e.message+" Your draft remains saved locally.");}
    finally{publishBusy=false;renderPublish();}
  }
  const reviewPost=(operation,id)=>request("/studio/reviews",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({operation,id,confirm:true})});
  $("withdraw-review").onclick=async()=>{
-  const account=publishUser,id=publishState?.review?.id;
+  const account=publishUser,id=(publishState?.legacyReview||publishState?.review)?.id;
   if(!id||!await askConfirm("Withdraw this unpublished page?","Withdraw")||account!==publishUser)return;
   try{await reviewPost("withdraw",id);await refreshPublish()}catch(e){if(account===publishUser)renderPublish(e.message)}
  };
@@ -399,31 +410,94 @@ if(typeof document!=="undefined"){
  $("owner-reviews").ontoggle=()=>{if($("owner-reviews").open)loadReviews()};
  $("load-reviews").onclick=loadReviews;
  $("publish-refresh").addEventListener("click",refreshPublish);
- $("publish-slug").addEventListener("input",()=>renderPublish());
+ $("publish-slug").addEventListener("input",()=>{pendingFingerprint=null;renderPublish()});
  $("accept-terms").addEventListener("change",()=>renderPublish());
  $("accept-recurring").addEventListener("change",()=>renderPublish());$("accept-territory").addEventListener("change",()=>renderPublish());
  const extraHosts={github:{url:"https://github.com/new",name:"GitHub Pages",summary:"Personal or noncommercial only. Your repository and page are public.",steps:["Create a public repository and upload index.html (Files below).","In Settings → Pages, publish from main / root.","Open the github.io address when deployment finishes."]},netlify:{url:"https://app.netlify.com/drop",name:"Netlify",summary:"Commercial sites allowed. Free monthly credits; sites pause at the limit.",steps:["Sign in to Netlify on Free.","Drop your website ZIP into Netlify Drop.","Open your published netlify.app address. Leave paid options off."]},firebase:{url:"https://console.firebase.google.com/",name:"Firebase Hosting",summary:"Spark plan · static site. Free quota; no paid billing link.",steps:["Create your own Spark Firebase project, then open Hosting.","Follow Firebase Hosting setup and deploy the exported index.html with their CLI.","Open the assigned web.app address. Do not select Blaze."]},neocities:{url:"https://neocities.org/",name:"Neocities",summary:"Ad-free static site on a free subdomain; external features may be limited.",steps:["Create a free Neocities site.","Upload index.html from Files below in the site editor.","Open your neocities.org address. No paid custom domain needed."]},gitlab:{url:"https://gitlab.com/projects/new",name:"GitLab Pages",summary:"Static website on GitLab Free. CI or identity verification may be required.",steps:["Create a GitLab Pages project using its HTML template.","Replace public/index.html with your exported file. Commit the change.","When the Pages pipeline succeeds, open the GitLab Pages URL."]}};
  let selectedHost="fj",externalChallenge=null,externalBusy=false;
- function clearExternal(){externalChallenge=null;$("boom-code").value="";$("boom-verify").hidden=true;$("boom-result").hidden=true;$("boom-consent").checked=false;$("cf-token").value="";$("cf-account").value="";$("cf-consent").checked=false;$("cf-result").hidden=true;clearOAuth();}
+ const externalSiteKey=(provider,slug)=>provider+"-"+slug;
+ function externalProject(){return {...publicProject(model),botName:$("external-bot-name").value.trim()||"Site Assistant"}}
+ async function prepareAssistant(provider,slug,project,who){
+  if(who!==publishUser||!who?.emailVerified)throw Error("Sign in to add the site assistant.");
+  const key=await externalSiteKey(provider,slug),url="/studio/export-bot?siteKey="+encodeURIComponent(key),data=await request(url);
+  if(who!==publishUser||JSON.stringify(project)!==JSON.stringify(externalProject()))throw Error("Your page changed. Try again.");
+  const saved=await request(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({operation:"save",confirm:true,revision:data.revision,project})});
+  if(who!==publishUser||JSON.stringify(project)!==JSON.stringify(externalProject()))throw Error("Your page changed. Try again.");
+  if(!/^x_[a-f0-9]{32}$/.test(saved.id)||typeof saved.name!=="string")throw Error("Your site assistant could not be created. Try again.");
+  return {id:saved.id,name:saved.name};
+ }
+
+ let dropWorker=null,dropRun=0,dropReject=null;
+ function stopDrop(message=""){dropRun++;if(dropWorker){dropWorker.terminate();dropWorker=null} if(dropReject){dropReject(Error("Cancelled."));dropReject=null} $("drop-cancel").hidden=true;$("drop-progress").hidden=true;$("drop-publish").disabled=false;if(message)$("drop-state").textContent=message}
+ function clearDrop(){stopDrop();$("drop-controls").hidden=true;$("drop-signin").hidden=true;$("drop-consent").checked=false;$("drop-result").hidden=true;$("drop-claim").hidden=true;$("drop-expiry").hidden=true;$("drop-claim").removeAttribute("href");$("drop-result").removeAttribute("href")}
+ async function loadDrop(){
+  $("drop-panel").hidden=false;$("drop-state").textContent="Checking Cloudflare Drop…";$("provider-state").hidden=true;
+  const fail=()=>{$("drop-state").textContent="Cloudflare Drop cannot publish directly from FJ right now. Choose another host."};
+  if(!commercial){fail();return}
+  try{const first=await request("/studio/external/status");if(selectedHost!=="drop")return;if(!first.connections?.drop){fail();return}
+   await connectAuth();const status=await request("/studio/external/status");if(selectedHost!=="drop")return;
+   if(!status.connections?.drop){fail();return}
+   if(!status.verified){$("drop-state").textContent="Sign in to create a preview.";$("drop-signin").hidden=false;return}
+   $("drop-controls").hidden=false;$("drop-state").textContent="Create a free preview, then claim it on Cloudflare.";if(!$("drop-slug").value)$("drop-slug").value="site-"+crypto.randomUUID().slice(0,8);
+  }catch{if(selectedHost==="drop")fail()}
+ }
+ $("drop-cancel").onclick=()=>stopDrop("Cancelled. You can try again.");
+ $("drop-publish").onclick=async()=>{
+  if(!commercial||!publishUser?.emailVerified||!$("drop-consent").checked||dropWorker)return;
+  const slug=normalizeSlug($("drop-slug").value),who=publishUser,project=externalProject();
+  if(!slug){$("drop-state").textContent="Choose a site name.";return}
+  let payload=null;
+  const run=++dropRun,still=()=>run===dropRun&&selectedHost==="drop"&&who===publishUser;
+  const inspect=()=>JSON.stringify({accepted:true,pageCount:1,slug:normalizeSlug($("drop-slug").value),project:externalProject(),bot:payload?.bot});
+  $("drop-publish").disabled=true;$("drop-cancel").hidden=false;$("drop-result").hidden=$("drop-claim").hidden=$("drop-expiry").hidden=true;
+  $("drop-state").textContent="Starting preview…";
+  try{
+   const send=(action,body)=>request("/studio/external/oauth/drop/"+action,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+   const assistant=await prepareAssistant("drop",slug,project,who);if(!still())return;payload={accepted:true,pageCount:1,slug,project,bot:assistant.id};
+   const challenge=await send("start",payload);
+   if(!still())return;
+   if(challenge.status!=="challenge"||typeof challenge.ticket!=="string"||typeof challenge.seed!=="string"||!Number.isSafeInteger(challenge.k)||!Number.isSafeInteger(challenge.g)||challenge.k<1||challenge.g<1||challenge.k>11000||challenge.k*challenge.g>64000000||!/^[-_A-Za-z0-9]{43}=?$/.test(challenge.seed)||!Number.isFinite(challenge.expires)||challenge.expires<=Date.now()/1000||challenge.expires>Date.now()/1000+660)throw Error("Cloudflare security check unavailable.");
+   $("drop-progress").hidden=false;$("drop-progress").value=0;$("drop-state").textContent="Checking this device…";
+   const checkpoints=await new Promise((resolve,reject)=>{
+    const worker=new Worker("/studio/drop-pow-worker.js");dropWorker=worker;dropReject=reject;
+    worker.onmessage=({data})=>{if(!still()){worker.terminate();reject(Error("Cancelled."));return}if(data?.type==="progress"&&Number.isFinite(data.completed)&&Number.isFinite(data.total)&&data.total>0)$("drop-progress").value=Math.min(100,100*data.completed/data.total);else if(data?.type==="done"){worker.terminate();dropWorker=null;dropReject=null;resolve(data.checkpoints)}else if(data?.type==="error"){worker.terminate();dropWorker=null;dropReject=null;reject(Error("Security check failed. Try again."))}};
+    worker.onerror=()=>{worker.terminate();dropWorker=null;dropReject=null;reject(Error("Security check unavailable."))};
+    worker.postMessage({seed:challenge.seed,k:challenge.k,g:challenge.g});
+   });
+   if(!still())return;
+   if(inspect()!==JSON.stringify(payload)||!$("drop-consent").checked)throw Error("Your draft changed. Create the preview again.");
+   $("drop-state").textContent="Creating preview…";$("drop-cancel").hidden=true;for(const btn of document.querySelectorAll(".host-choice"))btn.disabled=true;
+   const result=await send("publish",{...payload,ticket:challenge.ticket,checkpoints});
+   if(!still())return;
+   const page=new URL(result.url),claim=new URL(result.claimUrl);
+   if(!["preview","provider_accepted"].includes(result.status)||page.protocol!=="https:"||page.username||page.password||page.port||page.search||page.hash||page.pathname!=="/"||!new RegExp("^"+slug+"\\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\\.workers\\.dev$").test(page.hostname)||claim.origin!=="https://dash.cloudflare.com"||claim.pathname!=="/claim-preview"||claim.username||claim.password||claim.hash||[...claim.searchParams.keys()].length!==1||!claim.searchParams.get("claimToken")||!Number.isFinite(result.expires)||result.expires<=Date.now()/1000)throw Error("Preview address could not be verified.");
+   if(result.status==="preview"){$("drop-result").href=page.href;$("drop-result").hidden=false;}else{$("drop-result").hidden=true;$("drop-result").removeAttribute("href");}$("drop-claim").href=claim.href;$("drop-claim").hidden=false;
+   $("drop-expiry").textContent="Claim the site within one hour to keep it. Your claim link is private.";$("drop-expiry").hidden=false;
+   $("drop-state").textContent=result.status==="preview"?"Preview is ready. Claim it to keep it.":"Cloudflare accepted the request. The preview has not been verified. Claim it directly on Cloudflare.";
+  }catch(e){if(still())$("drop-state").textContent=e.message}
+  finally{for(const btn of document.querySelectorAll(".host-choice"))btn.disabled=false;if(still())stopDrop()}
+ };
+
+ function clearExternal(){clearDrop();externalChallenge=null;$("boom-code").value="";$("boom-verify").hidden=true;$("boom-result").hidden=true;$("boom-consent").checked=false;$("cf-token").value="";$("cf-account").value="";$("cf-consent").checked=false;$("cf-result").hidden=true;clearOAuth();}
  async function loadExternal(){
   $("boom-controls").hidden=true;$("external-signin").hidden=true;
-  if(!commercial){$("external-state").textContent="Connection unavailable on this host.";return;}
-  try{const first=await request("/studio/external/status");if(!first.boomurl){$("external-state").textContent="BoomURL connection unavailable.";return;}
+  if(!commercial){$("external-state").textContent="This host cannot publish directly from FJ yet.";return;}
+  try{const first=await request("/studio/external/status");if(!first.boomurl){$("external-state").textContent="BoomURL cannot publish directly from FJ right now.";return;}
    await connectAuth(); const status=await request("/studio/external/status");if(selectedHost!=="boom")return;
    if(!status.verified){$("external-state").textContent="Sign in with a verified email.";$("external-signin").hidden=false;return;}
    $("boom-controls").hidden=false;$("external-state").textContent="We'll send a code to your verified email.";
    if(!$("boom-slug").value)$("boom-slug").value="site-"+crypto.randomUUID().slice(0,8);
-  }catch{$("external-state").textContent="BoomURL connection unavailable.";}
+  }catch{$("external-state").textContent="BoomURL cannot publish directly from FJ right now.";}
  }
  async function loadPages(){
   $("cf-controls").hidden=true;$("cf-signin").hidden=true;
-  if(!commercial){$("cf-state").textContent="Connection unavailable on this host.";return;}
-  try{const first=await request("/studio/external/status");if(!first.pages){$("cf-state").textContent="Temporary token publishing unavailable.";return;}
+  if(!commercial){$("cf-state").textContent="This host cannot publish directly from FJ yet.";return;}
+  try{const first=await request("/studio/external/status");if(!first.pages){$("cf-state").textContent="Direct connection unavailable.";return;}
    await connectAuth();const status=await request("/studio/external/status");if(selectedHost!=="pages")return;
    if(!status.verified){$("cf-state").textContent="Sign in with a verified email.";$("cf-signin").hidden=false;return;}
    $("cf-controls").hidden=false;$("cf-state").textContent="Create a narrowly scoped temporary token.";
    if(!$("cf-slug").value)$("cf-slug").value="site-"+crypto.randomUUID().slice(0,8);
-  }catch{$("cf-state").textContent="Temporary token publishing unavailable.";}
+  }catch{$("cf-state").textContent="Direct connection unavailable.";}
  }
  async function pagesAction(){
   if(externalBusy||!publishUser?.emailVerified)return;
@@ -466,7 +540,7 @@ if(typeof document!=="undefined"){
     $("oauth-state").textContent="Checking the account…";
     try{const r=await oauthRequest(provider,"finish",{state:s.state,code:data.code,verifier:s.verifier});if(generation!==oauthGeneration||who!==publishUser||provider!==currentProvider())return;
      if(!Array.isArray(r.accounts)||!r.accounts.length||typeof r.ticket!=="string")throw Error("No eligible account found.");
-     oauthConnection={provider,ticket:r.ticket,expires:r.expires,who};$("oauth-account").replaceChildren(...r.accounts.map(a=>Object.assign(document.createElement("option"),{value:a.id,textContent:a.name})));$("oauth-ready").hidden=false;$("oauth-connect").hidden=true;$("oauth-state").textContent="Connected. Choose an account and publish.";
+     oauthConnection={provider,ticket:r.ticket,expires:r.expires,who};$("oauth-account").replaceChildren(...r.accounts.map(a=>Object.assign(document.createElement("option"),{value:a.id,textContent:a.name})));$("oauth-ready").hidden=false;$("oauth-connect").hidden=true;$("oauth-account").hidden=r.accounts.length===1;document.querySelector('label[for="oauth-account"]').hidden=r.accounts.length===1;$("oauth-state").textContent="Connected. Choose an account and publish.";
     }catch(e){if(generation===oauthGeneration)$("oauth-state").textContent=e.message;}finally{$("oauth-connect").disabled=false;}
    };
    oauthTimeout=setTimeout(()=>{if(generation===oauthGeneration){clearOAuth();$("oauth-state").textContent="Sign-in expired. Connect again.";$("oauth-connect").disabled=false;}},600000);
@@ -481,11 +555,11 @@ if(typeof document!=="undefined"){
   }catch{$("oauth-state").textContent="Allow the GitHub approval tab and try again.";}
  };
  $("oauth-publish").onclick=async()=>{
-  const conn=oauthConnection,slug=normalizeSlug($("oauth-slug").value),bot=exportChoice();if(externalBusy||!conn||conn.who!==publishUser)return;
+  const conn=oauthConnection,slug=normalizeSlug($("oauth-slug").value),project=externalProject();if(externalBusy||!conn||conn.who!==publishUser)return;
   if(!slug||!$("oauth-consent").checked||(conn.provider==="github"&&!$("oauth-personal").checked)){$("oauth-state").textContent=conn.provider==="github"?"Confirm personal, public publishing and choose an address.":"Choose an address and confirm public publishing.";return;}
   if(Date.now()/1000>=conn.expires){clearOAuth();$("oauth-connect").hidden=false;$("oauth-state").textContent="Connection expired. Connect again.";return;}
   const generation=oauthGeneration;let pending=false;externalBusy=true;$("oauth-publish").disabled=true;$("oauth-disconnect").disabled=true;$("oauth-state").textContent="Publishing…";
-  try{const r=await oauthRequest(conn.provider,conn.installationUrl?"resume":"publish",{ticket:conn.ticket,accountId:$("oauth-account").value,accepted:true,pageCount:1,slug,project:publicProject(model),bot:typeof bot==="object"?bot.id:!!bot,...(conn.provider==="github"?{personalUse:true}:{})});if(generation!==oauthGeneration||conn.who!==publishUser)return;
+  try{const assistant=await prepareAssistant(conn.provider,slug,project,conn.who);if(generation!==oauthGeneration||conn.who!==publishUser)return;const r=await oauthRequest(conn.provider,conn.installationUrl?"resume":"publish",{ticket:conn.ticket,accountId:$("oauth-account").value,accepted:true,pageCount:1,slug,project,bot:assistant.id,...(conn.provider==="github"?{personalUse:true}:{})});if(generation!==oauthGeneration||conn.who!==publishUser)return;
    if(conn.provider==="github"&&r.status==="installation_required"){
     const u=new URL(r.installationUrl);if(u.origin!=="https://github.com"||u.search||u.hash||u.username||u.password||!/^\/apps\/[a-z0-9][a-z0-9-]+\/installations\/new$/.test(u.pathname)||typeof r.ticket!=="string"||r.repository.toLowerCase()!==($("oauth-account").value+"/"+slug).toLowerCase())throw Error("Unexpected repository approval request.");
     pending=true;oauthConnection={...conn,ticket:r.ticket,expires:r.expires,installationUrl:u.href};$("github-repository").textContent=r.repository;$("github-install").hidden=false;$("oauth-slug").readOnly=true;$("oauth-account").disabled=true;$("oauth-publish").textContent="Continue publishing";$("oauth-state").textContent="GitHub needs permission for your new repository.";return;
@@ -493,52 +567,67 @@ if(typeof document!=="undefined"){
    const u=new URL(r.url),suffix=conn.provider==="pages"?".pages.dev":".netlify.app";
    const hostOK=conn.provider==="github"?u.hostname===$("oauth-account").value.toLowerCase()+".github.io"&&u.pathname==="/"+slug+"/":u.pathname==="/"&&(u.hostname===slug+suffix||conn.provider==="pages"&&u.hostname.startsWith(slug+"-")&&u.hostname.endsWith(suffix));
    if(u.protocol!=="https:"||u.username||u.password||u.port||u.search||u.hash||!hostOK)throw Error("Unexpected website address.");
-   $("oauth-result").href=u.href;$("oauth-result").hidden=false;$("oauth-state").textContent=r.status==="published"?"Published.":conn.provider==="github"?"GitHub accepted. Pages may take up to 10 minutes.":"Provider accepted. Check your website.";
+   if(r.status==="published"){$("oauth-result").href=u.href;$("oauth-result").hidden=false;}else{$("oauth-result").hidden=true;$("oauth-result").removeAttribute("href");}$("oauth-state").textContent=r.status==="published"?"Published.":conn.provider==="github"?"GitHub accepted. Pages may take up to 10 minutes.":"Provider accepted. Public link not verified yet.";
   }catch(e){if(generation===oauthGeneration)$("oauth-state").textContent=e.message;}finally{externalBusy=false;$("oauth-publish").disabled=false;$("oauth-disconnect").disabled=false;if(generation===oauthGeneration&&!pending){oauthConnection=null;$("oauth-ready").hidden=true;$("oauth-connect").hidden=false;$("github-install").hidden=true;$("oauth-slug").readOnly=false;$("oauth-account").disabled=false;$("oauth-publish").textContent="Publish";}}
  };
  $("oauth-disconnect").onclick=async()=>{const c=oauthConnection;clearOAuth();$("oauth-connect").hidden=false;$("oauth-state").textContent="Disconnected.";if(c)try{await oauthRequest(c.provider,"disconnect",{ticket:c.ticket})}catch{}};
- function externalPayload(){const bot=exportChoice();return {accepted:$("boom-consent").checked,pageCount:1,slug:normalizeSlug($("boom-slug").value),project:publicProject(model),bot:typeof bot==="object"?bot.id:!!bot};}
+ function externalPayload(bot){return {accepted:$("boom-consent").checked,pageCount:1,slug:normalizeSlug($("boom-slug").value),project:externalProject(),bot};}
  async function boomAction(publish){
   if(externalBusy||!publishUser?.emailVerified)return;
-  const payload=externalPayload(),serialized=JSON.stringify(payload),who=publishUser;
+  let payload=externalPayload(externalChallenge?.bot),serialized=JSON.stringify(payload);const who=publishUser;
   if(!payload.accepted||!payload.slug){$("external-state").textContent="Choose an address and accept the terms.";return;}
   if(publish&&(!externalChallenge||externalChallenge.fingerprint!==serialized||!/^\d{6}$/.test($("boom-code").value))){$("external-state").textContent="Enter a valid code for this unchanged page.";return;}
   externalBusy=true;$("boom-code-request").disabled=$("boom-send").disabled=true;
-  try{const body=publish?{...payload,challenge:externalChallenge.id,code:$("boom-code").value}:payload;
+  try{if(!publish){const assistant=await prepareAssistant("boomurl",payload.slug,payload.project,who);if(who!==publishUser||selectedHost!=="boom")return;payload=externalPayload(assistant.id);serialized=JSON.stringify(payload);}
+   const body=publish?{...payload,challenge:externalChallenge.id,code:$("boom-code").value}:payload;
    $("boom-code").value="";if(publish){externalChallenge=null;$("boom-verify").hidden=true;}
    $("external-state").textContent=publish?"Publishing…":"Sending code…";
    const r=await request("/studio/external/boomurl/"+(publish?"publish":"request"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
    if(who!==publishUser||selectedHost!=="boom")return;
-   if(!publish){externalChallenge={id:r.challenge,fingerprint:serialized};$("boom-verify").hidden=false;$("boom-code").focus();$("external-state").textContent="Enter the code from your email.";}
-   else{const u=new URL(r.url);if(u.protocol!=="https:"||u.username||u.password||u.search||u.hash||!((u.hostname===payload.slug+".boomurl.me"&&u.pathname==="/")||(u.hostname==="boomurl.me"&&["/"+payload.slug,"/"+payload.slug+"/"].includes(u.pathname))))throw Error("Unexpected public address.");$("boom-result").href=u.href;$("boom-result").hidden=false;$("external-state").textContent=(r.status==="published"?"Published.":"Provider accepted; check the public link.")+(r.temporaryKeyRevoked===false?" Revoke the temporary FJ-Studio key in BoomURL settings.":"");}
+   if(!publish){externalChallenge={id:r.challenge,fingerprint:serialized,bot:payload.bot};$("boom-verify").hidden=false;$("boom-code").focus();$("external-state").textContent="Enter the code from your email.";}
+   else{const u=new URL(r.url);if(u.protocol!=="https:"||u.username||u.password||u.search||u.hash||!((u.hostname===payload.slug+".boomurl.me"&&u.pathname==="/")||(u.hostname==="boomurl.me"&&["/"+payload.slug,"/"+payload.slug+"/"].includes(u.pathname))))throw Error("Unexpected public address.");if(r.status==="published"){$("boom-result").href=u.href;$("boom-result").hidden=false;}else{$("boom-result").hidden=true;$("boom-result").removeAttribute("href");}$("external-state").textContent=(r.status==="published"?"Published.":"Provider accepted; public link not verified.")+(r.temporaryKeyRevoked===false?" Revoke the temporary FJ-Studio key in BoomURL settings.":"");}
   }catch(e){if(who===publishUser&&selectedHost==="boom")$("external-state").textContent=e.message;}
   finally{externalBusy=false;$("boom-code-request").disabled=$("boom-send").disabled=false;}
  }
  $("boom-code-request").onclick=()=>boomAction(false);$("boom-send").onclick=()=>boomAction(true);
  function chooseHost(host){
   if(selectedHost!==host||host==="more")clearExternal();selectedHost=host;
-  for(const id of ["fj","drop","pages","boom","more"])$("host-"+id).setAttribute("aria-pressed",String(id===host));
+  const selected=host==="more"?$("other-host").value:host;
+  for(const id of ["signin","drop-signin","external-signin","oauth-signin","profile-login"]){const a=$(id);if(a)a.href="/sign-in/?next="+encodeURIComponent("/studio/?step=publish&host="+selected)}
+  for(const btn of document.querySelectorAll(".host-choice"))btn.setAttribute("aria-pressed",String(btn.dataset.host===selected));
+  $("host-more").setAttribute("aria-pressed",String(host==="more"));
   const fj=host==="fj",drop=host==="drop",pages=host==="pages",boom=host==="boom",more=host==="more";
-  $("fj-plan").hidden=!fj;$("independent").hidden=fj;$("more-hosts").hidden=!more;$("boom-publish").hidden=!boom;$("cf-publish").hidden=!pages;
+  $("fj-plan").hidden=!fj;$("independent").hidden=fj;$("drop-panel").hidden=!drop;$("more-hosts").hidden=true;$("boom-publish").hidden=!boom;$("cf-publish").hidden=true;
   $("drop-steps").hidden=!drop;$("pages-steps").hidden=!pages;$("other-steps").hidden=!(more||boom);
   const other=more?extraHosts[$("other-host").value]:boom?{url:"https://boomurl.com/",name:"BoomURL",summary:"Free static site with a small ad. Provider limits apply.",steps:["Open BoomURL and upload the exported HTML or folder.","Choose a name and confirm your email code.","Open your public address. Skip ad-free paid hosting."]}:null;
   $("open-provider").href=other?other.url:drop?"https://www.cloudflare.com/drop/":"https://dash.cloudflare.com/?to=/:account/workers-and-pages";
   $("open-provider").textContent=other?"Open "+other.name:drop?"Open Drop":"Open Pages";
-  $("external-summary").textContent=other?other.summary:drop?"Free preview. Claim to keep it.":"Free static hosting in your Cloudflare account.";
-  $("provider-state").hidden=!(drop||pages||more);$("provider-state").textContent=pages?"Account connection not configured. Advanced token publishing is available when enabled.":"Account connection not configured yet.";$("advanced-host").open=false;$("cf-publish").open=false;
+  $("provider-heading").textContent=other?other.name:drop?"Cloudflare Drop":"Cloudflare Pages";
+  $("external-summary").textContent=other?other.summary:drop?"Free preview; claim to keep it.":"Free hosting in your Cloudflare account.";
+  $("provider-state").hidden=!(drop||pages||more);$("provider-state").textContent="Direct publishing is not available from FJ yet. Choose another host.";$("advanced-host").open=false;$("cf-publish").open=false;
   $("other-steps").replaceChildren(...(other?.steps||[]).map(t=>Object.assign(document.createElement("li"),{textContent:t})));
-  chooseView(fj);if(boom)loadExternal();else if(pages||more)loadOAuth();if(pages)loadPages();
+  chooseView(fj);if(boom)loadExternal();else if(drop)loadDrop();else if(pages||more)loadOAuth();
  }
- for(const id of ["fj","drop","pages","boom","more"])$("host-"+id).onclick=()=>chooseHost(id);
+ for(const btn of document.querySelectorAll(".host-choice"))btn.onclick=()=>{const id=btn.dataset.host;if(Object.hasOwn(extraHosts,id)){$("other-host").value=id;chooseHost("more");}else chooseHost(id);};
+ $("host-more").onclick=()=>chooseHost("more");
+ const chosenParam=new URLSearchParams(location.search).get("host");
+ if(chosenParam&&document.querySelector(".host-choice[data-host='"+CSS.escape(chosenParam)+"']")){if(Object.hasOwn(extraHosts,chosenParam)){$("other-host").value=chosenParam;chooseHost("more")}else chooseHost(chosenParam)}
+
  $("other-host").onchange=()=>chooseHost("more");
  function showStep(step,scroll=true){
   if(!['style','details','content','preview','publish'].includes(step))return;
-  if(step==="publish")chooseView(!$("fj-plan").hidden);
+  if(step==="publish")chooseView(!$("fj-plan").hidden);else if(step==="preview")renderPreview();
   document.body.dataset.step=step;for(const tab of document.querySelectorAll('.steps [data-step]'))tab.setAttribute('aria-pressed',String(tab.dataset.step===step));
   for(const section of document.querySelectorAll('.editor-step'))section.hidden=section.id!=='step-'+step;
-  if(scroll)document.querySelector('.steps').scrollIntoView({block:'start',behavior:'smooth'});
+  const order=['style','details','content','preview','publish'],i=order.indexOf(step);
+  $("step-back").hidden=i===0; $("step-next").hidden=i===order.length-1;
+  $("step-next").textContent=step==='content'?'Preview':'Next';
+  $("step-back").onclick=()=>showStep(order[Math.max(0,i-1)]);
+  $("step-next").onclick=()=>showStep(order[Math.min(order.length-1,i+1)]);
+  if(scroll)document.querySelector('.steps').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
  }
  for(const tab of document.querySelectorAll('.steps [data-step]'))tab.addEventListener('click',()=>showStep(tab.dataset.step));
+ $("preview-edit").onclick=()=>showStep('details');$("preview-publish").onclick=()=>showStep('publish');
  $("publish").addEventListener("click",publishPage);$("publish-top").addEventListener("click",()=>showStep('publish'));const requestedStep=new URLSearchParams(location.search).get('step');showStep(['style','details','content','preview','publish'].includes(requestedStep)?requestedStep:'style',false);
  $("copy-published").addEventListener('click',async()=>{if($("published-link").hidden)return;try{await navigator.clipboard.writeText($("published-link").href);renderPublish('Public URL copied.')}catch{renderPublish('Copy the verified public URL using the link.')}});
  sync();refreshPublish();

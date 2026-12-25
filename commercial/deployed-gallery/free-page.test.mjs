@@ -10,7 +10,7 @@ test('free policy, terms, verified identity, immutable ownership, retry, schedul
  assert.match(info.termsText,/No scheduled expiry/);
  for(const uid of [null,'unverified'])assert.equal((await publish(uid,'no')).status,401);
  assert.equal((await publish('one','stale',{acceptedTermsVersion:'free-pilot-v1'})).status,400);
- const data=await(await approve('one','free-one')).json();
+ const data=await(await publish('one','free-one')).json();
  assert.deepEqual(data,{status:'published',url:pub+'/s/free-one'});
  assert.equal((await publish('one','free-one')).status,200);
  assert.equal((await publish('other','free-one')).status,409);
@@ -57,7 +57,7 @@ test('bounded owner grants without changing annual contracts, account cap and fu
  }
  assert.equal((await(await api('another')).json()).capacityFull,true);
  assert.equal((await publish(owner,'fourth')).status,409);
- assert.equal((await publish('another','fourth')).status,403);
+ assert.equal((await publish('another','fourth')).status,409);
  assert.equal((await submit('another','fourth')).status,409);
  assert.equal((await publish(owner,'second')).status,200);
  assert.equal(sql.prepare("SELECT COUNT(*) n FROM merchant_orders").get().n,0);
@@ -80,10 +80,10 @@ test('simultaneous requests, disabled routes, abuse checks, no false success on 
  const {e,publish,api,sql,view,approve}=fixture();
  assert.equal((await publish('one','unsafe',{project:{...project,description:'https://outside.example/'}})).status,400);
  assert.equal((await publish('one','unsafe',{project:{...project,notes:'not public'}})).status,400);
- await Promise.all(['a1','a2'].map(slug=>approve('one',slug)));
+ await Promise.all(['a1','a2'].map(slug=>publish('one',slug)));
  assert.equal(sql.prepare("SELECT COUNT(*) n FROM studio_sites").get().n,1);
  e.PUBLICATION_PROBE={fetch:async()=>Response.json({verified:false})};
- const pending=await approve('two','beta');assert.equal(pending.status,202);
+ const pending=await publish('two','beta');assert.equal(pending.status,202);
  assert.equal((await pending.json()).url,undefined);
  e.PUBLICATION_ENABLED='false';assert.equal((await view('beta')).status,503);
 });

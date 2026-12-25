@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync,readdirSync} from 'node:fs';
 import {makeWorker} from './worker.mjs';
-import {FREE_VERSION,FREE_TERMS} from './studio.mjs';
+import {createHash} from 'node:crypto';
+import {FREE_VERSION,FREE_TERMS,validate,publicFacts} from './studio.mjs';
 import renderer from './public-worker.mjs';
 export const host='https://fj-studio-commerce.jimyass.workers.dev',pub='https://fj-studio-public.jimyass.workers.dev';
 export const owner=readFileSync(new URL('./starter.mjs',import.meta.url),'utf8').match(/u\.sub==='([A-Za-z0-9]+)'/)[1];
@@ -20,7 +21,7 @@ export function fixture(cap=10){
   const r=await renderer.fetch(new Request(url),e);
   return Response.json({url,siteId,verified:r.ok&&r.headers.get('X-FJ-Publication-ID')===siteId&&r.headers.get('Content-Security-Policy').includes("form-action 'none'")});
  }};
- const api=(uid,body)=>w.fetch(new Request(host+'/studio/'+(body?'publish':'status'),{method:body?'POST':'GET',headers:{Origin:host,...(uid?{Authorization:'Bearer '+uid}:{})},body:body?JSON.stringify(body):undefined}),e);
+ const api=(uid,body)=>w.fetch(new Request(host+'/studio/'+(body?'publish':'status'),{method:body?'POST':'GET',headers:{Origin:host,...(body?{'Content-Type':'application/json'}:{}),...(uid?{Authorization:'Bearer '+uid}:{})},body:body?JSON.stringify(body):undefined}),e);
  const publish=(uid,slug,extra={})=>api(uid,{slug,pageCount:1,project,acceptedTermsVersion:uid===owner?'owner-open-v2':FREE_VERSION,...extra});
  const review=(uid,body,origin=host)=>w.fetch(new Request(host+'/studio/reviews',{method:body?'POST':'GET',headers:{Origin:origin,'Content-Type':'application/json',...uid?{Authorization:'Bearer '+uid}:{}},body:body?JSON.stringify(body):undefined}),e);
  const submit=(uid,slug,extra={})=>review(uid,{operation:'request',confirm:true,acceptedTermsVersion:FREE_VERSION,pageCount:1,project,slug,...extra});
@@ -31,3 +32,6 @@ export function fixture(cap=10){
  };
  return {sql,db,w,e,api,view,publish,now,review,submit,approve};
 }
+
+// Local fixtures only. Provider upload tests carry real, bound scoped assistant IDs.
+export function seedExportProfile(f,uid,key,draft=project){const id='x_'+createHash('sha256').update(uid+':'+key).digest('hex').slice(0,32);const p=validate({slug:'export',pageCount:1,project:{...draft,botName:'Site Assistant'}});const snap=JSON.stringify(publicFacts(p));f.sql.prepare('INSERT INTO studio_export_bot_sites(uid,site_key,public_id,snapshot,revision,changed,day,saves) VALUES(?,?,?,?,1,1,1,1)').run(uid,key,id,snap);return id;}

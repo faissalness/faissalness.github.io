@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {fixture,host,project} from './studio-fixture.mjs';
+import {fixture,host,project,seedExportProfile} from './studio-fixture.mjs';
 import {oauthRoute,oauthStatus,callbackPage} from './oauth-hosts.mjs';
 const user={sub:'u1',email_verified:true,email:'user@example.com'},uat='ghu_synthetic_app_user_token',iat='ghs_synthetic_installation_token';
 const key=await crypto.subtle.generateKey({name:'RSASSA-PKCS1-v1_5',modulusLength:2048,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['sign','verify']);
@@ -22,7 +22,7 @@ async function setup(mode='selected'){
  };
  const api=(a,d,u=user,origin=host)=>oauthRoute(new Request(host+'/studio/external/oauth/github/'+a,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify(d)}),f.e,u,r=>r.json(),fx);
  const start=await api('start',{consent:true});assert(!new URL(start.authorizationUrl).searchParams.get('scope'));assert.equal(new URL(start.authorizationUrl).searchParams.get('code_challenge_method'),'S256');const r=await api('finish',{state:start.state,verifier:start.verifier,code:'synthetic-github-code'});
- const publish={ticket:r.ticket,accountId:'alice-example',accepted:true,pageCount:1,slug:'test-site',project,bot:true,personalUse:true};assert.deepEqual(r.accounts,[{id:'alice-example',name:'alice-example'}]);assert.doesNotMatch(JSON.stringify(r),/ghu_|never-store-refresh|private-auth-email/);
+ const publish={ticket:r.ticket,accountId:'alice-example',accepted:true,pageCount:1,slug:'test-site',project,bot:seedExportProfile(f,user.sub,'github-test-site'),personalUse:true};assert.deepEqual(r.accounts,[{id:'alice-example',name:'alice-example'}]);assert.doesNotMatch(JSON.stringify(r),/ghu_|never-store-refresh|private-auth-email/);
  return {...f,api,publish,calls,setMode:x=>mode=x,html:()=>html};
 }
 test('GitHub Pages creates only a new personal repo, scopes token, verifies marker and revokes both tokens',async()=>{const f=await setup();assert(oauthStatus(f.e).github);let count=f.calls.length;await assert.rejects(()=>f.api('publish',{...f.publish,personalUse:false}),{status:400});assert.equal(f.calls.length,count);const r=await f.api('publish',f.publish);assert.equal(r.status,'published');assert.equal(r.connectionRevoked,true);assert.equal(r.repositoryTokenRevoked,true);assert.match(f.html(),/fj-publication/);assert.doesNotMatch(f.html(),/ghu_|ghs_|user@example.com/);await assert.rejects(()=>f.api('publish',f.publish),{status:409});});

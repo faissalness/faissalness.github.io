@@ -2,6 +2,7 @@ import {blake3} from './vendor/noble-hashes/blake3.js';
 import {validate} from './studio.mjs';
 import {renderExport,validEmail,internationalNumber} from './asset-overrides/studio/hosted-view.mjs';
 import {publicFacts} from './studio.mjs';
+import {findOwnedExportBot} from './export-bot.mjs';
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 const enc=new TextEncoder();
 const slugOK=s=>typeof s==='string'&&/^[a-z0-9][a-z0-9-]{1,39}$/.test(s)&&!s.endsWith('-');
@@ -24,20 +25,19 @@ function siteURL(raw,slug){
  if(u.hostname==='boomurl.me'&&(u.pathname==='/'+slug||u.pathname==='/'+slug+'/'))return u.href;
  }catch{}return null;
 }
-export async function pageHTML(db,user,data){
+export async function pageHTML(db,user,data,provider){
  if(!slugOK(data.slug))throw fail(400,'Choose a 2–40 character address.');
  const p=validate({slug:data.slug,pageCount:1,project:data.project});
  let bot=false;
- if(data.bot===true)bot=true;
- else if(typeof data.bot==='string'){
-  const row=await db.prepare('SELECT public_id,snapshot FROM studio_export_bots WHERE uid=?').bind(user.sub).first();
-  if(!row||row.public_id!==data.bot||!row.snapshot)throw fail(409,'Update your site assistant first.');
+ if(typeof data.bot==='string'){
+  const row=await findOwnedExportBot(db,user.sub,data.bot);
+  if(!row||row.public_id!==data.bot||!row.snapshot||!(provider?row.site_key===provider+'-'+data.slug:row.site_key?.endsWith('-'+data.slug)))throw fail(409,'Update your site assistant first.');
   let snapshot;try{snapshot=JSON.parse(row.snapshot)}catch{throw fail(409,'Update your site assistant first.');}
   // Match the exact public facts, not private draft notes or the browser-supplied label.
   const factProject={...p,botName:snapshot.name,contact:validEmail(p.contact)?p.contact:'',phone:internationalNumber(p.phone)?'+'+internationalNumber(p.phone):'',whatsapp:internationalNumber(p.whatsapp)?'+'+internationalNumber(p.whatsapp):'',blocks:p.blocks.map(b=>({...b,title:b.title||'Info'}))};
   if(JSON.stringify(publicFacts(factProject))!==row.snapshot)throw fail(409,'Draft changed. Update your site assistant first.');
   bot={id:row.public_id,name:snapshot.name};
- }else if(data.bot!==false&&data.bot!==undefined)throw fail(400,'Invalid assistant choice.');
+ }else throw fail(409,'Publish a site-specific assistant with this page first.');
  return renderExport(p,bot);
 }
 // Unique label only, never revoke a pre-existing key. Some provider metadata responses omit a key ID.
@@ -60,7 +60,7 @@ export async function externalHost(req,e,user,readBody,fetcher=fetch){
  if(req.method!=='POST'||req.headers.get('Origin')!==e.COMMERCE_ORIGIN||!/^application\/json(?:;|$)/i.test(req.headers.get('Content-Type')||''))throw fail(403,'Use Studio to publish.');
  const data=await readBody(req);
  if(!data||data.accepted!==true||data.pageCount!==1||!slugOK(data.slug)||Object.keys(data).some(k=>!['accepted','pageCount','slug','project','bot','challenge','code'].includes(k)))throw fail(400,'Review your public page and accept the provider terms.');
- const {html,marker}=await tagged(await pageHTML(db,user,data)),fingerprint=await digest(JSON.stringify([user.email,data.slug,html])),uid=user.sub,now=epoch(),day=Math.floor(now/86400);
+ const {html,marker}=await tagged(await pageHTML(db,user,data,'boomurl')),fingerprint=await digest(JSON.stringify([user.email,data.slug,html])),uid=user.sub,now=epoch(),day=Math.floor(now/86400);
  if(path==='/studio/external/boomurl/request'){
   if(data.code!==undefined||data.challenge!==undefined)throw fail(400,'Request a new code.');
   const nonce=crypto.randomUUID();
@@ -118,7 +118,7 @@ async function publishPages(req,e,user,readBody,fetcher,enabled){
  return deployPages(e,user,d,fetcher,d.token);
 }
 export async function deployPages(e,user,d,fetcher,token,rateLimited=false){
- const {html,marker}=await tagged(await pageHTML(e.COMMERCE_DB,user,d)),now=epoch(),day=Math.floor(now/86400),uid='pages:'+user.sub,attempt=crypto.randomUUID();
+ const {html,marker}=await tagged(await pageHTML(e.COMMERCE_DB,user,d,'pages')),now=epoch(),day=Math.floor(now/86400),uid='pages:'+user.sub,attempt=crypto.randomUUID();
  if(!rateLimited){
  const rate=await e.COMMERCE_DB.prepare(`INSERT INTO studio_external_attempts(uid,day,requests,last_request,challenge,fingerprint,expires,attempts)
  SELECT ?,?,1,?,?,?,0,1 WHERE (SELECT COALESCE(SUM(requests),0) FROM studio_external_attempts WHERE day=?)<50

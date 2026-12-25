@@ -1,3 +1,4 @@
+import {dropReady,dropRoute} from './drop-host.mjs';
 import {githubConfig,githubAccounts,revokeGitHub,prepareGitHub,selectedInstallation,installURL,deployGitHub} from './github-host.mjs';
 import {cf,deployPages,pageHTML,tagged,verifiedView} from './external-hosts.mjs';
 const fail=(status,message)=>Object.assign(new Error(message),{status});
@@ -20,7 +21,7 @@ function config(e,p){
  if(cf&&(typeof scope!=='string'||scope.split(' ').sort().join(' ')!=='account.read pages.write'))return null;
  return {id,secret,scope,pkce:cf,auth:cf?'https://dash.cloudflare.com/oauth2/auth':'https://app.netlify.com/authorize',exchange:cf?'https://dash.cloudflare.com/oauth2/token':'https://api.netlify.com/oauth/token',callback:e.COMMERCE_ORIGIN+'/studio/external/callback/'+p};
 }
-export function oauthStatus(e){return {pages:!!config(e,'pages'),netlify:!!config(e,'netlify'),github:!!config(e,'github'),drop:false,firebase:false,neocities:false,gitlab:false};}
+export function oauthStatus(e){return {pages:!!config(e,'pages'),netlify:!!config(e,'netlify'),github:!!config(e,'github'),drop:dropReady(e),firebase:false,neocities:false,gitlab:false};}
 async function seal(e,payload){const key=await crypto.subtle.importKey('raw',await sha(e.STUDIO_OAUTH_SEAL_KEY),'AES-GCM',false,['encrypt']);const iv=crypto.getRandomValues(new Uint8Array(12));const ciphertext=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:enc.encode('fj-host-v1')},key,enc.encode(JSON.stringify(payload)));return b64(iv)+'.'+b64(new Uint8Array(ciphertext));}
 async function unseal(e,s){try{if(typeof s!=='string'||s.length>20000||!/^[-_a-zA-Z0-9]+\.[-_a-zA-Z0-9]+$/.test(s))throw Error();const [iv,data]=s.split('.');const key=await crypto.subtle.importKey('raw',await sha(e.STUDIO_OAUTH_SEAL_KEY),'AES-GCM',false,['decrypt']);return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(iv),additionalData:enc.encode('fj-host-v1')},key,bytes(data))));}catch{throw fail(409,'Connection expired. Connect your account again.');}}
 async function request(fetcher,url,{method='GET',token,body,form=false,binary=false}={}){let r;try{r=await fetcher(url,{method,headers:{Accept:'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(body?{'Content-Type':form?'application/x-www-form-urlencoded':binary?'application/octet-stream':'application/json'}:{})},...(body?{body:form||binary?body:JSON.stringify(body)}:{}),redirect:'error',signal:AbortSignal.timeout(8000)})}catch{throw fail(503,'Provider unavailable. Try again later.');}if(r.status===429)throw fail(429,'Provider rate limit reached. Try later.');let json={};try{json=await r.json()}catch{}return {ok:r.ok,status:r.status,json};}
@@ -30,7 +31,7 @@ async function netAccounts(fetcher,token){const r=await request(fetcher,NET+'/ac
 async function revokeCF(fetcher,c,token){try{const r=await request(fetcher,'https://dash.cloudflare.com/oauth2/revoke',{method:'POST',form:true,body:new URLSearchParams({token,client_id:c.id,client_secret:c.secret}).toString()});return r.ok;}catch{return false;}}
 async function deployNetlify(fetcher,e,user,d,t){
  const teams=await netAccounts(fetcher,t);if(!teams.some(a=>a.id===d.accountId))throw fail(403,'Select a currently verified Netlify Free team.');
- const {html,marker}=await tagged(await pageHTML(e.COMMERCE_DB,user,d)),hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-1',enc.encode(html))),b=>b.toString(16).padStart(2,'0')).join('');
+ const {html,marker}=await tagged(await pageHTML(e.COMMERCE_DB,user,d,'netlify')),hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-1',enc.encode(html))),b=>b.toString(16).padStart(2,'0')).join('');
  // Only create a new project in the selected free team. Never overwrite an existing project.
  const site=await request(fetcher,NET+'/'+encodeURIComponent(d.accountId)+'/sites',{method:'POST',token:t,body:{name:d.slug}});
  if(!site.ok||!safeID(site.json.id)||site.json.name!==d.slug)throw fail(site.status===409?409:502,'Netlify did not create this address. Check your account.');
@@ -48,7 +49,7 @@ export function callbackPage(req){
  return new Response(`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Return to FJ Studio</title><style nonce="${nonce}">:root{color-scheme:dark;font:16px system-ui;background:#080808;color:#f2f2f2}main{max-width:28rem;margin:20vh auto;padding:24px}h1{font-size:1.6rem}p{color:#aaa}</style><body><main><h1>Return to FJ Studio</h1><p>You can close this tab.</p></main><script nonce="${nonce}">${script}</script></body></html>`,{headers:{'Content-Type':'text/html;charset=utf-8','Content-Security-Policy':"default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'nonce-"+nonce+"'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",'Cache-Control':'no-store','Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff'}});
 }
 export async function oauthRoute(req,e,user,readBody,fetcher=fetch){
- const path=new URL(req.url).pathname,match=path.match(/^\/studio\/external\/oauth\/(pages|netlify|github)\/(start|finish|publish|disconnect|resume)$/);if(!match)throw fail(404,'Not found');
+ const path=new URL(req.url).pathname;if(path.startsWith('/studio/external/oauth/drop/'))return dropRoute(req,e,user,readBody,fetcher,seal,unseal);const match=path.match(/^\/studio\/external\/oauth\/(pages|netlify|github)\/(start|finish|publish|disconnect|resume)$/);if(!match)throw fail(404,'Not found');
  const [,provider,action]=match,c=config(e,provider);if(!c)throw fail(503,'Provider connection is not configured.');
  if(!user?.sub||user.email_verified!==true)throw fail(401,'Sign in with a verified FJ account.');
  if(req.method!=='POST'||req.headers.get('Origin')!==e.COMMERCE_ORIGIN||!/^application\/json(?:;|$)/i.test(req.headers.get('Content-Type')||''))throw fail(403,'Use Studio to connect a provider.');
@@ -77,7 +78,7 @@ export async function oauthRoute(req,e,user,readBody,fetcher=fetch){
  if(action==='publish'||action==='resume'){
   if(d.accepted!==true||d.pageCount!==1||!slug(d.slug)||!ticket.accounts.includes(d.accountId)||Object.keys(d).some(k=>!['ticket','accountId','accepted','pageCount','slug','project','bot',...(provider==='github'?['personalUse']:[])].includes(k)))throw fail(400,'Select an account and confirm public publishing.');
   if(provider==='github'&&d.personalUse!==true)throw fail(400,'GitHub Pages is personal/noncommercial only.');
-  await pageHTML(db,user,d); // Validate before consuming connection.
+  await pageHTML(db,user,d,provider); // Validate before consuming connection.
  }
  if(provider==='github'){
   const initial=!ticket.repository,actionOK=initial?['publish','disconnect'].includes(action):['resume','disconnect'].includes(action);
@@ -97,7 +98,7 @@ export async function oauthRoute(req,e,user,readBody,fetcher=fetch){
    }
   }else{
    repo=ticket.repository;if(repo.owner.toLowerCase()!==d.accountId.toLowerCase()||repo.name!==d.slug)throw fail(409,'The connected repository does not match your new page.');
-   const page=await tagged(await pageHTML(db,user,d));if(page.marker!==repo.marker)throw fail(409,'The draft changed. Reconnect using a new repository name.');html=page.html;
+   const page=await tagged(await pageHTML(db,user,d,provider));if(page.marker!==repo.marker)throw fail(409,'The draft changed. Reconnect using a new repository name.');html=page.html;
    const pending=await db.prepare('SELECT attempts FROM studio_external_attempts WHERE uid=? AND challenge=? AND expires>?').bind(uid,ticket.state,t).first();if(pending?.attempts!==3)throw fail(409,'Connection already used.');
    installation=await selectedInstallation(fetcher,c,ticket.token,repo);
    if(!installation)return {status:'installation_required',repository:repo.owner+'/'+repo.name,installationUrl:installURL(c),ticket:d.ticket,expires:ticket.expires};

@@ -12,14 +12,14 @@ export const catalog = [
     "title": "Studio",
     "path": "/studio/",
     "keywords": "create build website page deploy drag drop template export publish host portfolio preview backup restaurant cafe menu catalog catalogue booking website shop organization personal creator hours",
-    "help": "Choose a template or describe your page, then select Start with template. Add public contact details, hours or a service area. Drag to arrange sections, then check Mobile preview. Save an editable JSON backup, then choose PUBLISH to open the separate hosted Studio. Sign in with a verified account, choose Open Studio, restore your backup and review public content. One eligible page is free with no scheduled expiry or renewal, subject to capacity; additional pages are $10 USD/year with automatic renewal until cancelled, subject to eligibility and hosted checkout. You can also download the HTML and use your own host. The JSON backup includes planning notes, so keep it private."
+    "help": "Choose a template, add public business details and sections, then preview. Choose FJ hosting, sign in with a verified account, accept the current terms and publish. Your first eligible page is free with no scheduled expiry or renewal, subject to capacity and content checks; the live link appears after it is verified. Additional pages are $10 USD/year, renewed until cancelled, when checkout is available. You can also export HTML for another host. Keep editable backups private."
   },
   {
     "category": "18",
     "title": "Publish website",
     "path": "https://fj-studio-commerce.jimyass.workers.dev/studio/",
     "keywords": "publish hosted hosting live launch site free page deploy verified",
-    "help": "Open the separate hosted Studio. Sign in, choose Open Studio, restore your project backup if you made one locally, and review public content. One eligible page is free with no scheduled expiry or renewal, subject to capacity. Additional pages are $10 USD/year with automatic renewal until cancelled; review eligibility and checkout in the hosted Studio."
+    "help": "Open FJ Studio, choose FJ hosting, sign in with a verified account, review the public preview and accept current hosting terms. Publish your eligible first page directly; your live link appears after verification. Free hosting has no scheduled expiry or renewal and is capacity-limited. Additional pages are $10 USD/year until cancelled, subject to available checkout."
   },
   {
     "category": "19",

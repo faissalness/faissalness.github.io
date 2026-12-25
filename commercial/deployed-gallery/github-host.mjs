@@ -33,7 +33,7 @@ export async function revokeGitHub(fetcher,c,token){try{return (await gh(fetcher
 export async function prepareGitHub(fetcher,e,user,d,ticket){
  if(d.personalUse!==true)throw fail(400,'GitHub Pages is for personal, noncommercial sites only.');
  const login=d.accountId;if(!loginOK(login)||!ticket.accounts.includes(login))throw fail(400,'Choose your personal GitHub account.');
- const {html,marker}=await tagged(await pageHTML(e.COMMERCE_DB,user,d));
+ const {html,marker}=await tagged(await pageHTML(e.COMMERCE_DB,user,d,'github'));
  // Only create a new public project owned by the authenticated user. Never list or inspect other repositories.
  const r=await gh(fetcher,'/user/repos','POST',ticket.token,{name:d.slug,private:false,auto_init:true,description:'Created with FJ Studio',has_issues:false,has_projects:false,has_wiki:false});
  const x=r.json;if(!r.ok){if(r.status===422||r.status===409)throw fail(409,'Repository name unavailable. Choose a new name.');if(r.status===403)throw fail(403,'GitHub did not grant repository creation to this app. Check your account authorization.');throw fail(502,'GitHub did not create the repository.');}

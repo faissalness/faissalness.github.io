@@ -5,7 +5,7 @@ import {safeSignInNext} from '/sign-in-next.mjs';
 const next=safeSignInNext(new URLSearchParams(location.search).get('next'));
 const a=getAuth(getApps().length?getApp():initializeApp(firebaseConfig));
 const form=document.querySelector("#login"),status=document.querySelector("#status"),logout=document.querySelector("#logout");
-const studio=next==="/studio/?step=publish";
+const studio=/^\/studio\/\?step=publish(?:&host=|$)/.test(next);
 const guided=(studio||next==="/starter-pack/") && !!document.getElementById("buyer");
 const copy={
  en:{
@@ -40,13 +40,13 @@ const copy={
 if(studio){
  Object.assign(copy.en,{
   back:"Back to Studio",info:"Sign in with your verified FJ email to publish.",
-  membership:"Creating an FJ account also requests membership. Free FJ hosting and private tools have separate approvals.",
+  membership:"Creating an FJ account also requests membership. Private tools need separate approval.",
   returnHere:"Return to this tab and sign in. If you closed it, reopen Studio in this browser and choose Publish.",
   verified:"Signed in. Choose “Back to Studio” to continue."
  });
  Object.assign(copy.sv,{
   back:"Tillbaka till Studio",info:"Logga in med din bekräftade FJ-e-postadress för att publicera.",
-  membership:"När du skapar ett FJ-konto ansöker du också om medlemskap. Gratis webbhotell hos FJ och privata verktyg har separata godkännanden.",
+  membership:"När du skapar ett FJ-konto ansöker du också om medlemskap. Privata verktyg kräver separat godkännande.",
   returnHere:"Gå tillbaka till den här fliken och logga in. Om du stängt fliken öppnar du Studio i samma webbläsare och väljer Publish.",
   verified:"Du är inloggad. Välj ”Tillbaka till Studio” för att fortsätta."
  });

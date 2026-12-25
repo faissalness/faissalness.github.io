@@ -21,10 +21,10 @@ export function quote(body){
 }
 export {ready};
 const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
-async function bodyJSON(req){
- if(Number(req.headers.get('content-length'))>32768)throw error(413,'Request too large');
+async function bodyJSON(req,limit=32768){
+ if(Number(req.headers.get('content-length'))>limit)throw error(413,'Request too large');
  const reader=req.body?.getReader();if(!reader)throw error(400,'Invalid JSON');
- let size=0;const chunks=[];while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>32768){await reader.cancel();throw error(413,'Request too large');}chunks.push(value);}
+ let size=0;const chunks=[];while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>limit){await reader.cancel();throw error(413,'Request too large');}chunks.push(value);}
  const all=new Uint8Array(size);let offset=0;for(const c of chunks){all.set(c,offset);offset+=c.length;}
  try{return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(all));}catch{throw error(400,'Invalid JSON');}
 }
@@ -75,7 +75,7 @@ export function makeWorker({authenticate=verifyFirebaseIdToken}={}){
       return await handleCustomSites(req,env,{verifyFirebaseIdToken:authenticate});
     if(path==='/studio/export-bot')return json(await manageExportBot(req,env,await identity(req),bodyJSON));
     if(path.startsWith('/studio/external/callback/'))return callbackPage(req);
-    if(path.startsWith('/studio/external/oauth/'))return json(await oauthRoute(req,env,await identity(req),bodyJSON));
+    if(path.startsWith('/studio/external/oauth/'))return json(await oauthRoute(req,env,await identity(req),path==='/studio/external/oauth/drop/publish'?r=>bodyJSON(r,524288):bodyJSON));
     if(path==='/studio/external/status')return json({...await externalHost(req,env,await identity(req),bodyJSON),connections:oauthStatus(env)});
     if(path.startsWith('/studio/external/'))return json(await externalHost(req,env,await identity(req),bodyJSON));
     if(path.startsWith('/studio/')){const u=await identity(req); return await studioRoute(req,await checkoutEnv(env,u),u,{checkout,paidTerms,freshMerchantReady});}

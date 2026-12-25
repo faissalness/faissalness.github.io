@@ -97,23 +97,8 @@ const mime={'.html':'text/html;charset=utf-8','.js':'text/javascript','.mjs':'te
   assert(await p.isHidden('#paid-consent'));assert(await p.isDisabled('#publish'));
   await p.check('#accept-terms');await p.click('#publish');
   await p.locator('dialog.fj-choice button').first().click();
-  if(user!==owner){
-   await p.waitForSelector('#withdraw-review:visible');
-   assert(await p.isHidden('#published-link'));assert(await p.isHidden('#owner-reviews'));
-   assert.equal(sql.prepare('SELECT count(*) n FROM studio_sites').get().n,0);
-   const prior=user;user=owner;
-   const admin=await c.newPage();admin.setDefaultTimeout(7000);
-   await admin.goto(host+'/studio/?step=publish');
-   await admin.click('#owner-reviews summary');await admin.click('#review-list button');
-   await admin.waitForSelector('#review-list pre');
-   assert.doesNotMatch(await admin.innerText('#review-list'),/private-draft/);
-   assert.match(await admin.innerText('#review-list'),/Bageri Åland/);
-   assert(await admin.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-   await admin.click('[data-decision=approve]');await admin.locator('dialog.fj-choice button').first().click();
-   await admin.waitForFunction(()=>document.getElementById('decision').textContent.includes('verified'));
-   await admin.close();user=prior;
-   await p.click('#publish-refresh');
-  }
+  assert(await p.isHidden('#withdraw-review'));
+  if(user!==owner)assert(await p.isHidden('#owner-reviews'));
   await p.waitForSelector('#published-link:visible');
   const link=await p.getAttribute('#published-link','href');assert(link.startsWith(pub+'/s/'));
   const [site]=await Promise.all([c.waitForEvent('page'),p.click('#published-link')]);
@@ -143,62 +128,25 @@ const mime={'.html':'text/html;charset=utf-8','.js':'text/javascript','.mjs':'te
   assert.equal(await chat.evaluate(()=>localStorage.getItem('fj.bot.chats.v1')),null);
   await p.click('#publish-refresh');await p.waitForFunction(()=>document.querySelector('#publish-status').textContent.includes('full'));
   assert(await p.isDisabled('#publish'));assert(await p.isVisible('#published-link'));
-  const download=async selector=>{const [d]=await Promise.all([p.waitForEvent('download'),p.click(selector)]);return d.path()};
-  await p.click('#host-pages');assert.match(await p.getAttribute('#open-provider','href'),/^https:\/\/dash\.cloudflare\.com\//);
-  await p.click('#host-drop');assert.equal(await p.getAttribute('#open-provider','href'),'https://www.cloudflare.com/drop/');
-  assert(await p.isHidden('#fj-plan'));assert(await p.isHidden('#site-package'));await p.click('#advanced-host summary');assert(await p.isVisible('#site-package'));
-  await p.check('#export-link');
-  const zip=await download('#site-package'),html=await (async()=>{await p.click('#files summary');return download('#export2')})();
-  execFileSync('python3',['-c',"import zipfile,sys;z=zipfile.ZipFile(sys.argv[1]);assert z.namelist()==['index.html']; h=z.read('index.html');assert h==open(sys.argv[2],'rb').read() and b'private-draft' not in h and 'Åland' in h.decode() and b'/bot/' in h and b'/bot/?site' not in h",zip,html]);
+  // Every host is visible; no hidden selector or technical publish fallback.
+  assert.equal(await p.locator('.host-choice').count(),9);
+  for(const id of ['fj','drop','pages','boom','github','netlify','firebase','neocities','gitlab'])assert(await p.isVisible('#host-'+id));
+  for(const id of ['drop','pages','boom','github','netlify','firebase','neocities','gitlab']){
+   await p.click('#host-'+id);assert.equal(await p.getAttribute('#host-'+id,'aria-pressed'),'true');
+   assert(await p.isHidden('#site-package'));assert(await p.isHidden('#cf-token'));assert(await p.isHidden('#other-host'));
+  }
+  await p.click('#host-fj');
   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-  await p.click('#external-assistant summary');await p.fill('#profile-name','Selam');
-  const confirm=async selector=>{await p.click(selector);await p.locator('dialog.fj-choice button').first().click()};
-  await confirm('#profile-save');await p.waitForSelector('#profile-use:checked');
-  assert(!await p.isChecked('#export-link'));
-  const standalone=await download('#site-package');
-  exportedHTML=execFileSync('python3',['-c',"import zipfile,sys;sys.stdout.buffer.write(zipfile.ZipFile(sys.argv[1]).read('index.html'))",standalone],{encoding:'utf8'});
-  assert.equal(exportedHTML,fs.readFileSync(await download('#export2'),'utf8'));
-  assert.doesNotMatch(exportedHTML,/private-draft|<script|firebase|Authorization/);
-  await p.click('#host-more');assert.equal(await p.getAttribute('#open-provider','href'),'https://github.com/new');
-  await p.selectOption('#other-host','netlify');assert.equal(await p.getAttribute('#open-provider','href'),'https://app.netlify.com/drop');
-  await p.click('#host-boom');await p.waitForSelector('#boom-controls:visible');await p.fill('#boom-slug','fjord-demo');await p.check('#boom-consent');await p.click('#boom-code-request');await p.waitForSelector('#boom-verify:visible');await p.fill('#boom-code','123456');await p.click('#boom-send');await p.waitForSelector('#boom-result:visible');assert.equal(await p.getAttribute('#boom-result','href'),'https://fjord-demo.boomurl.me/');assert.equal(await p.inputValue('#boom-code'),'');
-  await p.click('#host-pages');await p.click('#cf-publish summary');await p.waitForSelector('#cf-controls:visible');await p.fill('#cf-slug','fjord-demo-pages');await p.fill('#cf-account','a'.repeat(32));await p.fill('#cf-token','synthetic-token-for-browser-test');await p.check('#cf-consent');await p.click('#cf-send');await p.waitForSelector('#cf-result:visible');assert.equal(await p.inputValue('#cf-token'),'');assert.equal(await p.getAttribute('#cf-result','href'),'https://fjord-demo-pages.pages.dev/');assert.match(await p.innerText('#cf-state'),/Cloudflare accepted/);assert.equal(externalRequests,3);
-  for(const [which,provider] of [['host-pages','pages'],['host-more','netlify']]){await p.click('#'+which);if(provider==='netlify')await p.selectOption('#other-host','netlify');await p.waitForSelector('#oauth-connect:visible');assert(await p.isHidden('#cf-account'));assert(await p.isHidden('#site-package'));await p.click('#oauth-connect');await p.waitForSelector('#oauth-ready:visible',{timeout:10000});assert.equal(await p.inputValue('#oauth-account'),'selected-account');await p.fill('#oauth-slug','fjord-oauth-'+provider);await p.check('#oauth-consent');await p.click('#oauth-publish');await p.waitForSelector('#oauth-result:visible');assert.equal(await p.getAttribute('#oauth-result','href'),'https://fjord-oauth-'+provider+(provider==='pages'?'.pages.dev/':'.netlify.app/'));}assert.equal(oauthRequests,6);await p.click('#host-more');await p.selectOption('#other-host','github');await p.waitForSelector('#oauth-connect:visible');await p.click('#oauth-connect');await p.waitForSelector('#oauth-ready:visible');await p.fill('#oauth-slug','fjord-oauth-github');await p.check('#oauth-consent');await p.check('#oauth-personal');await p.click('#oauth-publish');await p.waitForSelector('#github-install:visible');assert.equal(await p.textContent('#github-repository'),'selected-account/fjord-oauth-github');await p.click('#github-approve');await p.waitForSelector('#oauth-result:visible');assert.equal(await p.getAttribute('#oauth-result','href'),'https://selected-account.github.io/fjord-oauth-github/');assert.equal(oauthRequests,10);
-  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-  await p.click('#host-fj');await p.click('#review-hosted');await p.click('#export-view');assert.equal(await preview(),exportedHTML);
-  await p.click('#publish-top');await p.click('#host-drop');await p.click('#advanced-host summary');
-  const outside=await c.newPage();await outside.goto('https://sample.pages.dev/');
-  const address=await outside.getAttribute('a[target="_blank"]','href');
-  assert(address.startsWith(host+'/bot/?site=x_'));assert(await outside.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-  const accountBefore=user;user=null; // The visitor is signed out, even on the FJ origin.
-  const [assistant]=await Promise.all([c.waitForEvent('page'),outside.click('a[target="_blank"]')]);
-  await assistant.waitForFunction(()=>document.querySelector('#welcome h1')?.textContent==='Selam');
-  assert.match(await assistant.innerText('#welcome'),/not verified or synced/);
-  await assistant.fill('#question','About');await assistant.click('#ask [type=submit]');
-  await assistant.waitForFunction(()=>document.querySelector('#answer').innerText.includes('Bageri Åland'));
-  assert.doesNotMatch(await assistant.innerText('body'),/private-draft/);
-  assert.match(await assistant.innerText('#answer'),/Creator snapshot/);
-  const signin=await assistant.getAttribute('footer a','href');
-  assert.equal(decodeURIComponent(signin),'/sign-in/?next='+address.slice(host.length));
-  const login=await c.newPage();await login.goto(host+signin);await login.waitForSelector('#login');
-  await login.fill('#email','verified@example.invalid');await login.fill('#password','synthetic');await login.click('#login button');
-  await login.waitForURL(address);await login.close();
-  user=accountBefore;
-  assert.equal(remoteCalls,1);
-  assert.equal(await assistant.evaluate(()=>localStorage.getItem('fj.bot.chats.v1')),null);
-  await p.fill('#profile-name','New name');assert(await p.isHidden('#profile-use'));
-  assert.doesNotMatch(fs.readFileSync(await download('#export2'),'utf8'),/bot\/\?site=/);
-  sql.exec("UPDATE studio_export_bots SET changed=1");
-  await confirm('#profile-save');await p.waitForSelector('#profile-use:checked');await assistant.reload();
-  await assistant.waitForFunction(()=>document.querySelector('#welcome h1')?.textContent==='New name');
-  await confirm('#profile-disable');await p.waitForSelector('#profile-disable',{state:'hidden'});
-  await assistant.reload();await assistant.waitForFunction(()=>document.body.innerText.includes('assistant is unavailable'));
+  // Backup remains explicit draft maintenance, not a way to publish.
+  await p.click('#files summary');
+  const [backup]=await Promise.all([p.waitForEvent('download'),p.click('#download-project')]);
+  const draft=JSON.parse(fs.readFileSync(await backup.path(),'utf8'));assert.equal(draft.name,'Bageri Åland');assert.equal(draft.notes,'private-draft');
   assert.equal(sql.prepare('select count(*) n from merchant_orders').get().n,0);
   user=null;await p.reload();await p.click('#publish-top');await p.waitForSelector('#signin:visible');
   assert(await p.isDisabled('#publish'));assert(await p.isHidden('#published-link'));
   await p.click('#signin');await p.waitForSelector('#buyer:visible');
   assert.equal(await p.evaluate(()=>window.isSecureContext),true);
-  assert.equal(await p.getAttribute('#pack-link','href'),'/studio/?step=publish');
+  assert.match(await p.getAttribute('#pack-link','href'),/^\/studio\/\?step=publish(?:&host=fj)?$/);
   assert.equal(await p.innerText('#buyer h1'),'FJ Studio');
   await p.click('#buyer-help summary');assert.match(await p.innerText('#buyer-return'),/reopen Studio/);
   assert.doesNotMatch(await p.innerText('body'),/Starter Pack|\$7/);
@@ -210,11 +158,11 @@ const mime={'.html':'text/html;charset=utf-8','.js':'text/javascript','.mjs':'te
   await p.click('#pack-link');await p.waitForSelector('#signin:visible');await p.click('#signin');
   const sign=async email=>{await p.fill('#email',email+'@example.invalid');await p.fill('#password','synthetic');await p.click('#login button')};
   await sign('pending');await p.waitForSelector('#logout:visible');assert.match(await p.innerText('#status'),/Verify your email/);
-  await p.click('#logout');await sign('verified');await p.waitForURL(host+'/studio/?step=publish');
+  await p.click('#logout');await sign('verified');await p.waitForURL(/\/studio\/\?step=publish(?:&host=fj)?$/);
   await p.waitForSelector('#step-publish:visible');assert.equal(await p.inputValue('#name'),'Bageri Åland');
   await p.waitForFunction(()=>document.querySelector('#publish-status').textContent.includes('full'));
   assert.deepEqual(errors,[]);
-  console.log('PASS',width,'Studio UI → real local Worker and DB → renderer → exact preview geometry and bytes, tenant ZIP, update/disable, mock AI, OAuth connect/publish, sign-in and return');
+  console.log('PASS',width,'Studio UI → real local Worker and DB → renderer → exact preview geometry and bytes, bot, nine host slots, backup, sign-in and return');
   await c.close();
  }
  }finally{await browser.close()}

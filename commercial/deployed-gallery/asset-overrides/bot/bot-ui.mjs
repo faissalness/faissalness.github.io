@@ -1,5 +1,5 @@
 import {catalog} from './public-catalog.mjs';
-import {aiRoute,askRemoteDetailed,createRemoteAIControl,questionIssue} from './client.mjs';
+import {aiRoute,askRemoteDetailed,createRemoteAIControl,questionIssue,deadline,HELP_TOPICS} from './client.mjs';
 
 const COMMERCIAL_ORIGIN='https://fj-studio-commerce.jimyass.workers.dev';
 const params=new URLSearchParams(location.search),slug=params.get('site');
@@ -8,14 +8,18 @@ let tenant=null;
 if(scoped){
  try{
   if(location.origin!==COMMERCIAL_ORIGIN||params.getAll('site').length!==1||!/^(?:[a-z0-9][a-z0-9-]{1,39}|x_[a-f0-9]{32})$/.test(slug))throw Error();
-  const response=await fetch('/bot/status?site='+slug,{credentials:'omit',cache:'no-store',signal:AbortSignal.timeout(10000)});
+  const response=await fetch('/bot/status?site='+slug,{credentials:'omit',cache:'no-store',signal:deadline(10000)});
   const data=await response.json();
   if(!response.ok||!data.site?.name||!Array.isArray(data.site.facts))throw Error();
   tenant=data.site;
   document.title=tenant.name+' · '+tenant.site;
   document.querySelector('#welcome h1').textContent=tenant.name;
   document.querySelector('#welcome h1').style.overflowWrap='anywhere';
-  document.querySelector('#welcome .examples').remove();
+  const examples=document.querySelector('#welcome .examples');examples.replaceChildren();for(const [title] of tenant.facts.slice(0,4)){const b=document.createElement('button');b.textContent=title;b.dataset.question=title;examples.append(b)}const ask=document.createElement('button');ask.textContent='Ask anything';ask.dataset.question='';ask.dataset.exampleMode='chat';examples.append(ask);
+  document.querySelector('.orb').textContent=tenant.name.slice(0,2).toUpperCase();
+  for(const a of document.querySelectorAll('.brand,.top-brand')){a.textContent=tenant.name;a.href='/bot/?site='+slug;a.title='Back to '+tenant.name;}
+  document.querySelector('footer').firstChild.textContent=tenant.name+' can make mistakes. ';
+  document.querySelector('#research-control').lastChild.textContent=' Public Wikipedia research (not this website)';
   if(tenant.independent){
    const note=document.createElement('p');
    note.textContent='Creator-shared snapshot · External site not verified or synced.';
@@ -37,11 +41,11 @@ const items=tenant?tenant.facts.map(([title,text])=>['Site',title,'',title+' '+t
 const $=id=>document.getElementById(id);
 const element=(tag,text='',cls='')=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e};
 const btn=(text,action,cls='')=>{const b=element('button',text,cls);b.type='button';b.onclick=action;return b};
-const modes=['site','chat','general'];
+const modes=['site','chat','general','help'];
 const control=createRemoteAIControl({expectedOrigin:COMMERCIAL_ORIGIN});
 if(tenant)control.element.querySelector('span').textContent='Allow Cloudflare AI to process questions, recent chat and public site excerpts. Avoid personal details.';
 control.element.hidden=true;$('ai-control').append(control.element);
-let user=null,cloudReady=false,researchReady=false,deepReady=false,deepModel=null,nemotronConfigured=false,deepUnits=2,userDailyUnits=8,activeRun=null,openMenu=null;
+let user=null,authSeen=false,cloudReady=false,researchReady=false,helpReady=false,deepReady=false,deepModel=null,nemotronConfigured=false,deepUnits=2,userDailyUnits=8,activeRun=null,openMenu=null;
 const uuid=()=>crypto.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
 const fresh=()=>({id:uuid(),title:'New chat',mode:'site',updated:Date.now(),messages:[]});
 function safeURL(value){
@@ -50,7 +54,7 @@ function safeURL(value){
 }
 function normalizeMessage(m){
  if(!m||!['user','assistant'].includes(m.role)||typeof m.content!=='string')return null;
- return {role:m.role,content:m.content.slice(0,20000),mode:modes.includes(m.mode)?m.mode:'site',source:['local','workers-ai','openrouter'].includes(m.source)?m.source:null,error:!!m.error,research:!!m.research,deep:!!m.deep,model:typeof m.model==='string'&&/^[a-zA-Z0-9_/.@:-]{1,120}$/.test(m.model)?m.model:null,links:Array.isArray(m.links)?m.links.filter(x=>typeof x?.title==='string'&&safeURL(x?.url)).slice(0,8).map(x=>({title:x.title.slice(0,180),url:safeURL(x.url)})):[]};
+ return {role:m.role,content:m.content.slice(0,20000),mode:modes.includes(m.mode)?m.mode:'site',helpTopic:HELP_TOPICS.has(m.helpTopic)?m.helpTopic:'todo',source:['local','workers-ai','openrouter'].includes(m.source)?m.source:null,error:!!m.error,research:!!m.research,deep:!!m.deep,model:typeof m.model==='string'&&/^[a-zA-Z0-9_/.@:-]{1,120}$/.test(m.model)?m.model:null,links:Array.isArray(m.links)?m.links.filter(x=>typeof x?.title==='string'&&safeURL(x?.url)).slice(0,8).map(x=>({title:x.title.slice(0,180),url:safeURL(x.url)})):[]};
 }
 function load(){
  if(tenant)return null;
@@ -154,7 +158,7 @@ function confirmDelete(c,actions){
  }),btn('Cancel',()=>{openMenu=null;renderHistory()}))
 }
 function exportChat(c){
- const plain='# '+c.title+'\n\n'+c.messages.map(m=>'## '+(m.role==='user'?'You':'FJ')+'\n'+m.content+(m.links?.length?'\n\n'+m.links.map(x=>x.title+': '+x.url).join('\n'):'')).join('\n\n');
+ const plain='# '+c.title+'\n\n'+c.messages.map(m=>'## '+(m.role==='user'?'You':tenant?.name||'FJ')+'\n'+m.content+(m.links?.length?'\n\n'+m.links.map(x=>x.title+': '+x.url).join('\n'):'')).join('\n\n');
  const blob=new Blob([plain],{type:'text/markdown;charset=utf-8'}),url=URL.createObjectURL(blob),a=element('a');a.href=url;a.download='fj-chat-'+c.title.toLowerCase().replace(/[^a-z0-9]+/g,'-').slice(0,40)+'.md';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);status('Chat exported.')
 }
 function sidebar(show){$('sidebar').classList.toggle('open',show);$('show-history').setAttribute('aria-expanded',String(show));if(show)$('close-history').focus()}
@@ -165,6 +169,7 @@ function newChat(){
 function selectedMode(){return document.querySelector('[name="mode"]:checked').value}
 function updateControls(){
  const mode=selectedMode();
+ $('help-control').hidden=mode!=='help';
  $('research-control').hidden=!(mode==='chat'&&researchReady&&user?.emailVerified);
  if($('research-control').hidden)$('research').checked=false;
  $('deep-control').hidden=!(mode==='chat'&&deepReady&&user?.emailVerified);
@@ -172,13 +177,13 @@ function updateControls(){
  $('nemotron-control').hidden=!(mode==='chat'&&deepReady&&nemotronConfigured&&user?.emailVerified&&$('deep').checked);
  if($('nemotron-control').hidden)$('nemotron').checked=false;
  $('deep-label').textContent='Deep reasoning'+(modelName(deepModel)?' · '+modelName(deepModel):'')+' · '+deepUnits+' free quota units (of '+userDailyUnits+'/day). 1,200-byte question and shorter context.';
- $('question').placeholder=mode==='site'?'Find an FJ tool…':mode==='chat'?'Message FJ…':'Ask a general question…';
- $('welcome-text').textContent=mode==='site'?'Find the right tool, or switch to Chat and ask anything.':mode==='chat'?'Ask follow-up questions in one conversation.':'Ask a standalone question with free cloud AI.';
+ $('question').placeholder=mode==='site'?'Find an FJ tool…':mode==='chat'?'Message FJ…':mode==='help'?'Describe what you need help with…':'Ask a general question…';
+ $('welcome-text').textContent=mode==='site'?'Find the right tool, or switch to Chat and ask anything.':mode==='chat'?'Ask follow-up questions in one conversation.':mode==='help'?'Choose a practical Help task.':'Ask a standalone question with free cloud AI.';
  if(tenant){
   $('question').placeholder=mode==='site'?(tenant.independent?'Search shared details…':'Search this page…'):'Ask '+tenant.name+'…';
   if(mode==='site')$('welcome-text').textContent='Search '+tenant.site+' or choose Chat.';
  }
- $('question').maxLength=mode==='chat'?($('deep').checked?1200:2000):480
+ $('question').maxLength=mode==='chat'?($('deep').checked?1200:2000):mode==='help'?2000:480
 }
 function syncMode(){
  const c=active();document.querySelector('[name="mode"][value="'+c.mode+'"]').checked=true;updateControls()
@@ -195,11 +200,11 @@ function retry(){
  if(activeRun)return;
  const c=active(),last=c.messages.at(-1),q=c.messages.at(-2);
  if(last?.role!=='assistant'||q?.role!=='user')return;
- c.messages.pop();$('nemotron').checked=false;setMode(q.mode);if(q.mode==='chat'&&researchReady&&user?.emailVerified)$('research').checked=q.research;if(q.mode==='chat'&&deepReady&&user?.emailVerified)$('deep').checked=q.deep;updateControls();persist();execute(c,q,true)
+ c.messages.pop();$('nemotron').checked=false;setMode(q.mode);if(q.mode==='help')$('help-topic').value=q.helpTopic||'todo';if(q.mode==='chat'&&researchReady&&user?.emailVerified)$('research').checked=q.research;if(q.mode==='chat'&&deepReady&&user?.emailVerified)$('deep').checked=q.deep;updateControls();persist();execute(c,q,true)
 }
 function send(question){
  if(activeRun||!question.trim())return;
- const c=active(),mode=selectedMode(),q={role:'user',content:question.trim(),mode,research:mode==='chat'&&!$('research-control').hidden&&$('research').checked,deep:mode==='chat'&&!$('deep-control').hidden&&$('deep').checked,nemotronConsent:mode==='chat'&&!$('nemotron-control').hidden&&$('nemotron').checked};
+ const c=active(),mode=selectedMode(),q={role:'user',content:question.trim(),mode,helpTopic:$('help-topic').value,research:mode==='chat'&&!$('research-control').hidden&&$('research').checked,deep:mode==='chat'&&!$('deep-control').hidden&&$('deep').checked,nemotronConsent:mode==='chat'&&!$('nemotron-control').hidden&&$('nemotron').checked};
  $('nemotron').checked=false;
  if(!c.messages.length&&c.title==='New chat')c.title=q.content.replace(/\s+/g,' ').slice(0,54);
  const last=c.messages.at(-1),previous=c.messages.at(-2);
@@ -219,14 +224,14 @@ async function execute(c,q,retried=false){
   else{renderThread(false);status('Cloud match unavailable; local result shown.')}
   return
  }
- const issue=questionIssue(question,mode,q.deep);
+ const issue=mode==='help'&&!helpReady?'Cloud Help unavailable. Try Site help or Chat.':questionIssue(question,mode,q.deep);
  if(issue||!control.enabled()){
   $('question').value=question;
   const msg=issue||'Cloud AI needs verified sign-in and consent. Site help works without either.';
   add(c,{role:'assistant',mode,content:msg,error:true});status(msg);return
  }
  // Context is restricted to successful earlier cloud exchanges, never local searches or errors.
- const history=[];if(mode==='chat'){
+ const history=[];if(mode==='chat'&&!(tenant&&q.research)){
   const prior=c.messages.slice(0,-1);
   for(let i=0;i<prior.length-1;i++){
    const a=prior[i],b=prior[i+1];
@@ -236,7 +241,7 @@ async function execute(c,q,retried=false){
   }
  }
  const run={chatId:c.id,abort:new AbortController()};activeRun=run;setBusy(true);renderThread();status(q.deep?(q.nemotronConsent?'Deep reasoning · may take longer…':'Deep reasoning…'):q.research?'Researching Wikipedia…':'Checking free AI…');
- const response=await askRemoteDetailed({fetcher:siteFetch,question,mode,history,consent:true,research:q.research,deep:q.deep,nemotronConsent:q.nemotronConsent===true,user,expectedOrigin:COMMERCIAL_ORIGIN,signal:run.abort.signal});
+ const response=await askRemoteDetailed({fetcher:siteFetch,question,mode,topic:mode==='help'?q.helpTopic:'',history,consent:true,research:q.research,deep:q.deep,nemotronConsent:q.nemotronConsent===true,user,expectedOrigin:COMMERCIAL_ORIGIN,signal:run.abort.signal});
  if(activeRun!==run)return;activeRun=null;setBusy(false);
  if(response.ok){const r=response.result,links=Array.isArray(r.sources)?r.sources.map(s=>({title:s.title,url:safeURL(s.url)})).filter(s=>s.url&&typeof s.title==='string'):[];add(c,{role:'assistant',mode,content:r.answer,source:r.source,model:r.model,deep:r.deep===true,links});status('Response ready · '+sourceName(r))}
  else{add(c,{role:'assistant',mode,content:response.error,error:true});status(response.error)}
@@ -254,15 +259,15 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')sidebar(false)});
 syncMode();renderHistory();renderThread(false);
 if(location.origin===COMMERCIAL_ORIGIN){
  try{
- const info=await fetch('/bot/status',{cache:'no-store',signal:AbortSignal.timeout(3500)}).then(r=>r.ok?r.json():null);
- cloudReady=!!info?.ready;researchReady=cloudReady&&(info?.research===true||info?.features?.research===true);deepReady=cloudReady&&info?.deep===true;deepModel=info?.deepModel;nemotronConfigured=info?.deepOpenRouterConfigured===true;deepUnits=Number.isInteger(info?.deepQuotaUnits)?info.deepQuotaUnits:2;userDailyUnits=Number.isInteger(info?.userDailyLimit)?info.userDailyLimit:8;
+ const info=await fetch('/bot/status',{cache:'no-store',signal:deadline(3500)}).then(r=>r.ok?r.json():null);
+ cloudReady=!!info?.ready;helpReady=cloudReady&&info?.help===true;researchReady=cloudReady&&(info?.research===true||info?.features?.research===true);deepReady=cloudReady&&info?.deep===true;deepModel=info?.deepModel;nemotronConfigured=info?.deepOpenRouterConfigured===true;deepUnits=Number.isInteger(info?.deepQuotaUnits)?info.deepQuotaUnits:2;userDailyUnits=Number.isInteger(info?.userDailyLimit)?info.userDailyLimit:8;
  if(cloudReady){
   const [a,b,c]=await Promise.all([import('https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js'),import('https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js'),import('/firebase-config.js')]);
   const app=a.getApps().length?a.getApp():a.initializeApp(c.firebaseConfig);
-  b.onAuthStateChanged(b.getAuth(app),u=>{if(user?.uid!==u?.uid){
+  b.onAuthStateChanged(b.getAuth(app),u=>{if(authSeen&&user?.uid!==u?.uid){
    cancelRun(false);
    if(tenant){chats=[fresh()];current=chats[0].id;$('question').value='';syncMode();renderHistory()}
-  }user=u;control.reset();$('nemotron').checked=false;$('deep').checked=false;$('research').checked=false;control.element.hidden=!u?.emailVerified;updateControls();status(u?.emailVerified?'Cloud AI ready. Consent to send questions.':'Sign in and verify your email in FJ Studio for optional AI.');renderThread(false)});
+  }authSeen=true;user=u;control.reset();$('nemotron').checked=false;$('deep').checked=false;$('research').checked=false;control.element.hidden=!u?.emailVerified;updateControls();status(u?.emailVerified?'Cloud AI ready. Consent to send questions.':'Sign in and verify your email in FJ Studio for optional AI.');renderThread(false)});
  }else status('Cloud AI unavailable; local site help is available.')
  }catch{status('Cloud AI unavailable; local site help is available.')}
 }

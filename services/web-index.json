@@ -1,0 +1,1532 @@
+{
+  "version": 1,
+  "snapshotDate": "2026-12-25",
+  "entries": [
+    {
+      "id": "web-squoosh",
+      "title": "Squoosh",
+      "url": "https://squoosh.app/",
+      "source": "https://github.com/GoogleChromeLabs/squoosh",
+      "kind": "web",
+      "categories": [
+        "design"
+      ],
+      "description": "Image compression and resizing in your browser.",
+      "tags": [
+        "image",
+        "photo",
+        "compress",
+        "resize",
+        "png",
+        "jpeg",
+        "webp"
+      ],
+      "verified": "official-provider-page",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-svgomg",
+      "title": "SVGOMG",
+      "url": "https://jakearchibald.github.io/svgomg/",
+      "source": "https://github.com/jakearchibald/svgomg",
+      "kind": "web",
+      "categories": [
+        "design"
+      ],
+      "description": "Optimize SVG artwork.",
+      "tags": [
+        "svg",
+        "icon",
+        "vector",
+        "compress"
+      ],
+      "verified": "official-provider-page",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-photopea",
+      "title": "Photopea",
+      "url": "https://www.photopea.com/",
+      "source": "https://www.photopea.com/learn/",
+      "kind": "web",
+      "categories": [
+        "design"
+      ],
+      "description": "Browser image editor with free-access features.",
+      "tags": [
+        "photo",
+        "image",
+        "edit",
+        "photoshop",
+        "drawing"
+      ],
+      "verified": "official-provider-page",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-excalidraw",
+      "title": "Excalidraw",
+      "url": "https://excalidraw.com/",
+      "source": "https://github.com/excalidraw/excalidraw",
+      "kind": "web",
+      "categories": [
+        "design"
+      ],
+      "description": "Draw diagrams and sketches on a canvas.",
+      "tags": [
+        "diagram",
+        "vector",
+        "whiteboard",
+        "mind",
+        "map"
+      ],
+      "verified": "official-provider-page",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-diagrams-net",
+      "title": "diagrams.net",
+      "url": "https://app.diagrams.net/",
+      "source": "https://www.drawio.com/",
+      "kind": "web",
+      "categories": [
+        "design"
+      ],
+      "description": "Build flowcharts and diagrams.",
+      "tags": [
+        "flowchart",
+        "architecture",
+        "drawing"
+      ],
+      "verified": "official-provider-page",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-krita",
+      "title": "Krita",
+      "url": "https://krita.org/",
+      "source": "https://krita.org/en/about/",
+      "kind": "software",
+      "categories": [
+        "design"
+      ],
+      "description": "Free open-source digital painting application.",
+      "tags": [
+        "drawing",
+        "illustration",
+        "painting",
+        "download"
+      ],
+      "verified": "official-provider-page",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-gimp",
+      "title": "GIMP",
+      "url": "https://www.gimp.org/",
+      "source": "https://www.gimp.org/about/",
+      "kind": "software",
+      "categories": [
+        "design"
+      ],
+      "description": "Open-source photo and image editing software.",
+      "tags": [
+        "image",
+        "edit",
+        "photo",
+        "drawing",
+        "download"
+      ],
+      "verified": "official-provider-page",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-inkscape",
+      "title": "Inkscape",
+      "url": "https://inkscape.org/",
+      "source": "https://inkscape.org/about/",
+      "kind": "software",
+      "categories": [
+        "design"
+      ],
+      "description": "Open-source vector graphics editor.",
+      "tags": [
+        "svg",
+        "vector",
+        "icons",
+        "logo",
+        "download"
+      ],
+      "verified": "official-provider-page",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-blender",
+      "title": "Blender",
+      "url": "https://www.blender.org/",
+      "source": "https://www.blender.org/about/",
+      "kind": "software",
+      "categories": [
+        "design"
+      ],
+      "description": "Open-source 3D modeling and animation software.",
+      "tags": [
+        "3d",
+        "animation",
+        "model",
+        "rendering",
+        "download"
+      ],
+      "verified": "official-provider-page",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-pdf24-tools",
+      "title": "PDF24 Tools",
+      "url": "https://tools.pdf24.org/en/",
+      "source": "https://www.pdf24.org/",
+      "kind": "web",
+      "categories": [
+        "documents"
+      ],
+      "description": "Browser-accessible PDF utilities.",
+      "tags": [
+        "pdf",
+        "file",
+        "merge",
+        "split",
+        "convert",
+        "compress"
+      ],
+      "verified": "official-provider-page",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-libreoffice",
+      "title": "LibreOffice",
+      "url": "https://www.libreoffice.org/",
+      "source": "https://www.libreoffice.org/about-us/",
+      "kind": "software",
+      "categories": [
+        "documents"
+      ],
+      "description": "Open-source office suite for documents and spreadsheets.",
+      "tags": [
+        "word",
+        "excel",
+        "spreadsheet",
+        "presentation",
+        "download"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-zotero",
+      "title": "Zotero",
+      "url": "https://www.zotero.org/",
+      "source": "https://www.zotero.org/support/",
+      "kind": "software",
+      "categories": [
+        "learning"
+      ],
+      "description": "Open-source reference and citation management.",
+      "tags": [
+        "research",
+        "bibliography",
+        "papers",
+        "citations"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-overleaf-learn",
+      "title": "Overleaf Learn",
+      "url": "https://www.overleaf.com/learn",
+      "source": "https://www.overleaf.com/",
+      "kind": "resource",
+      "categories": [
+        "documents"
+      ],
+      "description": "Public guides and examples for writing LaTeX documents.",
+      "tags": [
+        "latex",
+        "equations",
+        "thesis",
+        "templates"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-languagetool",
+      "title": "LanguageTool",
+      "url": "https://languagetool.org/",
+      "source": "https://languagetool.org/legal/terms",
+      "kind": "web",
+      "categories": [
+        "language"
+      ],
+      "description": "Grammar and spelling suggestions with free-access features.",
+      "tags": [
+        "grammar",
+        "spell",
+        "check",
+        "writing",
+        "proofreading"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-tatoeba",
+      "title": "Tatoeba",
+      "url": "https://tatoeba.org/",
+      "source": "https://tatoeba.org/en/terms_of_use",
+      "kind": "resource",
+      "categories": [
+        "language"
+      ],
+      "description": "Multilingual example sentences and translations.",
+      "tags": [
+        "sentence",
+        "dictionary",
+        "vocabulary",
+        "translate"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-wiktionary",
+      "title": "Wiktionary",
+      "url": "https://www.wiktionary.org/",
+      "source": "https://www.wiktionary.org/",
+      "kind": "resource",
+      "categories": [
+        "language"
+      ],
+      "description": "Multilingual dictionary and word meanings.",
+      "tags": [
+        "dictionary",
+        "words",
+        "language",
+        "pronunciation"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-lexin",
+      "title": "Lexin",
+      "url": "https://lexin.nada.kth.se/lexin/",
+      "source": "https://lexin.nada.kth.se/lexin/",
+      "kind": "resource",
+      "categories": [
+        "language"
+      ],
+      "description": "Swedish learner dictionaries in multiple languages.",
+      "tags": [
+        "svenska",
+        "svenska",
+        "amhariska",
+        "arabiska",
+        "dictionary",
+        "translate"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-svenska-akademiens-ordb-cker",
+      "title": "Svenska Akademiens ordböcker",
+      "url": "https://svenska.se/",
+      "source": "https://svenska.se/",
+      "kind": "resource",
+      "categories": [
+        "language"
+      ],
+      "description": "Search Swedish spelling, definitions and dictionary entries.",
+      "tags": [
+        "svenska",
+        "ord",
+        "stavning",
+        "lexikon",
+        "ordbok"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-google-translate",
+      "title": "Google Translate",
+      "url": "https://translate.google.com/",
+      "source": "https://policies.google.com/terms",
+      "kind": "web",
+      "categories": [
+        "language"
+      ],
+      "description": "Public translation interface.",
+      "tags": [
+        "translate",
+        "language",
+        "text",
+        "dictionary"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-deepl-translator",
+      "title": "DeepL Translator",
+      "url": "https://www.deepl.com/translator",
+      "source": "https://www.deepl.com/",
+      "kind": "web",
+      "categories": [
+        "language"
+      ],
+      "description": "Translation interface with free-access features.",
+      "tags": [
+        "translate",
+        "language",
+        "text"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-omniglot",
+      "title": "Omniglot",
+      "url": "https://www.omniglot.com/",
+      "source": "https://www.omniglot.com/about.htm",
+      "kind": "resource",
+      "categories": [
+        "language"
+      ],
+      "description": "Writing systems, alphabets and language resources.",
+      "tags": [
+        "script",
+        "alphabet",
+        "language",
+        "learning"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-pagespeed-insights",
+      "title": "PageSpeed Insights",
+      "url": "https://pagespeed.web.dev/",
+      "source": "https://developers.google.com/speed/docs/insights/v5/about",
+      "kind": "web",
+      "categories": [
+        "web"
+      ],
+      "description": "Measure web page performance.",
+      "tags": [
+        "website",
+        "speed",
+        "performance",
+        "lighthouse",
+        "seo"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-webaim-contrast-checker",
+      "title": "WebAIM Contrast Checker",
+      "url": "https://webaim.org/resources/contrastchecker/",
+      "source": "https://webaim.org/",
+      "kind": "web",
+      "categories": [
+        "web"
+      ],
+      "description": "Check foreground and background color contrast.",
+      "tags": [
+        "color",
+        "accessibility",
+        "wcag",
+        "contrast"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-google-rich-results-test",
+      "title": "Google Rich Results Test",
+      "url": "https://search.google.com/test/rich-results",
+      "source": "https://developers.google.com/search/docs/appearance/structured-data",
+      "kind": "web",
+      "categories": [
+        "web"
+      ],
+      "description": "Check supported structured-data search enhancements.",
+      "tags": [
+        "seo",
+        "schema",
+        "rich",
+        "results",
+        "structured",
+        "data"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-mdn-web-docs",
+      "title": "MDN Web Docs",
+      "url": "https://developer.mozilla.org/",
+      "source": "https://developer.mozilla.org/en-US/about",
+      "kind": "resource",
+      "categories": [
+        "development"
+      ],
+      "description": "Web development documentation and examples.",
+      "tags": [
+        "html",
+        "javascript",
+        "css",
+        "code",
+        "api",
+        "documentation"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-devdocs",
+      "title": "DevDocs",
+      "url": "https://devdocs.io/",
+      "source": "https://github.com/freeCodeCamp/devdocs",
+      "kind": "resource",
+      "categories": [
+        "development"
+      ],
+      "description": "Search programming-language and framework documentation.",
+      "tags": [
+        "api",
+        "code",
+        "reference",
+        "documentation",
+        "offline"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-regexr",
+      "title": "RegExr",
+      "url": "https://regexr.com/",
+      "source": "https://github.com/gskinner/regexr",
+      "kind": "web",
+      "categories": [
+        "development"
+      ],
+      "description": "Test regular expressions interactively.",
+      "tags": [
+        "regex",
+        "pattern",
+        "text",
+        "search"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-regex101",
+      "title": "Regex101",
+      "url": "https://regex101.com/",
+      "source": "https://regex101.com/",
+      "kind": "web",
+      "categories": [
+        "development"
+      ],
+      "description": "Regular-expression tester and explanation tool.",
+      "tags": [
+        "regex",
+        "pattern",
+        "debug",
+        "expression"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-jsonlint",
+      "title": "JSONLint",
+      "url": "https://jsonlint.com/",
+      "source": "https://jsonlint.com/",
+      "kind": "web",
+      "categories": [
+        "development"
+      ],
+      "description": "Check and format JSON.",
+      "tags": [
+        "json",
+        "validate",
+        "format",
+        "code"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-cyberchef",
+      "title": "CyberChef",
+      "url": "https://gchq.github.io/CyberChef/",
+      "source": "https://github.com/gchq/CyberChef",
+      "kind": "web",
+      "categories": [
+        "development"
+      ],
+      "description": "Browser utilities for encoding and transforming data.",
+      "tags": [
+        "base64",
+        "encode",
+        "decode",
+        "data",
+        "text"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-can-i-use",
+      "title": "Can I use",
+      "url": "https://caniuse.com/",
+      "source": "https://github.com/Fyrd/caniuse",
+      "kind": "resource",
+      "categories": [
+        "development"
+      ],
+      "description": "Look up browser support for web technology.",
+      "tags": [
+        "browser",
+        "css",
+        "compatibility",
+        "html",
+        "javascript"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-jsfiddle",
+      "title": "JSFiddle",
+      "url": "https://jsfiddle.net/",
+      "source": "https://jsfiddle.net/",
+      "kind": "web",
+      "categories": [
+        "development"
+      ],
+      "description": "Online HTML, CSS and JavaScript playground.",
+      "tags": [
+        "code",
+        "javascript",
+        "html",
+        "css",
+        "sandbox"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-python-tutor",
+      "title": "Python Tutor",
+      "url": "https://pythontutor.com/",
+      "source": "https://pythontutor.com/",
+      "kind": "web",
+      "categories": [
+        "learning"
+      ],
+      "description": "Visualize code execution for learning.",
+      "tags": [
+        "python",
+        "programming",
+        "code",
+        "education",
+        "visual"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-compiler-explorer",
+      "title": "Compiler Explorer",
+      "url": "https://godbolt.org/",
+      "source": "https://github.com/compiler-explorer/compiler-explorer",
+      "kind": "web",
+      "categories": [
+        "development"
+      ],
+      "description": "Compare compiler output for programming examples.",
+      "tags": [
+        "c",
+        "compiler",
+        "assembly",
+        "code"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-jupyterlite",
+      "title": "JupyterLite",
+      "url": "https://jupyter.org/try-jupyter/lab/",
+      "source": "https://jupyter.org/",
+      "kind": "web",
+      "categories": [
+        "development"
+      ],
+      "description": "Browser-based notebook environment.",
+      "tags": [
+        "python",
+        "notebook",
+        "code",
+        "data"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-desmos-graphing-calculator",
+      "title": "Desmos Graphing Calculator",
+      "url": "https://www.desmos.com/calculator",
+      "source": "https://www.desmos.com/",
+      "kind": "web",
+      "categories": [
+        "data"
+      ],
+      "description": "Interactive mathematical graphing.",
+      "tags": [
+        "math",
+        "graph",
+        "equation",
+        "plot",
+        "calculator"
+      ],
+      "verified": "official-provider-page",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-geogebra-calculator",
+      "title": "GeoGebra Calculator",
+      "url": "https://www.geogebra.org/calculator",
+      "source": "https://www.geogebra.org/download",
+      "kind": "web",
+      "categories": [
+        "learning"
+      ],
+      "description": "Interactive algebra, geometry and graphing; free for personal and educational use.",
+      "tags": [
+        "math",
+        "geometry",
+        "calculator",
+        "graph"
+      ],
+      "verified": "official-provider-page",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-khan-academy",
+      "title": "Khan Academy",
+      "url": "https://www.khanacademy.org/",
+      "source": "https://www.khanacademy.org/about",
+      "kind": "resource",
+      "categories": [
+        "learning"
+      ],
+      "description": "Free-access lessons and practice across subjects.",
+      "tags": [
+        "math",
+        "science",
+        "education",
+        "course",
+        "physics"
+      ],
+      "verified": "official-provider-page",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-openstax",
+      "title": "OpenStax",
+      "url": "https://openstax.org/",
+      "source": "https://openstax.org/about",
+      "kind": "resource",
+      "categories": [
+        "learning"
+      ],
+      "description": "Open textbook library.",
+      "tags": [
+        "textbooks",
+        "school",
+        "university",
+        "education"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-mit-opencourseware",
+      "title": "MIT OpenCourseWare",
+      "url": "https://ocw.mit.edu/",
+      "source": "https://ocw.mit.edu/about/",
+      "kind": "resource",
+      "categories": [
+        "learning"
+      ],
+      "description": "Open MIT course materials.",
+      "tags": [
+        "university",
+        "education",
+        "engineering",
+        "courses"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-openlearn",
+      "title": "OpenLearn",
+      "url": "https://www.open.edu/openlearn/",
+      "source": "https://www.open.edu/openlearn/",
+      "kind": "resource",
+      "categories": [
+        "learning"
+      ],
+      "description": "Free learning materials from The Open University.",
+      "tags": [
+        "courses",
+        "education",
+        "university"
+      ],
+      "verified": "official-provider-page",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-project-gutenberg",
+      "title": "Project Gutenberg",
+      "url": "https://www.gutenberg.org/",
+      "source": "https://www.gutenberg.org/policy/license.html",
+      "kind": "directory",
+      "categories": [
+        "learning"
+      ],
+      "description": "Public-domain ebook collection.",
+      "tags": [
+        "books",
+        "reading",
+        "literature",
+        "public",
+        "domain"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-arxiv",
+      "title": "arXiv",
+      "url": "https://arxiv.org/",
+      "source": "https://arxiv.org/about",
+      "kind": "resource",
+      "categories": [
+        "learning"
+      ],
+      "description": "Search scholarly preprints.",
+      "tags": [
+        "research",
+        "papers",
+        "math",
+        "physics",
+        "science"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-pubmed",
+      "title": "PubMed",
+      "url": "https://pubmed.ncbi.nlm.nih.gov/",
+      "source": "https://pubmed.ncbi.nlm.nih.gov/about/",
+      "kind": "resource",
+      "categories": [
+        "learning"
+      ],
+      "description": "Search biomedical literature.",
+      "tags": [
+        "research",
+        "studies",
+        "medicine",
+        "science",
+        "education"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-world-bank-data",
+      "title": "World Bank Data",
+      "url": "https://data.worldbank.org/",
+      "source": "https://data.worldbank.org/",
+      "kind": "resource",
+      "categories": [
+        "data"
+      ],
+      "description": "Explore public economic and development indicators.",
+      "tags": [
+        "economy",
+        "statistics",
+        "population",
+        "country"
+      ],
+      "verified": "official-provider-page",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-un-data",
+      "title": "UN Data",
+      "url": "https://data.un.org/",
+      "source": "https://data.un.org/",
+      "kind": "resource",
+      "categories": [
+        "data"
+      ],
+      "description": "Explore United Nations statistical datasets.",
+      "tags": [
+        "country",
+        "population",
+        "demographics",
+        "statistics"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-eurostat-database",
+      "title": "Eurostat Database",
+      "url": "https://ec.europa.eu/eurostat/data/database",
+      "source": "https://ec.europa.eu/eurostat/",
+      "kind": "resource",
+      "categories": [
+        "data"
+      ],
+      "description": "Explore European official statistics.",
+      "tags": [
+        "europe",
+        "statistics",
+        "data",
+        "demographics",
+        "economy"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-scb-statistical-database",
+      "title": "SCB Statistical Database",
+      "url": "https://www.statistikdatabasen.scb.se/pxweb/en/ssd/",
+      "source": "https://www.scb.se/",
+      "kind": "resource",
+      "categories": [
+        "data"
+      ],
+      "description": "Explore Swedish official statistics.",
+      "tags": [
+        "sverige",
+        "statistik",
+        "befolkning",
+        "sweden"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-data-europa-eu",
+      "title": "Data.europa.eu",
+      "url": "https://data.europa.eu/",
+      "source": "https://data.europa.eu/",
+      "kind": "directory",
+      "categories": [
+        "data"
+      ],
+      "description": "Find European open datasets.",
+      "tags": [
+        "europe",
+        "open",
+        "data",
+        "public",
+        "government"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-data-gov",
+      "title": "Data.gov",
+      "url": "https://data.gov/",
+      "source": "https://data.gov/",
+      "kind": "directory",
+      "categories": [
+        "data"
+      ],
+      "description": "Discover public US government datasets.",
+      "tags": [
+        "open",
+        "government",
+        "data",
+        "datasets"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-our-world-in-data",
+      "title": "Our World in Data",
+      "url": "https://ourworldindata.org/",
+      "source": "https://ourworldindata.org/about",
+      "kind": "resource",
+      "categories": [
+        "data"
+      ],
+      "description": "Explore data visualizations on global issues.",
+      "tags": [
+        "statistic",
+        "chart",
+        "data",
+        "population",
+        "health"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-openstreetmap",
+      "title": "OpenStreetMap",
+      "url": "https://www.openstreetmap.org/",
+      "source": "https://www.openstreetmap.org/copyright",
+      "kind": "web",
+      "categories": [
+        "maps"
+      ],
+      "description": "Explore open geographic map data.",
+      "tags": [
+        "map",
+        "direction",
+        "street",
+        "navigation",
+        "country"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-openrailwaymap",
+      "title": "OpenRailwayMap",
+      "url": "https://www.openrailwaymap.org/",
+      "source": "https://www.openrailwaymap.org/",
+      "kind": "web",
+      "categories": [
+        "maps"
+      ],
+      "description": "Explore railway infrastructure maps.",
+      "tags": [
+        "railway",
+        "train",
+        "map",
+        "transport"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-geonames",
+      "title": "GeoNames",
+      "url": "https://www.geonames.org/",
+      "source": "https://www.geonames.org/",
+      "kind": "resource",
+      "categories": [
+        "maps"
+      ],
+      "description": "Find geographic names, places and location references.",
+      "tags": [
+        "city",
+        "latitude",
+        "longitude",
+        "map",
+        "country"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-opentopomap",
+      "title": "OpenTopoMap",
+      "url": "https://opentopomap.org/",
+      "source": "https://opentopomap.org/",
+      "kind": "web",
+      "categories": [
+        "maps"
+      ],
+      "description": "View open topographic map information.",
+      "tags": [
+        "hiking",
+        "elevation",
+        "terrain",
+        "map"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-openfoodfacts",
+      "title": "OpenFoodFacts",
+      "url": "https://world.openfoodfacts.org/",
+      "source": "https://world.openfoodfacts.org/terms-of-use",
+      "kind": "resource",
+      "categories": [
+        "everyday"
+      ],
+      "description": "Explore community-maintained food product information.",
+      "tags": [
+        "food",
+        "barcode",
+        "nutrition",
+        "ingredients"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-time-and-date",
+      "title": "Time and Date",
+      "url": "https://www.timeanddate.com/",
+      "source": "https://www.timeanddate.com/",
+      "kind": "web",
+      "categories": [
+        "everyday"
+      ],
+      "description": "World clocks, calendars and date calculators.",
+      "tags": [
+        "time",
+        "date",
+        "timezone",
+        "calendar"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-wikimedia-commons",
+      "title": "Wikimedia Commons",
+      "url": "https://commons.wikimedia.org/",
+      "source": "https://commons.wikimedia.org/wiki/Commons:Licensing",
+      "kind": "directory",
+      "categories": [
+        "media"
+      ],
+      "description": "Explore reusable media with individual file licenses.",
+      "tags": [
+        "image",
+        "photo",
+        "creative",
+        "commons",
+        "public",
+        "domain"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-audacity",
+      "title": "Audacity",
+      "url": "https://www.audacityteam.org/",
+      "source": "https://www.audacityteam.org/",
+      "kind": "software",
+      "categories": [
+        "media"
+      ],
+      "description": "Open-source audio editing software.",
+      "tags": [
+        "audio",
+        "sound",
+        "edit",
+        "record",
+        "download"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-obs-studio",
+      "title": "OBS Studio",
+      "url": "https://obsproject.com/",
+      "source": "https://obsproject.com/",
+      "kind": "software",
+      "categories": [
+        "media"
+      ],
+      "description": "Open-source capture and streaming software.",
+      "tags": [
+        "screen",
+        "record",
+        "video",
+        "streaming",
+        "download"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-kdenlive",
+      "title": "Kdenlive",
+      "url": "https://kdenlive.org/",
+      "source": "https://kdenlive.org/",
+      "kind": "software",
+      "categories": [
+        "media"
+      ],
+      "description": "Open-source video editing software.",
+      "tags": [
+        "video",
+        "edit",
+        "movie",
+        "timeline",
+        "download"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-handbrake",
+      "title": "HandBrake",
+      "url": "https://handbrake.fr/",
+      "source": "https://handbrake.fr/",
+      "kind": "software",
+      "categories": [
+        "media"
+      ],
+      "description": "Open-source video transcoding software.",
+      "tags": [
+        "video",
+        "convert",
+        "compress",
+        "mp4",
+        "download"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-vlc",
+      "title": "VLC",
+      "url": "https://www.videolan.org/vlc/",
+      "source": "https://www.videolan.org/",
+      "kind": "software",
+      "categories": [
+        "media"
+      ],
+      "description": "Open-source media player.",
+      "tags": [
+        "video",
+        "audio",
+        "player",
+        "download"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-openshot",
+      "title": "OpenShot",
+      "url": "https://www.openshot.org/",
+      "source": "https://www.openshot.org/",
+      "kind": "software",
+      "categories": [
+        "media"
+      ],
+      "description": "Open-source video editor.",
+      "tags": [
+        "video",
+        "cut",
+        "movie",
+        "edit",
+        "download"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-jitsi-meet",
+      "title": "Jitsi Meet",
+      "url": "https://meet.jit.si/",
+      "source": "https://jitsi.org/",
+      "kind": "web",
+      "categories": [
+        "communication"
+      ],
+      "description": "Browser video meeting service; provider access conditions apply.",
+      "tags": [
+        "video",
+        "call",
+        "meeting",
+        "conference"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-matrix",
+      "title": "Matrix",
+      "url": "https://matrix.org/",
+      "source": "https://matrix.org/",
+      "kind": "software",
+      "categories": [
+        "communication"
+      ],
+      "description": "Open standard and ecosystem for decentralized conversations.",
+      "tags": [
+        "chat",
+        "messaging",
+        "communication"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-etherpad",
+      "title": "Etherpad",
+      "url": "https://etherpad.org/",
+      "source": "https://github.com/ether/etherpad-lite",
+      "kind": "software",
+      "categories": [
+        "productivity"
+      ],
+      "description": "Open-source collaborative text editing software.",
+      "tags": [
+        "collaborative",
+        "note",
+        "document",
+        "writing"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-cryptpad",
+      "title": "CryptPad",
+      "url": "https://cryptpad.fr/",
+      "source": "https://cryptpad.org/",
+      "kind": "web",
+      "categories": [
+        "productivity"
+      ],
+      "description": "Privacy-oriented collaborative documents and boards; public access conditions apply.",
+      "tags": [
+        "notes",
+        "document",
+        "spreadsheet",
+        "collaboration"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-habitica",
+      "title": "Habitica",
+      "url": "https://habitica.com/",
+      "source": "https://habitica.com/",
+      "kind": "web",
+      "categories": [
+        "productivity"
+      ],
+      "description": "Gamified habit and task tracking; account may be needed.",
+      "tags": [
+        "todo",
+        "task",
+        "habits",
+        "goals",
+        "planner"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-joplin",
+      "title": "Joplin",
+      "url": "https://joplinapp.org/",
+      "source": "https://joplinapp.org/",
+      "kind": "software",
+      "categories": [
+        "productivity"
+      ],
+      "description": "Open-source note-taking and to-do software.",
+      "tags": [
+        "notes",
+        "todo",
+        "planner",
+        "markdown",
+        "download"
+      ],
+      "verified": "public-url-200",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-sba-small-business-counseling",
+      "title": "SBA small-business counseling",
+      "url": "https://www.sba.gov/counseling/",
+      "source": "https://www.sba.gov/",
+      "kind": "resource",
+      "categories": [
+        "business"
+      ],
+      "description": "Public US small-business counseling and support resources.",
+      "tags": [
+        "business",
+        "entrepreneurship",
+        "planning"
+      ],
+      "verified": "official-provider-page",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-verksamt",
+      "title": "Verksamt",
+      "url": "https://verksamt.se/",
+      "source": "https://verksamt.se/",
+      "kind": "resource",
+      "categories": [
+        "business"
+      ],
+      "description": "Swedish public guidance and tools for starting a business.",
+      "tags": [
+        "sverige",
+        "företag",
+        "starta",
+        "företag",
+        "business"
+      ],
+      "verified": "official-provider-page",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-privacy-guides",
+      "title": "Privacy Guides",
+      "url": "https://www.privacyguides.org/",
+      "source": "https://www.privacyguides.org/",
+      "kind": "directory",
+      "categories": [
+        "privacy"
+      ],
+      "description": "Public privacy advice and software directory.",
+      "tags": [
+        "privacy",
+        "security",
+        "browser",
+        "password"
+      ],
+      "verified": "official-provider-page",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-eff-cover-your-tracks",
+      "title": "EFF Cover Your Tracks",
+      "url": "https://coveryourtracks.eff.org/",
+      "source": "https://www.eff.org/",
+      "kind": "web",
+      "categories": [
+        "privacy"
+      ],
+      "description": "Examine how your browser can be fingerprinted.",
+      "tags": [
+        "privacy",
+        "browser",
+        "tracker",
+        "test",
+        "fingerprint"
+      ],
+      "verified": "official-provider-page",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-have-i-been-pwned",
+      "title": "Have I Been Pwned",
+      "url": "https://haveibeenpwned.com/",
+      "source": "https://haveibeenpwned.com/TermsOfUse",
+      "kind": "web",
+      "categories": [
+        "privacy"
+      ],
+      "description": "Public data-breach lookup; enter data only on the provider site.",
+      "tags": [
+        "email",
+        "breach",
+        "account",
+        "security"
+      ],
+      "verified": "official-provider-page",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-flathub",
+      "title": "Flathub",
+      "url": "https://flathub.org/",
+      "source": "https://flathub.org/",
+      "kind": "directory",
+      "categories": [
+        "hosting"
+      ],
+      "description": "Discover Linux desktop software; verify each app's license.",
+      "tags": [
+        "linux",
+        "software",
+        "directory",
+        "app",
+        "download"
+      ],
+      "verified": "official-provider-page",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-f-droid",
+      "title": "F-Droid",
+      "url": "https://f-droid.org/",
+      "source": "https://f-droid.org/",
+      "kind": "directory",
+      "categories": [
+        "hosting"
+      ],
+      "description": "Browse free and open-source Android software.",
+      "tags": [
+        "android",
+        "app",
+        "directory",
+        "mobile",
+        "open",
+        "source"
+      ],
+      "verified": "official-provider-page",
+      "sourceDate": "2026-12-25"
+    },
+    {
+      "id": "web-awesome-selfhosted",
+      "title": "Awesome Selfhosted",
+      "url": "https://awesome-selfhosted.net/",
+      "source": "https://github.com/awesome-selfhosted/awesome-selfhosted-data",
+      "kind": "directory",
+      "categories": [
+        "hosting"
+      ],
+      "description": "Browse open-source self-hosted applications.",
+      "tags": [
+        "selfhosted",
+        "software",
+        "directory",
+        "server"
+      ],
+      "verified": "official-provider-page",
+      "sourceDate": "2026-12-25"
+    }
+  ]
+}

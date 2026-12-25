@@ -1,4 +1,4 @@
-import {render,botLabel,validSlug} from './asset-overrides/studio/hosted-view.mjs';
+import {render,botLabel,validSlug,assistantName} from './asset-overrides/studio/hosted-view.mjs';
 export {render};
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 const enc=new TextEncoder();
@@ -11,9 +11,9 @@ const freeSite=(s,e)=>activeSite(s,e)&&(s.free_slot===1||ownerGrant(s));
 export async function publicBot(e,slug){
  if(!studioReady(e)||!validSlug(slug))return null;
  const s=await bySlug(e.COMMERCE_DB,slug);
- if(!freeSite(s,e))return null;
+ if(!activeSite(s,e))return null;
  const p=JSON.parse(s.project);
- if(!botLabel(p.botName))return null;
+ if(!assistantName(p))return null;
  // Do not expose a configured project if its public URL is unavailable or mismatched.
  try{if((await verifyPublication(s,e)).status!==200)return null;}catch{return null;}
  return publicFacts(p);
@@ -23,17 +23,17 @@ export function publicFacts(p){
  const facts=[['About',[p.name,p.tagline,p.description].filter(Boolean).join(' · ')],
   ['Hours',p.hours],['Location',p.location],['Contact',[p.contact,p.phone,p.whatsapp].filter(Boolean).join(' · ')],
   ...p.blocks.map(b=>[b.title,[b.body,b.price,b.price&&p.currency].filter(Boolean).join(' · ')])];
- return {name:p.botName,site:p.name,facts:facts.filter(([k,v])=>k&&v)};
+ return {name:assistantName(p),site:p.name,facts:facts.filter(([k,v])=>k&&v)};
 }
 async function editBot(db,e,user,data){
  if(!validSlug(data.slug)||!(data.botName===''||botLabel(data.botName))||data.confirm!==true)throw fail(400,'Review the assistant name and confirm');
  const s=await bySlug(db,data.slug);
- if(!s||s.uid!==user.sub||!freeSite(s,e))throw fail(404,'Published free page not found');
+ if(!s||s.uid!==user.sub||!activeSite(s,e))throw fail(404,'Published page not found');
  const p=JSON.parse(s.project);
- if((p.botName||'')===data.botName)return json({status:'unchanged'});
+ const name=data.botName||'Site Assistant';if(assistantName(p)===name)return json({status:'unchanged'});
  if(p.botChangedAt>nowSec()-60)throw fail(429,'Wait a minute before changing this setting again');
  p.botChangedAt=nowSec();
- if(data.botName)p.botName=data.botName;else delete p.botName;
+ p.botName=name;
  const project=JSON.stringify(p);
  if(enc.encode(project).length>65536)throw fail(413,'No room for assistant settings');
  const result=await db.prepare("UPDATE studio_sites SET project=? WHERE id=? AND uid=? AND state='published' AND project=?")
@@ -59,6 +59,14 @@ export function validate(data){
   if(/https?:\/\/|www\.|javascript:|data:text\/html/i.test(JSON.stringify(result)))throw fail(400,'External links or executable content are not supported');
   if(enc.encode(JSON.stringify(result)).length>65536)throw fail(413,'Project exceeds publication limit');
   return result;
+}
+// Direct hosting retains a conservative screen in addition to the inert renderer/CSP.
+ // This catches explicit credential/payment solicitation; it is not a moderation guarantee.
+export function screenDirectProject(slug,project){
+ const text=[slug,project.name,project.tagline,project.description,project.contact,project.phone,project.whatsapp,project.location,project.hours,...project.blocks.flatMap(b=>[b.title,b.body,b.price])].join(' ').normalize('NFKC');
+ if(/[\u202a-\u202e\u2066-\u2069\ufeff]/u.test(text))throw fail(400,'Remove invisible or misleading direction-control characters');
+ if(/<\/?(?:script|iframe|form|input|object|embed)\b|\b(?:javascript|vbscript):|\bdata\s*:\s*text\/html/i.test(text))throw fail(400,'Executable content or forms are not supported');
+ if(/\b(?:send|enter|provide|share|submit|confirm|upload|verify|type)\b.{0,60}\b(?:passwords?|passcodes?|verification codes?|one[- ]time (?:codes?|passwords?)|card (?:number|details)|seed phrases?|recovery phrases?|private keys?|cvv|cvc|social security number)\b/i.test(text)||/\b(?:official|secure)\s+(?:FJ|Stripe|Firebase|Cloudflare)\s+(?:login|account|verification|support|payment)\b/i.test(text))throw fail(400,'Credential collection or impersonation is not supported');
 }
 export function studioReady(e){
  return !!e.COMMERCE_DB&&e.STUDIO_ENABLED==='true'&&e.HOSTING_REVIEWED==='true'&&origin(e.COMMERCE_ORIGIN)&&origin(e.PUBLICATION_ORIGIN)&&e.COMMERCE_ORIGIN!==e.PUBLICATION_ORIGIN&&typeof e.PUBLICATION_PROBE?.fetch==='function'&&typeof e.PUBLISH_TERMS_TEXT==='string'&&e.PUBLISH_TERMS_TEXT.length>=30&&e.PUBLISH_TERMS_TEXT.length<=4000&&/^[a-zA-Z0-9._-]{1,64}$/.test(e.PUBLISH_TERMS_VERSION||'')&&Number.isSafeInteger(Number(e.STUDIO_MAX_SITES))&&Number(e.STUDIO_MAX_SITES)>0&&Number(e.STUDIO_MAX_SITES)<=1000;
@@ -148,7 +156,7 @@ async function reviewRoute(req,e,user,data){
   const state=withdraw?'withdrawn':'declined';
   const r=await db.prepare(`UPDATE studio_free_reviews SET state=?,project=NULL
    WHERE id=? AND (uid=? OR ?=1) AND state='pending' AND created>?
-   AND NOT EXISTS(SELECT 1 FROM studio_sites s WHERE s.uid=studio_free_reviews.uid AND s.free_slot=1 AND s.state<>'reserved')`)
+   AND NOT EXISTS(SELECT 1 FROM studio_sites s WHERE s.uid=studio_free_reviews.uid AND s.slug=studio_free_reviews.slug AND s.free_slot=1 AND s.state<>'reserved')`)
    .bind(state,data.id,uid,withdraw?0:1,cutoff).run();
   if(!changed(r))throw fail(409,'Request changed. Refresh Studio.');
   return json({status:state});
@@ -184,22 +192,24 @@ export async function studioRoute(req,e,identity,{checkout,paidTerms,freshMercha
   const verified=!!(identity?.sub&&identity.email_verified===true&&ready);
   const ownFree=verified?await countFree(db,identity.sub):null;
   const owner=verified&&verifiedOwner(e,identity);
-  const assistantPages=verified?(await db.prepare("SELECT slug,uid,state,free_slot,terms_version,published_at,hosting_expires_at FROM studio_sites WHERE uid=? AND state='published' LIMIT 20").bind(identity.sub).all()).results.filter(s=>freeSite(s,e)).map(s=>s.slug):[];
-  const requiresReview=!!(verified&&!owner&&(!ownFree||ownFree.state==='reserved'));
-  const review=requiresReview?(await reviewInfo(db,identity.sub)??null):null;
-  const firstPageFree=verified?(requiresReview||owner):null;
-  const paid=ownFree&&!requiresReview&&identity.sub!==OWNER_UID?paidTerms(e):null;
+  const assistantPages=verified?(await db.prepare("SELECT slug,uid,state,free_slot,terms_version,published_at,hosting_expires_at FROM studio_sites WHERE uid=? AND state='published' LIMIT 20").bind(identity.sub).all()).results.filter(s=>activeSite(s,e)).map(s=>s.slug):[];
+  const firstPageFree=verified?(owner||!ownFree||ownFree.state==='reserved'):null;
+  // Legacy pending requests remain visible separately; they do not block direct publishing.
+  const requiresReview=false,review=null;
+  const legacyReview=verified&&!owner?(await reviewInfo(db,identity.sub)??null):null;
+  const paid=ownFree&&!firstPageFree&&identity.sub!==OWNER_UID?paidTerms(e):null;
+
   const usage=verified?await db.prepare('SELECT COUNT(*) AS n, (SELECT COUNT(*) FROM studio_sites WHERE uid=?) AS mine FROM studio_sites').bind(identity.sub).first():null;
-  const capacityFull=verified&&!(requiresReview&&ownFree)&&(usage.n>=Number(e.STUDIO_MAX_SITES)||usage.mine>=20);
-  const checkoutReady=!!(ready&&paid&&!capacityFull&&await freshMerchantReady(e));
-  const configured=ready&&((verified&&!firstPageFree)||freeReady(e));
+  const capacityFull=verified&&!(firstPageFree&&ownFree?.state==='reserved')&&(usage.n>=Number(e.STUDIO_MAX_SITES)||usage.mine>=20);
+  const checkoutReady=!!(ready&&e.PUBLICATION_ENABLED==='true'&&paid&&!capacityFull&&await freshMerchantReady(e));
+  const configured=ready&&e.PUBLICATION_ENABLED==='true'&&((verified&&!firstPageFree)||freeReady(e));
   const selected=owner&&configured?{text:'Owner pages are free within capacity. '+FREE_TERMS,version:OWNER_VERSION}:
-    ownFree&&!requiresReview?paid:configured?{text:FREE_TERMS,version:FREE_VERSION}:null;
+    ownFree&&!firstPageFree?paid:configured?{text:FREE_TERMS,version:FREE_VERSION}:null;
   const reason=!configured?'Hosting unavailable. You can still export your site.':
     capacityFull?'FJ hosting is full. Use the optional free hosting guide or try again later.':
-    owner?'Free owner page. No renewal.':ownFree&&!checkoutReady?'Additional-page checkout is unavailable. Your free page does not require renewal.':
-    ownFree?'Additional pages renew annually until cancelled.':'One eligible free page with no scheduled expiry or renewal. Capacity limits apply.';
-  return json({publicationReady:configured,firstPageFree,requiresReview,review,assistantPages,ownerPublishing:owner,capacityFull,checkoutReady,
+    owner?'Free owner page. No renewal.':ownFree&&!firstPageFree&&!checkoutReady?'Additional-page checkout is unavailable. Your free page does not require renewal.':
+    ownFree&&!firstPageFree?'Additional pages renew annually until cancelled.':'One eligible free page with no scheduled expiry or renewal. Capacity limits apply.';
+  return json({publicationReady:configured,firstPageFree,requiresReview,review,legacyReview,assistantPages,ownerPublishing:owner,capacityFull,checkoutReady,
    publicationOrigin:ready?e.PUBLICATION_ORIGIN:null,termsText:selected?.text??null,termsVersion:selected?.version??null,
    freePageURL:activeSite(ownFree,e)?e.PUBLICATION_ORIGIN+'/s/'+ownFree.slug:null,
    additionalPagePrice:{amount:1000,currency:'USD'},paidHostingDays:paid?365:null,paidBilling:paid?'annual_subscription':null,reason});
@@ -213,19 +223,22 @@ export async function studioRoute(req,e,identity,{checkout,paidTerms,freshMercha
  const reader=req.body?.getReader();let size=0;const chunks=[];if(reader)while(true){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>70000){await reader.cancel();throw fail(413,'Project too large')}chunks.push(value)}const bytes=new Uint8Array(size);let offset=0;for(const c of chunks){bytes.set(c,offset);offset+=c.length}const raw=new TextDecoder().decode(bytes);let data;try{data=JSON.parse(raw)}catch{throw fail(400,'Invalid JSON')};
  if(reviews)return reviewRoute(req,e,identity,data);
  if(data?.operation==='assistant')return editBot(db,e,identity,data);
- const project=JSON.stringify(validate(data));
+ if(e.PUBLICATION_ENABLED!=='true')throw fail(503,'Public hosting unavailable');
+ if(req.headers.get('Origin')!==e.COMMERCE_ORIGIN||!/^application\/json(?:;|$)/i.test(req.headers.get('Content-Type')||''))throw fail(403,'Use Studio');
+ const validated=validate(data),project=JSON.stringify(validated);
  let site=await bySlug(db,data.slug);
  if(site&&(site.uid!==identity.sub||site.project!==project))throw fail(409,'Slug unavailable or project changed');
+ if(!site||site.state==='reserved')screenDirectProject(data.slug,validated);
  if(!site){
   const existingFree=await countFree(db,identity.sub),paid=paidTerms(e);
   const owner=verifiedOwner(e,identity);
-  if(existingFree&&!owner&&data.project.botName)throw fail(400,'Assistants are available on free pages only');
+  if(existingFree?.state==='reserved'&&!owner)throw fail(409,'Continue publishing your existing free page address');
+
   if(identity.sub===OWNER_UID&&!owner)throw fail(503,'Owner configuration unavailable');
   if((owner||!existingFree)&&!freeReady(e))throw fail(503,'Free publishing terms are not ready');
   const chosen=owner?OWNER_VERSION:existingFree?paid?.version:FREE_VERSION;
   if(existingFree&&!owner&&(!paid||data.territoryConfirmed!==true||data.recurringConfirmed!==true||!await freshMerchantReady(e)))throw fail(503,'Paid additional page checkout is not ready');
   if(!chosen||data.acceptedTermsVersion!==chosen)throw fail(400,'Accept current hosting terms');
-  if(!owner&&!existingFree)throw fail(403,'Request FJ approval for your free page.');
   const now=Math.floor(Date.now()/1000);
   // D1 executes individual write atomically; ensure total capacity and an owner cap in INSERT itself.
   await db.prepare(`INSERT OR IGNORE INTO studio_sites(id,uid,slug,project,terms_version,free_slot,created_at)
@@ -253,31 +266,36 @@ export async function studioRoute(req,e,identity,{checkout,paidTerms,freshMercha
  if(!site.free_slot&&!ownerGrant(site)){
   site=await getSite(db,site.id);if(site.state!=='published'||!site.hosting_expires_at)return json({status:'publication_pending',reason:'Payment reconciliation pending; check Orders'},202);}
  if((site.free_slot===1||ownerGrant(site))&&site.state==='reserved'){
-  if(!verifiedOwner(e,identity))throw fail(403,'Request FJ approval for your free page.');
-  const version=OWNER_VERSION;
-  if(site.uid===OWNER_UID&&version!==OWNER_VERSION)throw fail(503,'Owner configuration unavailable');
+  const owner=verifiedOwner(e,identity),version=owner?OWNER_VERSION:FREE_VERSION;
+  if(site.uid===OWNER_UID&&!owner)throw fail(503,'Owner configuration unavailable');
   if(!freeReady(e)||data.acceptedTermsVersion!==version)throw fail(400,'Accept current free hosting terms');
   await db.prepare("UPDATE studio_sites SET state='published',published_at=?,terms_version=? WHERE id=? AND uid=? AND free_slot=? AND state='reserved' AND hosting_expires_at IS NULL")
    .bind(nowSec(),version,site.id,identity.sub,site.free_slot).run();
   site=await getSite(db,site.id);
  }
  if(!activeSite(site,e))throw fail(409,'Publication is not active');
- return verifyPublication(site,e);
+ const response=await verifyPublication(site,e);
+ // The matching submitted request is fulfilled only after a real public readback.
+ // A different previous request remains untouched; it cannot grant a second free page.
+ if(response.status===200&&site.free_slot===1)try{await db.prepare("DELETE FROM studio_free_reviews WHERE uid=? AND slug=? AND project=? AND state='pending'").bind(identity.sub,site.slug,site.project).run();}catch{/* Public page verified; legacy cleanup can retry. */}
+ return response;
 }
 async function verifyPublication(site,e){
  const url=e.PUBLICATION_ORIGIN+'/s/'+site.slug;
+ try{
  const probe=await e.PUBLICATION_PROBE.fetch(new Request('https://probe.internal/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url,siteId:site.id})}));
  if(!probe.ok)return json({status:'publication_pending',reason:'Public URL has not been verified'},202);
  const evidence=await probe.json();
  if(evidence.url!==url||evidence.siteId!==site.id||evidence.verified!==true)return json({status:'publication_pending',reason:'Public URL verification failed'},202);
  return json({status:'published',url});
+ }catch{return json({status:'publication_pending',reason:'Public URL has not been verified'},202);}
 }
 export async function publicSite(req,e){
  if(e.PUBLICATION_ENABLED!=='true'||!e.COMMERCE_DB||!origin(e.PUBLICATION_ORIGIN)||new URL(req.url).origin!==e.PUBLICATION_ORIGIN)return new Response('Publication unavailable',{status:503});
  const u=new URL(req.url);const match=u.pathname.match(/^\/s\/([a-z0-9][a-z0-9-]{1,39})$/);
  if(!match||req.method!=='GET')return new Response('Not found',{status:404});
  const s=await bySlug(e.COMMERCE_DB,match[1]);if(!activeSite(s,e))return new Response('Not found',{status:404});
- return new Response(render(JSON.parse(s.project),freeSite(s,e)?s.slug:null),{headers:{'Content-Type':'text/html;charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cache-Control':'no-store','X-FJ-Publication-ID':s.id}});
+ return new Response(render(JSON.parse(s.project),s.slug),{headers:{'Content-Type':'text/html;charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cache-Control':'no-store','X-FJ-Publication-ID':s.id}});
 }
 export async function reserveStudio(e,o){
  if(!studioReady(e))throw fail(503,'Hosting unavailable');
