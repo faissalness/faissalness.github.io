@@ -334,6 +334,7 @@ if(typeof document!=="undefined"){
  const commercial=commerceOrigin(document.querySelector('meta[name="fj-commerce-origin"]')?.content,location.origin);
  function renderPublish(message){
    addressHints();
+   $("publish-refresh").textContent=!$("published-link").hidden&&!editPending&&!editStale?"Refresh":"Check again";
    if(hosted)renderPreview();
    const pending=publishState?.review?.state==="pending";
    const legacy=publishState?.legacyReview?.state==="pending";$("legacy-request").hidden=!(pending||legacy);$("withdraw-review").hidden=!(pending||legacy);
@@ -844,7 +845,8 @@ if(typeof document!=="undefined"){
    $("external-check-again").hidden=verificationBusy;$("external-check-again").disabled=verificationBusy;
    if(!verificationBusy)verificationTimer=setTimeout(renderExternalVerification,Math.max(1000,(r.expires-Date.now()/1000)*1000));
   }
-  const blocked=r.phase!=="verified";
+  addressHints();
+   const blocked=r.phase!=="verified";
   for(const id of ["drop-publish","oauth-connect","oauth-publish","boom-code-request","boom-send","cf-send"])$(id).disabled=blocked||verificationBusy;
  }
  function pendingRecord(r,result){
@@ -1072,9 +1074,15 @@ if(typeof document!=="undefined"){
   };
   hint("fj-expected-url","publish-slug",slug=>{
    let origin="FJ public address";try{const u=new URL(publishState?.publicationOrigin);if(u.protocol==="https:"&&u.origin===publishState.publicationOrigin&&!u.username&&!u.password)origin=u.origin;}catch{}
-   return "Expected: "+origin+"/s/"+slug+" · not verified";
+   const shown=$("published-link"),verified=!shown.hidden&&!editPending&&!editStale&&publicSiteURL({slug,url:shown.getAttribute("href")},publishState?.publicationOrigin),known=managedVisibility.get(slug);
+   if(known?.visibility==="hidden"){return "Hidden: "+origin+"/s/"+slug}
+   return verified?"Live: "+verified:"Expected: "+origin+"/s/"+slug+" · not verified";
   });
-  const provider=currentHost(),out=$("external-expected-url");
+  const provider=currentHost(),out=$("external-expected-url"),record=verificationRecords.get(verificationHost());
+   const field={drop:"drop-slug",pages:"oauth-slug",netlify:"oauth-slug",github:"oauth-slug",boom:"boom-slug"}[provider];
+   if(field&&record?.phase==="verified"&&record.slug===normalizeSlug($(field).value)&&(!record.claimExpires||record.claimExpires>Date.now()/1000)){
+    out.textContent=(record.claim?"Live preview: ":"Live: ")+record.url;return;
+   }
   if(provider==="drop")hint("external-expected-url","drop-slug",slug=>"Expected: https://"+slug+".<assigned>.workers.dev · assigned on preview");
   else if(provider==="pages")hint("external-expected-url","oauth-slug",slug=>"Expected: https://"+slug+".pages.dev · provider may assign a suffix");
   else if(provider==="netlify")hint("external-expected-url","oauth-slug",slug=>"Expected: https://"+slug+".netlify.app · availability not confirmed");

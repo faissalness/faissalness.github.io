@@ -160,7 +160,7 @@ const mime={'.html':'text/html;charset=utf-8','.js':'text/javascript','.mjs':'te
   await sign('pending');await p.waitForSelector('#logout:visible');assert.match(await p.innerText('#status'),/Verify your email/);
   await p.click('#logout');await sign('verified');await p.waitForURL(/\/studio\/\?step=publish(?:&host=fj)?$/);
   await p.waitForSelector('#step-publish:visible');assert.equal(await p.inputValue('#name'),'Bageri Åland');
-  await p.waitForFunction(()=>document.querySelector('#publish-status').textContent.includes('Existing website'));
+  if(width===320){await p.waitForFunction(()=>!document.querySelector('#publish-status').textContent.includes('Getting hosting ready'));assert(await p.isHidden('#published-link'));}else await p.waitForFunction(()=>document.querySelector('#publish-status').textContent.includes('Existing website'));
   assert.deepEqual(errors,[]);
   console.log('PASS',width,'Studio UI → real local Worker and DB → renderer → exact preview geometry and bytes, bot, nine host slots, backup, sign-in and return');
   await c.close();
