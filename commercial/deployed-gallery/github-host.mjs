@@ -38,9 +38,23 @@ export async function prepareGitHub(fetcher,e,user,d,ticket){
  const {html,marker}=await tagged(await pageHTML(e.COMMERCE_DB,user,d,'github'));
  // Only create a new public project owned by the authenticated user. Never list or inspect other repositories.
  const r=await gh(fetcher,'/user/repos','POST',ticket.token,{name:d.slug,private:false,auto_init:true,description:'Created with FJ Studio',has_issues:false,has_projects:false,has_wiki:false});
- const x=r.json;if(!r.ok){if(r.status===422||r.status===409)throw fail(409,'Repository name unavailable. Choose a new name.');if(r.status===403)throw fail(403,'GitHub did not grant repository creation to this app. Check your account authorization.');throw fail(502,'GitHub did not create the repository.');}
+ const x=r.json;if(!r.ok){if(r.status===422||r.status===409)throw fail(409,'Repository name unavailable. Choose a new name.');if(r.status===403)return {repository:{guided:true,owner:login,name:d.slug,marker,createdAfter:Math.floor(Date.now()/1000)},html};throw fail(502,'GitHub did not create the repository.');}
  if(!idOK(x.id)||x.name!==d.slug||x.private!==false||x.fork!==false||x.owner?.type!=='User'||x.owner.login?.toLowerCase()!==login.toLowerCase()||!branchOK(x.default_branch))throw fail(502,'GitHub returned an unexpected repository. Check your account.');
  return {repository:{id:x.id,owner:x.owner.login,name:x.name,branch:x.default_branch,marker},html};
+}
+// Creation may be denied to an uninstalled App. The owner creates an exact
+// new public README-only repo and installs on only that repo, never all repos.
+export function guidedRepositoryURL(repo){
+ const u=new URL('https://github.com/new');u.searchParams.set('name',repo.name);u.searchParams.set('visibility','public');return u.href;
+}
+export async function resolveGuidedRepository(fetcher,token,repo){
+ if(repo.guided!==true||!loginOK(repo.owner)||!(/^[a-z0-9][a-z0-9-]{1,39}$/.test(repo.name))||!Number.isSafeInteger(repo.createdAfter))throw fail(409,'Reconnect to create a new repository.');
+ const r=await gh(fetcher,'/repos/'+repo.owner+'/'+repo.name,'GET',token);
+ if(r.status===404)return null;
+ if(!r.ok)throw fail(403,'The new repository is not accessible. Confirm your GitHub account and selected repository.');
+ const x=r.json,t=Math.floor(Date.parse(x.created_at)/1000);
+ if(!idOK(x.id)||x.name!==repo.name||x.private!==false||x.fork!==false||x.owner?.type!=='User'||x.owner.login?.toLowerCase()!==repo.owner.toLowerCase()||x.archived!==false||x.disabled!==false||x.is_template!==false||!branchOK(x.default_branch)||!Number.isSafeInteger(t)||t<repo.createdAfter||t>Math.floor(Date.now()/1000))throw fail(409,'Use the newly created public personal repository. Existing repositories are never modified.');
+ return {...repo,id:x.id,owner:x.owner.login,branch:x.default_branch};
 }
 export async function selectedInstallation(fetcher,c,token,repo){
  const jwt=await appJWT(c),path='/repos/'+repo.owner+'/'+repo.name+'/installation',r=await gh(fetcher,path,'GET',jwt);
@@ -62,6 +76,15 @@ export async function deployGitHub(fetcher,c,repo,html,installation,e,user,d){
  }
  let result,revoked=false;
  try{
+  if(repo.guided===true){
+   // Verify the exact selected repository is still pristine before any write.
+   const branch=encodeURIComponent(repo.branch);
+   const contents=await gh(fetcher,path+'/contents?ref='+branch,'GET',token);
+   const branches=await gh(fetcher,path+'/branches?per_page=2','GET',token);
+   const commits=await gh(fetcher,path+'/commits?sha='+branch+'&per_page=2','GET',token);
+   const pages=await gh(fetcher,path+'/pages','GET',token);
+   if(!contents.ok||!Array.isArray(contents.json)||contents.json.length!==1||contents.json[0]?.name!=='README.md'||contents.json[0]?.path!=='README.md'||contents.json[0]?.type!=='file'||!branches.ok||!Array.isArray(branches.json)||branches.json.length!==1||branches.json[0]?.name!==repo.branch||!commits.ok||!Array.isArray(commits.json)||commits.json.length!==1||!Array.isArray(commits.json[0]?.parents)||commits.json[0].parents.length!==0||pages.status!==404)throw fail(409,'Choose a fresh README-only repository without Pages. No content was overwritten.');
+  }
   // Use only the freshly created repo's token. Omitting SHA prevents overwriting any preexisting file.
   const put=await gh(fetcher,path+'/contents/index.html','PUT',token,{message:'Publish website from FJ Studio',content:b64(enc.encode(html)),branch:repo.branch});
   if(!put.ok)throw fail(502,'GitHub did not accept the new page. Check your new repository.');

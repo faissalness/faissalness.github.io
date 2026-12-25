@@ -12,7 +12,7 @@ import {handleBot} from './bot.mjs';
 import {oauthStatus,oauthRoute,callbackPage} from './oauth-hosts.mjs';
 import {externalHost} from './external-hosts.mjs';
 import {manageExportBot} from './export-bot.mjs';
-import {expireReviews,studioReady,studioRoute,publicSite,manageSites} from './studio.mjs';
+import {expireReviews,studioReady,studioRoute,publicSite,manageSites,manageSiteProject} from './studio.mjs';
 import {verifyFirebaseIdToken} from './auth.mjs';
 import {ready,paidTerms,freshMerchantReady,gateway,checkout,byId,reconcile,publicOrder,reconcilePending,cancelRenewal} from './merchant.mjs';
 const catalog = Object.freeze({website:{sku:'website',name:'FJ additional web pages',currency:'sek',unitAmount:75000,firstPageFree:false,maxPages:100},publish:{sku:'publish',name:'FJ self-service standalone additional page',currency:'usd',unitAmount:1000,billing:'annual_subscription',autoRenew:true,hostingTermsRequired:true}});
@@ -85,6 +85,8 @@ export function makeWorker({authenticate=verifyFirebaseIdToken}={}){
     if(path==='/studio/external/status'){const user=await identity(req);return json({...await externalHost(req,env,user,bodyJSON),connections:oauthStatus(env,user)});}
     if(path.startsWith('/studio/external/'))return json(await externalHost(req,env,await identity(req),['/studio/external/pages/publish','/studio/external/boomurl/request','/studio/external/boomurl/publish'].includes(path)?r=>bodyJSON(r,98304):bodyJSON));
     if(path==='/studio/sites')return await manageSites(req,env,await identity(req),r=>bodyJSON(r,2048));
+    const editSite=path.match(/^\/studio\/sites\/([a-z0-9][a-z0-9-]{1,39})$/);
+    if(editSite)return await manageSiteProject(req,env,await identity(req),r=>bodyJSON(r,70000),editSite[1]);
     if(path.startsWith('/studio/')){const u=await identity(req); return await studioRoute(req,await checkoutEnv(env,u),u,{checkout,paidTerms,freshMerchantReady});}
     if(path==='/catalog'&&req.method==='GET')return json({services:Object.values(catalog),checkoutConfigured:!!ready(env),publishingConfigured:!!(ready(env)&&studioReady(env)),equbPayments:false});
     if(path==='/quote'&&req.method==='POST')return json(quote(await bodyJSON(req)));

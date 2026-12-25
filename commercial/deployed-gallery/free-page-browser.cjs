@@ -57,7 +57,7 @@ const mime={'.html':'text/html;charset=utf-8','.js':'text/javascript','.mjs':'te
     if(s.endsWith('/pages/publish')){assert.match(data.accountId,/^[a-f0-9]{32}$/);assert.equal(data.token,'synthetic-token-for-browser-test');return r.fulfill({json:{status:'provider_accepted',url:`https://${data.slug}.pages.dev/`,revokeToken:true}})}
     return r.fulfill({status:404,json:{error:'Unexpected test path'}});
    }
-   if(['/studio/reviews','/studio/export-bot','/studio/status','/studio/publish','/bot/status','/bot/ask'].includes(s)){
+   if(['/studio/reviews','/studio/export-bot','/studio/status','/studio/publish','/studio/sites','/bot/status','/bot/ask'].includes(s)){
     return reply(await w.fetch(new Request(url,{headers:q.headers(),method:q.method(),body:q.postData()||undefined}),e));
    }
    const n=s==='/sign-in/'?'index.html':(s.endsWith('/')?s+'index.html':s).slice(1);
@@ -126,7 +126,7 @@ const mime={'.html':'text/html;charset=utf-8','.js':'text/javascript','.mjs':'te
   await chat.waitForFunction(()=>document.querySelector('#answer').innerText.includes('Local fixture reply'));
   assert.equal(remoteCalls,1);
   assert.equal(await chat.evaluate(()=>localStorage.getItem('fj.bot.chats.v1')),null);
-  await p.click('#publish-refresh');await p.waitForFunction(()=>document.querySelector('#publish-status').textContent.includes('full'));
+  await p.click('#publish-refresh');await p.waitForFunction(()=>document.querySelector('#publish-status').textContent.includes('Existing website'));
   assert(await p.isDisabled('#publish'));assert(await p.isVisible('#published-link'));
   // Every host is visible; no hidden selector or technical publish fallback.
   assert.equal(await p.locator('.host-choice').count(),9);
@@ -160,7 +160,7 @@ const mime={'.html':'text/html;charset=utf-8','.js':'text/javascript','.mjs':'te
   await sign('pending');await p.waitForSelector('#logout:visible');assert.match(await p.innerText('#status'),/Verify your email/);
   await p.click('#logout');await sign('verified');await p.waitForURL(/\/studio\/\?step=publish(?:&host=fj)?$/);
   await p.waitForSelector('#step-publish:visible');assert.equal(await p.inputValue('#name'),'Bageri Åland');
-  await p.waitForFunction(()=>document.querySelector('#publish-status').textContent.includes('full'));
+  await p.waitForFunction(()=>document.querySelector('#publish-status').textContent.includes('Existing website'));
   assert.deepEqual(errors,[]);
   console.log('PASS',width,'Studio UI → real local Worker and DB → renderer → exact preview geometry and bytes, bot, nine host slots, backup, sign-in and return');
   await c.close();

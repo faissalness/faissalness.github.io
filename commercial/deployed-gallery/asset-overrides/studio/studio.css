@@ -211,3 +211,8 @@ body[data-step="publish"] .preview-panel{top:102px}
 #files button{margin:3px;font-size:.8rem}
 @media(max-width:350px){.studio-option{padding:7px;gap:4px}.studio-option button,.studio-option>a{padding-inline:6px;font-size:.7rem;min-height:44px}}
 .website-utilities .visitor-option{display:flex;align-items:center;gap:9px;min-height:38px;margin:3px 0;cursor:pointer}.website-utilities .visitor-option input{width:auto;flex:none;margin:0}.website-utilities .small{margin:5px 0 8px}
+#github-install{padding:10px;border:1px solid #494949;border-radius:8px;margin:8px 0;overflow-wrap:anywhere}
+#github-install>a{display:inline-flex;align-items:center;padding:9px 12px;border:1px solid #555;border-radius:7px;min-height:44px;background:#232323;color:#eee;text-decoration:none}
+#github-install>a:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+
+.edit-site-banner{width:100%;margin:4px 0 0;padding:8px 10px;border:1px solid #444;border-radius:8px;background:#141414;font-size:.8rem;color:#ddd;overflow-wrap:anywhere}

@@ -1,0 +1,9 @@
+# Optional public event calendar
+
+Studio Content → Visitor tools → Add to calendar is off by default. Creators can enter a public event name, date, all-day or a time, IANA time zone, and duration. Invalid or incomplete events are clearly marked and omitted from public output. DST gaps/repeated times are rejected, rather than silently shifting the event. Only validated explicit event fields enter the public project; private notes and account details are excluded. This is a static calendar download, not appointment booking, automatic invitations, or a calendar connection.
+
+The inert hosted and independent renderer writes a local RFC 5545 `.ics` calendar as a data link with download filename `event.ics`. It includes a UTC timestamp, stable event UID, CRLF/75-octet UTF-8 folded lines, escaped summary, UTC timed DTSTART/DTEND, or exclusive next-day date-only DTEND for all-day events. It has no attendees, organizer, reminders, account credentials, scripts, or network calls. The visitor imports the downloaded file with their own calendar app, including Apple Calendar where supported; native iOS import was not independently tested here.
+
+No schema migration, new assets, external provider, API or paid service. Existing sites without event opt-in render byte-identically. Public assistant facts include the same public event line visible on the page. The same-slug update/edit public project whitelist preserves calendarEvent when opening an existing page. Explicit removal updates the same page without a charge.
+
+Tests: node --test commercial/deployed-gallery/*test.mjs (85 passed in sequential integration checkout including five new grouped calendar cases). Browser test provided at site-calendar-browser.cjs (320/390/1280, hosted and static file downloads, draft persistence/removal, no provider calls); not run here because Chromium binary was unavailable.

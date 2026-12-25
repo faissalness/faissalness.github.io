@@ -47,6 +47,13 @@ test('private provider, international scope, no payment on redirect, exact proof
  verified=true;refund=true;const r=await (await w.fetch(request('/orders/'+p.orderId),e)).json();assert.equal(r.status,'pending');
  refund=false;billingCountry='US';invoiceBillingCountry='US';const result=await (await w.fetch(request('/orders/'+p.orderId),e)).json();assert.equal(result.status,'paid');assert.equal(result.url,pub+'/s/paid-page');assert.equal(result.hostingExpiresAt,periodStart+365*86400);
  assert.equal((await w.fetch(new Request(pub+'/s/paid-page'),e)).status,200);
+ e.PUBLICATION_PROBE={fetch:async req=>{const d=await req.json(),r=await publicWorker.fetch(new Request(d.url),e);return Response.json({url:d.url,siteId:d.siteId,...d.projectRevision?{projectRevision:r.headers.get('X-FJ-Project-Revision')}:{},verified:r.ok&&r.headers.get('X-FJ-Publication-ID')===d.siteId&&(!d.projectRevision||r.headers.get('X-FJ-Project-Revision')===d.projectRevision)})}};
+ const editStart=await (await w.fetch(request('/studio/sites/paid-page'),e)).json();
+ const orderBefore=e.COMMERCE_DB.sql.prepare('SELECT * FROM merchant_orders').get();
+ const paidEdit=await w.fetch(request('/studio/sites/paid-page',{operation:'update',confirm:true,pageCount:1,project:{...editStart.project,name:'Updated paid page'},projectRevision:editStart.projectRevision,visibilityRevision:editStart.site.visibilityRevision}),e);
+ assert.equal(paidEdit.status,200);
+ assert.equal((await paidEdit.json()).status,'published');assert.deepEqual(e.COMMERCE_DB.sql.prepare('SELECT * FROM merchant_orders').get(),orderBefore);assert.equal(created,1);
+ assert.match(await(await publicWorker.fetch(new Request(pub+'/s/paid-page'),e)).text(),/Updated paid page/);
  const repeat=await (await w.fetch(request('/orders/'+p.orderId),e)).json();assert.equal(repeat.hostingExpiresAt,result.hostingExpiresAt);assert.equal(created,1);
  const hide=await w.fetch(request('/studio/sites',{slug:'paid-page',operation:'unpublish',confirm:true,visibilityRevision:0}),e);assert.equal(hide.status,200);assert.equal((await hide.json()).site.billing,'annual');
  assert.equal((await publicWorker.fetch(new Request(pub+'/s/paid-page'),e)).status,404);

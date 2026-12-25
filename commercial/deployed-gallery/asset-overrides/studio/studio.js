@@ -1,4 +1,4 @@
-import {UTILITY_KEYS,cleanUtilities} from "./site-utilities.mjs";
+import {UTILITY_KEYS,cleanUtilities,cleanCalendarEvent,eventDraft,calendarStamp} from "./site-utilities.mjs";
 import {askConfirm,askReason,informPanel} from '../inline-dialog.mjs';
 import {localMedia,compressMedia} from './studio-media.mjs';
 import {themes,translations,internationalNumber,validEmail,render as renderHosted,renderExport} from "./hosted-view.mjs";
@@ -21,8 +21,8 @@ const defaults=()=>({version:1,industry:"auto",action:"",language:"en",theme:"or
 const limit=(v,n)=>typeof v==="string"?v.slice(0,n):"";
 export function clean(raw){
  const x=raw&&typeof raw==="object"?raw:{};
- const d=defaults(),utilities=cleanUtilities(x.utilities);
- return {version:1,...(Object.keys(utilities).length?{utilities}:{}),action:["Request a booking","Ask about an order","Request a quote","RSVP"].includes(x.action)?x.action:"",industry:preset.some(p=>p.id===x.industry)?x.industry:"auto",language:Object.hasOwn(translations,x.language)?x.language:"en",phone:limit(x.phone,32),whatsapp:limit(x.whatsapp,32),location:limit(x.location,160),hours:limit(x.hours,160),currency:limit(x.currency,12),theme:Object.hasOwn(themes,x.theme)?x.theme:d.theme,name:limit(x.name,80),tagline:limit(x.tagline,160),description:limit(x.description,500),contact:limit(x.contact,254),photo:localMedia(x.photo,"photo"),logo:localMedia(x.logo,"logo"),notes:limit(x.notes,5000),pages:Math.min(1000,Math.max(0,Number.isFinite(Number(x.pages))?Math.floor(Number(x.pages)):0)),blocks:Array.isArray(x.blocks)?x.blocks.slice(0,40).map(b=>({title:limit(b?.title,100),body:limit(b?.body,1500),price:limit(b?.price,40)})):d.blocks};
+ const d=defaults(),utilities=cleanUtilities(x.utilities),calendar=eventDraft(x.calendarEvent);
+ return {version:1,...(Object.keys(utilities).length?{utilities}:{}),...(calendar?{calendarEvent:calendar}:{}),action:["Request a booking","Ask about an order","Request a quote","RSVP"].includes(x.action)?x.action:"",industry:preset.some(p=>p.id===x.industry)?x.industry:"auto",language:Object.hasOwn(translations,x.language)?x.language:"en",phone:limit(x.phone,32),whatsapp:limit(x.whatsapp,32),location:limit(x.location,160),hours:limit(x.hours,160),currency:limit(x.currency,12),theme:Object.hasOwn(themes,x.theme)?x.theme:d.theme,name:limit(x.name,80),tagline:limit(x.tagline,160),description:limit(x.description,500),contact:limit(x.contact,254),photo:localMedia(x.photo,"photo"),logo:localMedia(x.logo,"logo"),notes:limit(x.notes,5000),pages:Math.min(1000,Math.max(0,Number.isFinite(Number(x.pages))?Math.floor(Number(x.pages)):0)),blocks:Array.isArray(x.blocks)?x.blocks.slice(0,40).map(b=>({title:limit(b?.title,100),body:limit(b?.body,1500),price:limit(b?.price,40)})):d.blocks};
 }
 export function createPage(input,includeBot=false){
  return renderExport(clean(input),includeBot);
@@ -50,7 +50,7 @@ export function generate(brief,industry="auto"){
 }
 export function quote(n){return clean({pages:n}).pages*750;}
 export function publicProject(input){
- const {notes,pages,photo,logo,...publicFields}=clean(input);return {...publicFields,...(photo?{photo}:{}),...(logo?{logo}:{})};
+ const {notes,pages,photo,logo,calendarEvent,...publicFields}=clean(input);const event=cleanCalendarEvent(calendarEvent);return {...publicFields,...(event?{calendarEvent:event}:{}),...(photo?{photo}:{}),...(logo?{logo}:{})};
 }
 export function normalizeSlug(raw){const slug=String(raw||"").trim().toLowerCase();return /^[a-z0-9][a-z0-9-]{1,39}$/.test(slug)&&!slug.endsWith("-")?slug:"";}
 export function commerceOrigin(configured,actual){
@@ -69,7 +69,7 @@ export function chooseTemplate(draft,id){
  return result;
 }
 // Local draft IDs are deliberately opaque, never public site IDs or account credentials.
-const DRAFT_BASE="fj.studio.v1",DRAFT_PREFIX=DRAFT_BASE+".draft.",PREF_PREFIX=DRAFT_BASE+".prefs.";
+const DRAFT_BASE="fj.studio.v1",DRAFT_PREFIX=DRAFT_BASE+".draft.",PREF_PREFIX=DRAFT_BASE+".prefs.",EDIT_PREFIX=DRAFT_BASE+".edit.";
 const DRAFT_HOSTS=["fj","drop","pages","boom","github","netlify","firebase","neocities","gitlab"];
 export const validDraftId=id=>typeof id==="string"&&/^[a-f0-9]{32}$/.test(id);
 export function draftStorageKey(id=""){return validDraftId(id)?DRAFT_PREFIX+id:DRAFT_BASE}
@@ -89,7 +89,12 @@ if(typeof document!=="undefined"){
  if(requestedDraft!==null){
   try{if(validDraftId(requestedDraft)&&draftRecord(localStorage.getItem(draftStorageKey(requestedDraft))))draftId=requestedDraft;else badDraft=true;}catch{badDraft=true;readFailed=true}
  }
- const key=draftStorageKey(draftId),prefsKey=PREF_PREFIX+(draftId||"default");
+ const key=draftStorageKey(draftId),prefsKey=PREF_PREFIX+(draftId||"default"),editKey=EDIT_PREFIX+draftId;
+ function validEditMeta(value){return value&&typeof value.uid==="string"&&value.uid.length<=128&&value.uid.length>0&&normalizeSlug(value.slug)===value.slug&&/^[a-f0-9]{64}$/.test(value.projectRevision||"")&&Number.isSafeInteger(value.visibilityRevision)&&value.visibilityRevision>=0&&["public","hidden"].includes(value.visibility)&&typeof value.assistantEnabled==="boolean"}
+ let editMeta=null,editRaw=null,editBroken=false,editReady=false,editReadGeneration=0,editPending=false,editStale=false;
+ try{if(draftId){editRaw=localStorage.getItem(editKey);if(editRaw!==null){const value=JSON.parse(editRaw);if(validEditMeta(value))editMeta=value;else editBroken=true;}}}catch{editBroken=true}
+ const editMode=()=>!!editMeta||editBroken;
+
  if(badDraft)try{const u=new URL(location.href);u.searchParams.delete("draft");history.replaceState(null,"",u.pathname+u.search+u.hash)}catch{}
 
  let model=defaults(), dragIndex=-1, timer;
@@ -108,7 +113,7 @@ if(typeof document!=="undefined"){
     const id=storageKey.slice(DRAFT_PREFIX.length);if(!validDraftId(id))continue;
     const value=draftRecord(localStorage.getItem(storageKey));if(!value)continue;
     const title=typeof value.name==="string"&&value.name.trim()&&value.name!=="Your brand"?value.name.slice(0,80):"Untitled draft";
-    entries.push({id,title});
+    entries.push({id,title:localStorage.getItem(EDIT_PREFIX+id)?title+" (website edit)":title});
    }
   }catch{}
   const original=entries.shift(),sorted=entries.sort((a,b)=>a.title.localeCompare(b.title)||a.id.localeCompare(b.id));
@@ -166,19 +171,20 @@ if(typeof document!=="undefined"){
   if(canLeave())location.assign(draftUrl(target));
  }
  $("new-draft").onclick=()=>newDraft();$("build-extra").onclick=()=>newDraft("fj");$("create-next-page").onclick=()=>newDraft("fj");$("draft-select").onchange=switchDraft;
- window.addEventListener("storage",event=>{if(event.storageArea===localStorage&&(event.key===key||event.key===null||event.key?.startsWith(DRAFT_PREFIX)||event.key===DRAFT_BASE)){draftOptions();if((event.key===key||event.key===null)&&event.newValue!==rawAtLoad)draftNotice("This draft changed in another tab. Reload before editing.");}});
+ window.addEventListener("storage",event=>{if(editMode()&&event.storageArea===localStorage&&(event.key===editKey||event.key===null)&&event.newValue!==editRaw){editReady=false;editStale=true;draftNotice("This edit draft changed in another tab. Open the latest website version.");renderPublish()}if(event.storageArea===localStorage&&(event.key===key||event.key===null||event.key?.startsWith(DRAFT_PREFIX)||event.key===DRAFT_BASE)){draftOptions();if((event.key===key||event.key===null)&&event.newValue!==rawAtLoad)draftNotice("This draft changed in another tab. Reload before editing.");}});
  draftOptions();
  if(readFailed)draftNotice("Draft storage could not be read. You can try creating a new draft.");
  else if(badDraft)draftNotice("That draft is not available in this browser. Original draft opened.");
 
  let hosted=true;
- const hostedProject=()=>({...publicProject(model),botName:$("bot-name").value.trim()||"Site Assistant"});
+ const hostedProject=()=>{const name=$("bot-name").value.trim();return {...publicProject(model),...(editMode()?name?{botName:name}:{}:{botName:name||"Site Assistant"})}};
  const withinPageBudget=project=>new TextEncoder().encode(JSON.stringify(project)).length<=65536;
  const pageTooLarge="Your page is too large. Remove an image or shorten some text.";
 
  function renderPreview(){
  const choice=exportChoice();
- const page=hosted?renderHosted(hostedProject(),normalizeSlug($("publish-slug").value)):createPage(model,choice);
+ const previewProject=hostedProject();if(editMeta?.assistantEnabled===false&&!previewProject.botName)previewProject.botChangedAt=1;
+ const page=hosted?renderHosted(previewProject,normalizeSlug($("publish-slug").value)):createPage(model,choice);
  if($("preview").srcdoc!==page)$("preview").srcdoc=page;
  $("preview").title=hosted?"FJ page preview":"Other host preview";
  $("preview-note").hidden=!hosted||!internationalNumber(model.whatsapp);
@@ -188,7 +194,22 @@ if(typeof document!=="undefined"){
  model.contact&&!validEmail(model.contact)?"Enter a valid contact email.":""].filter(Boolean).join(" ");
  $("estimate").textContent=new Intl.NumberFormat("sv-SE").format(quote(model.pages))+" SEK";}
  function update(){pendingFingerprint=null;forgetTemplate();save();clearTimeout(timer);timer=setTimeout(()=>{renderPreview();renderPublish()},100);}
- function sync(){for(const k of ["industry","action","language","theme","name","tagline","description","contact","phone","whatsapp","location","hours","currency","notes","pages"])$(k).value=model[k];for(const k of UTILITY_KEYS){const control=$("utility-"+k);if(control)control.checked=model.utilities?.[k]===true;}renderBlocks();renderMedia();renderPreview();renderThemes();save();}
+ function sync(){for(const k of ["industry","action","language","theme","name","tagline","description","contact","phone","whatsapp","location","hours","currency","notes","pages"])$(k).value=model[k];for(const k of UTILITY_KEYS){const control=$("utility-"+k);if(control)control.checked=model.utilities?.[k]===true;}syncCalendar();renderBlocks();renderMedia();renderPreview();renderThemes();save();}
+ const calendarIds={title:"calendar-title",date:"calendar-date",time:"calendar-time",timeZone:"calendar-zone",minutes:"calendar-minutes"};
+ function syncCalendar(){
+  const e=model.calendarEvent; $("calendar-enabled").checked=!!e;$("calendar-fields").hidden=!e;$("calendar-all-day").checked=e?.allDay===true;$("calendar-timed").hidden=e?.allDay===true;
+  for(const [k,id] of Object.entries(calendarIds))$(id).value=e?.[k]??(k==="minutes"?60:"");
+  calendarStatus();
+ }
+ function calendarStatus(){ $("calendar-status").textContent=model.calendarEvent?(cleanCalendarEvent(model.calendarEvent)?"Ready to publish.":"Complete event details to include it; choose an unambiguous date/time and time zone."):""; }
+ function readCalendar(){
+  if(!$("calendar-enabled").checked){delete model.calendarEvent;syncCalendar();update();return}
+  model.calendarEvent={title:$("calendar-title").value,date:$("calendar-date").value,allDay:$("calendar-all-day").checked,time:$("calendar-time").value,timeZone:$("calendar-zone").value.trim(),minutes:Number($("calendar-minutes").value||60),stamp:calendarStamp()};
+  $("calendar-timed").hidden=model.calendarEvent.allDay;calendarStatus();update();
+ }
+ $("calendar-enabled").addEventListener("change",()=>{if($("calendar-enabled").checked&&!model.calendarEvent){$("calendar-zone").value=Intl.DateTimeFormat().resolvedOptions().timeZone||"UTC";$("calendar-minutes").value="60";$("calendar-fields").hidden=false;}readCalendar();});
+ for(const id of Object.values(calendarIds))$(id).addEventListener("input",readCalendar);
+ $("calendar-all-day").addEventListener("change",readCalendar);
  function renderMedia(){
   for(const kind of ["photo","logo"]){
    const image=model[kind],thumb=$(kind+"-thumb"),button=$(kind+"-select"),busy=mediaPending.has(kind);
@@ -288,14 +309,14 @@ if(typeof document!=="undefined"){
  $("publish-brief").addEventListener("click",()=>download("fj-publishing-request.txt","Project: "+model.name+"\nIndustry: "+model.industry+"\nFirst eligible page free. No scheduled expiry or renewal. Additional pages: $10/year each, automatically renewing until cancelled.\nThis is a local planning document, not an order or payment.\nAttach your exported website when contacting a hosting provider.","text/plain;charset=utf-8"));
  $("brief").addEventListener("click",()=>download("fj-project-brief.txt","Project: "+model.name+"\nHeadline: "+model.tagline+"\nDescription: "+model.description+"\nAdditional pages: "+model.pages+"\nIndicative design estimate: "+quote(model.pages)+" SEK\nNo service has been ordered. Hosting, payment and project scope require separate agreement.","text/plain;charset=utf-8"));
  let publishState=null,publishUser=null,publishBusy=false,publishConfirming=false,authPromise=null,pendingFingerprint=null;
- let siteBusy=false,siteGeneration=0,managedAssistant=null,assistantGeneration=0;
+ let siteBusy=false,siteGeneration=0,managedAssistant=null,assistantGeneration=0,currentSiteGeneration=0,currentSiteChecking=false;
  const managedVisibility=new Map();
  let verificationBusy=false,verificationTimer=null;const verificationRecords=new Map();
  const assistantSlug=()=>normalizeSlug($("bot-target").value);
  function botSettings(slugs=[]){
   $("bot-target").replaceChildren();
   for(const slug of slugs.filter(s=>s&&normalizeSlug(s)===s))$("bot-target").add(new Option(slug,slug));
-  $("bot-existing").hidden=!assistantSlug();
+  $("bot-existing").hidden=editMode()||!assistantSlug();
   $("assistant-options").hidden=false;
  }
  $("update-bot").onclick=async()=>{
@@ -320,10 +341,11 @@ if(typeof document!=="undefined"){
    if(!publishState?.ownerPublishing){
     $("owner-reviews").open=false;$("review-list").replaceChildren();$("decision").textContent="";
    }
-   const hidden=managedVisibility.get(normalizeSlug($("publish-slug").value))?.visibility==="hidden";
-   const ready=!hidden&&!siteBusy&&!mediaPending.size&&withinPageBudget(hostedProject())&&!pending&&!!publishUser&&publicationReady(publishState)&&!!normalizeSlug($("publish-slug").value)&&$("accept-terms").checked&&(publishState.firstPageFree===true||($("accept-recurring").checked&&$("accept-territory").checked))&&!publishBusy&&!publishConfirming;
+   const existing=managedVisibility.get(normalizeSlug($("publish-slug").value));
+   const hidden=existing?.visibility==="hidden";
+   const ready=!existing&&!currentSiteChecking&&!hidden&&!siteBusy&&!mediaPending.size&&withinPageBudget(hostedProject())&&!pending&&!!publishUser&&publicationReady(publishState)&&!!normalizeSlug($("publish-slug").value)&&$("accept-terms").checked&&(publishState.firstPageFree===true||($("accept-recurring").checked&&$("accept-territory").checked))&&!publishBusy&&!publishConfirming;
    $("publish").disabled=!ready;
-   $("publish").textContent=hidden?"Site hidden":pending?"Awaiting approval":publishState?.requiresReview?"Request free hosting":publishState?.firstPageFree===false&&publishState?.checkoutReady?"Continue · $10/year":pendingFingerprint?"Check again":"Publish";
+   $("publish").textContent=hidden?"Site hidden":existing?"Choose another address":pending?"Awaiting approval":publishState?.requiresReview?"Request free hosting":publishState?.firstPageFree===false&&publishState?.checkoutReady?"Continue · $10/year":pendingFingerprint?"Check again":"Publish";
    $("extra-price").textContent=publishState?.ownerPublishing?"Additional owner page · Free":"Additional FJ page · $10/year";
    $("extra-note").textContent=publishState?.ownerPublishing?"Owner pages free within capacity.":"First eligible page free. Extras renew until cancelled.";
    $("free-summary").textContent=publishState?.ownerPublishing?"Owner pages are free within capacity.":"First eligible page free. No scheduled expiry. Capacity limits apply.";
@@ -331,6 +353,13 @@ if(typeof document!=="undefined"){
    $("accept-terms-label").hidden=pending||!publicationReady(publishState)||!publishUser;
    $("paid-consent").hidden=!publicationReady(publishState)||publishState?.firstPageFree!==false||!publishUser;
    $("signin").hidden=!!publishUser||!commercial||publishState?.publicationReady!==true;
+   if(editMode()){
+    $("publish").disabled=!editMeta||!editReady||editStale||publishBusy||publishConfirming||siteBusy||mediaPending.size>0||!withinPageBudget(hostedProject())||publishUser?.uid!==editMeta.uid;
+    $("publish").textContent=editPending?"Check update":editMeta?.visibility==="hidden"?"Update hidden website":"Update website";
+    $("accept-terms-label").hidden=true;$("paid-consent").hidden=true;$("free-summary").hidden=true;$("signin").hidden=!!publishUser||!commercial;$("edit-reload").hidden=!editStale;
+    if(message)$("publish-status").textContent=message;
+    return;
+   }
    if(hidden)$("publish-status").textContent="Site hidden. Restore it in My websites.";else if(!withinPageBudget(hostedProject()))$("publish-status").textContent=pageTooLarge;else if(message)$("publish-status").textContent=message;else if($("publish-status").textContent===pageTooLarge)$("publish-status").textContent="Page size is ready. Review your hosting settings." ;
  }
  async function request(path,options={}){
@@ -354,7 +383,7 @@ if(typeof document!=="undefined"){
    return authPromise;
  }
  function siteNode(tag,text,cls){const node=document.createElement(tag);if(text!==undefined)node.textContent=String(text);if(cls)node.className=cls;return node}
- function clearSiteManager(){managedVisibility.clear();siteGeneration++;assistantGeneration++;managedAssistant=null;$("sites-list").replaceChildren();$("assistant-disable").hidden=true;$("assistant-manager-status").textContent="";}
+ function clearSiteManager(){managedVisibility.clear();currentSiteChecking=false;siteGeneration++;currentSiteGeneration++;assistantGeneration++;managedAssistant=null;$("sites-list").replaceChildren();$("assistant-disable").hidden=true;$("assistant-manager-status").textContent="";}
  function validSite(row){return row&&typeof row.slug==="string"&&normalizeSlug(row.slug)===row.slug&&typeof row.name==="string"&&row.name.length<=100&&["public","hidden"].includes(row.visibility)&&["published","suspended","expired"].includes(row.state)&&["free","annual","owner"].includes(row.billing)&&Number.isSafeInteger(row.visibilityRevision)&&row.visibilityRevision>=0}
  function publicSiteURL(row,origin){
   try{const u=new URL(row.url);return u.protocol==="https:"&&u.origin===origin&&!u.username&&!u.password&&!u.search&&!u.hash&&u.pathname==="/s/"+row.slug?u.href:null}catch{return null}
@@ -365,12 +394,31 @@ if(typeof document!=="undefined"){
  function displayedSiteSlug(){
   try{return new URL($("published-link").href).pathname.match(/^\/s\/([a-z0-9][a-z0-9-]{1,39})$/)?.[1]||null}catch{return null}
  }
+ function knownCurrentSite(status,slug){
+  if(!slug||!status)return false;
+  return !!managedVisibility.get(slug)||Array.isArray(status.assistantPages)&&status.assistantPages.includes(slug)||!!publicSiteURL({slug,url:status.freePageURL},status.publicationOrigin);
+ }
+ async function checkCurrentSite(status){
+  const slug=normalizeSlug($("publish-slug").value),serial=++currentSiteGeneration,who=publishUser;
+  if(!who?.emailVerified||!knownCurrentSite(status,slug)||publishBusy||publishConfirming)return;
+  currentSiteChecking=true;clearPublishedLink();renderPublish("Checking this website…");
+  try{
+   const result=await request("/studio/sites");
+   if(serial!==currentSiteGeneration||who!==publishUser||status!==publishState||slug!==normalizeSlug($("publish-slug").value))return;
+   if(!Array.isArray(result.sites))throw Error();
+   const row=result.sites.find(r=>validSite(r)&&r.slug===slug);
+   if(row)reconcileVisibility([row],status);
+   else{managedVisibility.delete(slug);renderPublish("No published website found at this address. Check the name before publishing.")}
+  }catch{if(serial===currentSiteGeneration&&who===publishUser&&status===publishState)renderPublish("Could not verify this address. Check My websites or try again.")}
+  finally{if(serial===currentSiteGeneration){currentSiteChecking=false;renderPublish()}}
+ }
  function reconcileVisibility(rows,status,readback=true){
   const current=normalizeSlug($("publish-slug").value),displayed=displayedSiteSlug();
   for(const row of rows){
    const previous=managedVisibility.get(row.slug);
    if(previous&&previous.visibilityRevision>row.visibilityRevision)continue;
    managedVisibility.set(row.slug,row);
+   if(editMeta?.slug===row.slug&&row.visibilityRevision!==editMeta.visibilityRevision){editReady=false;editStale=true;clearPublishedLink();renderPublish("Website visibility changed. Open the latest version in a new draft.");}
    const live=row.visibility==="public"&&row.state==="published";
    if(!live){
     if(publishState?.freePageURL&&publicSiteURL({...row,url:publishState.freePageURL},publishState.publicationOrigin))publishState.freePageURL=null;
@@ -378,9 +426,9 @@ if(typeof document!=="undefined"){
      clearPublishedLink();if(row.slug===current){pendingFingerprint=null;lastRequest=null;$("checkout-link").hidden=true;$("accept-terms").checked=false}
      if(!publishBusy&&!publishConfirming)renderPublish(row.visibility==="hidden"?"Site hidden. Restore it in My websites.":"Website unavailable. Check My websites.");
     }
-   }else if(readback&&row.slug===current&&!publishBusy&&!publishConfirming){
+   }else if(readback&&!editMode()&&row.slug===current&&!publishBusy&&!publishConfirming){
     const url=publicSiteURL(row,status.publicationOrigin);
-    if(url){$("published-link").textContent="Open website";$("published-link").href=url;$("published-link").hidden=false;$("copy-published").hidden=false;$("create-next-page").hidden=false;renderPublish("Published. Your link is ready.")}
+    if(url){$("published-link").textContent="Open website";$("published-link").href=url;$("published-link").hidden=false;$("copy-published").hidden=false;$("create-next-page").hidden=false;renderPublish("Existing website. Your draft is separate.")}
    }
   }
  }
@@ -401,6 +449,7 @@ if(typeof document!=="undefined"){
     title.append(name,siteNode("span",label,live?"site-badge live":"site-badge"));card.append(title);
     const url=live?publicSiteURL(row,status.publicationOrigin):null,actions=siteNode("div",undefined,"site-manager-actions");
     if(url){const open=siteNode("a","Open website");open.href=url;open.target="_blank";open.rel="noopener noreferrer";const copy=siteNode("button","Copy link");copy.type="button";copy.setAttribute("aria-label","Copy link for "+name.textContent);copy.onclick=async()=>{try{await navigator.clipboard.writeText(url);$("sites-status").textContent="Link copied."}catch{$("sites-status").textContent="Open the website and copy its address."}};actions.append(open,copy)}
+    if(row.canEdit===true){const edit=siteNode("button","Edit published page","site-edit");edit.type="button";edit.setAttribute("aria-label","Edit published page "+name.textContent);edit.onclick=()=>openSiteEdit(row.slug);actions.append(edit)}
     if(row.canUnpublish===true&&row.visibility==="public"){const button=siteNode("button","Unpublish","site-unpublish");button.type="button";button.setAttribute("aria-label","Unpublish "+name.textContent);button.onclick=()=>changeSite(row,"unpublish",button);actions.append(button)}
     if(row.canRestore===true&&row.visibility==="hidden"){const button=siteNode("button","Restore","site-restore");button.type="button";button.setAttribute("aria-label","Restore "+name.textContent);button.onclick=()=>changeSite(row,"restore",button);actions.append(button)}
     if(actions.childElementCount)card.append(actions);box.append(card);
@@ -409,6 +458,47 @@ if(typeof document!=="undefined"){
   }catch(e){if(serial===siteGeneration)$("sites-status").textContent=e.message||"Could not load your websites."}
   finally{if(serial===siteGeneration)$("sites-refresh").disabled=false}
  }
+ function siteDetailValid(result,slug){
+  return validSite(result?.site)&&result.site.slug===slug&&result.project?.version===1&&Array.isArray(result.project.blocks)&&/^[a-f0-9]{64}$/.test(result.projectRevision||"")&&result.site.canEdit===true&&typeof result.assistantEnabled==="boolean";
+ }
+ async function openSiteEdit(slug){
+  if(siteBusy||!publishUser?.emailVerified||!normalizeSlug(slug)||!canLeave())return;
+  const who=publishUser;siteBusy=true;renderPublish();$("sites-status").textContent="Opening website editor…";
+  try{
+   const result=await request("/studio/sites/"+encodeURIComponent(slug));
+   if(who!==publishUser||!siteDetailValid(result,slug))throw Error("Website cannot be edited right now.");
+   let id;
+   for(let i=0;i<5;i++){const candidate=crypto.randomUUID().replaceAll("-","");if(validDraftId(candidate)&&localStorage.getItem(draftStorageKey(candidate))===null){id=candidate;break}}
+   if(!id)throw Error("Could not create an edit draft.");
+   const metadata={uid:who.uid,slug,projectRevision:result.projectRevision,visibilityRevision:result.site.visibilityRevision,visibility:result.site.visibility,assistantEnabled:result.assistantEnabled};
+   if(!validEditMeta(metadata))throw Error("Website details could not be verified.");
+   localStorage.setItem(EDIT_PREFIX+id,JSON.stringify(metadata));
+   localStorage.setItem(PREF_PREFIX+id,JSON.stringify({host:"fj",slugs:{fj:slug},botName:result.assistantEnabled?(typeof result.project.botName==="string"?result.project.botName:"Site Assistant"):""}));
+   localStorage.setItem(draftStorageKey(id),JSON.stringify(clean({...result.project,notes:"",pages:0})));
+   location.assign(draftUrl(id,"details","fj"));
+  }catch(e){$("sites-status").textContent=e.message;draftNotice(e.message)}
+  finally{siteBusy=false;renderPublish()}
+ }
+ function saveEditMeta(next){
+  try{if(localStorage.getItem(editKey)!==editRaw)throw Error();const raw=JSON.stringify(next);localStorage.setItem(editKey,raw);editMeta=next;editRaw=raw;return true}catch{editReady=false;editStale=true;return false}
+ }
+ async function refreshEditStatus(){
+  editReady=false;editStale=false;editPending=false;clearPublishedLink();const serial=++editReadGeneration;renderPublish("Checking your published website…");
+  if(editBroken||!editMeta){renderPublish("Edit draft data is damaged. Open the website again in My websites.");return;}
+  try{
+   await connectAuth();const who=publishUser;
+   if(serial!==editReadGeneration)return;
+   if(!who?.emailVerified||who.uid!==editMeta.uid){renderPublish("Sign in with the account that owns this website.");return;}
+   const [status,result]=await Promise.all([request("/studio/status"),request("/studio/sites/"+encodeURIComponent(editMeta.slug))]);
+   if(serial!==editReadGeneration||who!==publishUser)return;
+   publishState=status;
+   if(!siteDetailValid(result,editMeta.slug))throw Error("Website cannot be edited right now.");
+   if(result.projectRevision!==editMeta.projectRevision||result.site.visibilityRevision!==editMeta.visibilityRevision){editStale=true;renderPublish("Website changed. Open the latest version in a new draft.");return;}
+   managedVisibility.set(result.site.slug,result.site);editReady=true;
+   renderPublish(result.site.visibility==="hidden"?"Editing a hidden website. It stays hidden until restored.":"Editing your published website. Update keeps the same address.");
+  }catch(e){if(serial===editReadGeneration)renderPublish(e.message)}
+ }
+ $("edit-reload").onclick=()=>{if(editMeta)openSiteEdit(editMeta.slug)};
  async function changeSite(row,operation,button){
   if(siteBusy||publishBusy||publishConfirming||!publishUser?.emailVerified)return;
   const who=publishUser,serial=siteGeneration,hide=operation==="unpublish";
@@ -453,7 +543,8 @@ if(typeof document!=="undefined"){
  };
  async function refreshPublish(){
    if(publishBusy||publishConfirming)return;
-   publishState=null;pendingFingerprint=null;clearPublishedLink();$("checkout-link").hidden=true;
+   if(editMode()){await refreshEditStatus();return}
+   currentSiteGeneration++;currentSiteChecking=false;publishState=null;pendingFingerprint=null;clearPublishedLink();$("checkout-link").hidden=true;
    $("accept-terms").checked=false;$("accept-recurring").checked=false;$("accept-territory").checked=false;
    botSettings();renderPublish("Getting hosting ready…");
    if(!commercial){renderPublish("FJ cannot publish from this address. Open Studio on FJ Hosting.");return;}
@@ -465,16 +556,11 @@ if(typeof document!=="undefined"){
     publishState=await request("/studio/status");
     if(publishUser.emailVerified===false){renderPublish("Verify your FJ email before publishing.");return;}
     botSettings(publishState.assistantPages||[]);
-    if(publishState.freePageURL){
-     const link=new URL(publishState.freePageURL);
-     if(link.origin===publishState.publicationOrigin&&link.protocol==="https:"&&!link.username&&!link.password&&!link.search&&!link.hash&&/^\/s\/[a-z0-9][a-z0-9-]{1,39}$/.test(link.pathname)&&managedVisibility.get(link.pathname.slice(3))?.visibility!=="hidden"&&managedVisibility.get(normalizeSlug($("publish-slug").value))?.visibility!=="hidden"){
-      $("published-link").href=link.href;$("published-link").textContent="Open your free page";$("published-link").hidden=false;$("copy-published").hidden=false;$("create-next-page").hidden=false;
-     }
-    }
     if(publishState.review?.state==="pending"){
      $("publish-slug").value=publishState.review.slug;
      renderPublish("Pending FJ approval · "+publishState.review.slug+". Refresh for updates.");return;
     }
+    if(knownCurrentSite(publishState,normalizeSlug($("publish-slug").value))){await checkCurrentSite(publishState);if(managedVisibility.has(normalizeSlug($("publish-slug").value)))return;}
     if(publishState.capacityFull){renderPublish("FJ hosting is full. Choose another host.");return;}
     if(!publicationReady(publishState)){renderPublish(publishState.reason||"Publishing is unavailable right now. Choose another host.");return;}
     if(publishState.firstPageFree&&!$("publish-slug").value)$("publish-slug").value="site-"+crypto.randomUUID().slice(0,8); if(currentHost()==="fj")savePrefs();
@@ -555,7 +641,47 @@ if(typeof document!=="undefined"){
  $("profile-use").onchange=()=>{if($("profile-use").checked)$("export-link").checked=false;renderPreview()};
  $("export-link").onchange=()=>{if($("export-link").checked)$("profile-use").checked=false;renderPreview()};
  let lastRequest=null;
+ async function updatePublishedPage(){
+  if(!editMeta||!editReady||$("publish").disabled||publishBusy||publishConfirming)return;
+  const who=publishUser,original=editMeta,project=hostedProject(),fingerprint=JSON.stringify(project);
+  if(!save())return;
+  try{if(localStorage.getItem(editKey)!==editRaw)throw Error()}catch{editReady=false;editStale=true;renderPublish("This edit draft changed in another tab. Open the latest version.");return}
+  publishConfirming=true;renderPublish();
+  let agreed=false;
+  try{agreed=await askConfirm(original.visibility==="hidden"?"Update this hidden website? It stays hidden and its billing is unchanged.":"Update this published website at the same address? No new charge.","Update website")}
+  finally{publishConfirming=false;renderPublish()}
+  if(!agreed||who!==publishUser||editMeta!==original||JSON.stringify(hostedProject())!==fingerprint||!editReady)return;
+  const path="/studio/sites/"+encodeURIComponent(original.slug),body=JSON.stringify({operation:"update",confirm:true,project,pageCount:1,projectRevision:original.projectRevision,visibilityRevision:original.visibilityRevision});
+  publishBusy=true;clearPublishedLink();renderPublish("Updating website…");
+  try{
+   const attempt=()=>request(path,{method:"POST",headers:{"Content-Type":"application/json"},body});
+   let result=await attempt();
+   const applyResult=()=>{
+    if(!validSite(result?.site)||result.site.slug!==original.slug||result.site.visibilityRevision!==original.visibilityRevision||result.site.visibility!==original.visibility||!/^[a-f0-9]{64}$/.test(result.projectRevision||"")||typeof result.assistantEnabled!=="boolean"||!["published","publication_pending","hidden"].includes(result.status))throw Error("Website update was not verified.");
+    managedVisibility.set(original.slug,result.site);
+    if(!saveEditMeta({...original,projectRevision:result.projectRevision,assistantEnabled:result.assistantEnabled}))throw Error("Changes may be saved. Open the latest version to continue.");
+   };
+   if(who!==publishUser)return;applyResult();
+   for(const delay of [750,1500,3000]){
+    if(result.status!=="publication_pending")break;
+    editPending=true;renderPublish("Changes saved. Verifying public link…");
+    await new Promise(resolve=>setTimeout(resolve,delay));
+    if(who!==publishUser||JSON.stringify(hostedProject())!==fingerprint)return;
+    result=await attempt();if(who!==publishUser)return;applyResult();
+   }
+   editPending=result.status==="publication_pending";
+   if(result.status==="published"){
+    const url=publicSiteURL({...result.site,url:result.url},publishState?.publicationOrigin);
+    if(!url||result.site.visibility!=="public")throw Error("Changes saved, but the public link is not verified.");
+    $("published-link").textContent="Open updated website";$("published-link").href=url;$("published-link").hidden=false;$("copy-published").hidden=false;
+    renderPublish("Website updated. Same address.");
+   }else if(result.status==="hidden"){renderPublish("Hidden website updated. Restore it in My websites.");}
+   else renderPublish("Changes saved. Public link not verified yet. Check update.");
+  }catch(e){if(who===publishUser){if(e.status===409){editReady=false;editStale=true;clearPublishedLink();renderPublish("Website changed. Open the latest version in a new draft.")}else renderPublish(e.message+" Your draft is saved.")}}
+  finally{publishBusy=false;renderPublish()}
+ }
  async function publishPage(){
+   if(editMode()){await updatePublishedPage();return}
    if($("publish").disabled||publishBusy||publishConfirming)return;
    const review=publishState.requiresReview===true;
    const makePayload=()=>({...(review?{operation:"request",confirm:true}:{}),slug:normalizeSlug($("publish-slug").value),project:hostedProject(),pageCount:1,acceptedTermsVersion:publishState?.termsVersion,territoryConfirmed:$("accept-territory").checked,recurringConfirmed:$("accept-recurring").checked});
@@ -647,7 +773,7 @@ if(typeof document!=="undefined"){
  $("owner-reviews").ontoggle=()=>{if($("owner-reviews").open)loadReviews()};
  $("load-reviews").onclick=loadReviews;
  $("publish-refresh").addEventListener("click",refreshPublish);
- $("publish-slug").addEventListener("input",()=>{pendingFingerprint=null;savePrefs();if(displayedSiteSlug()&&displayedSiteSlug()!==normalizeSlug($("publish-slug").value)){clearPublishedLink();renderPublish("Review your website settings.")}else if($("publish-status").textContent.startsWith("Site hidden.")&&managedVisibility.get(normalizeSlug($("publish-slug").value))?.visibility!=="hidden")renderPublish("Review your website settings.");else renderPublish()});
+ $("publish-slug").addEventListener("input",()=>{pendingFingerprint=null;currentSiteGeneration++;currentSiteChecking=false;savePrefs();const slug=normalizeSlug($("publish-slug").value);if(displayedSiteSlug()!==slug)clearPublishedLink();renderPublish("Review your website settings.");if(knownCurrentSite(publishState,slug))checkCurrentSite(publishState)});
  for(const id of ["drop-slug","boom-slug","oauth-slug"])$(id).addEventListener("input",()=>{savePrefs();addressHints()});
  $("oauth-account").addEventListener("change",addressHints);
  $("accept-terms").addEventListener("change",()=>renderPublish());
@@ -849,7 +975,8 @@ if(typeof document!=="undefined"){
  $("cf-send").onclick=pagesAction;
  let oauthConnection=null,oauthChannel=null,oauthPopup=null,oauthTimeout=null,oauthGeneration=0;
  function currentProvider(){return selectedHost==="pages"?"pages":selectedHost==="more"?$("other-host").value:null;}
- function clearOAuth(){oauthGeneration++;oauthConnection=null;if(oauthChannel)oauthChannel.close();oauthChannel=null;clearTimeout(oauthTimeout);oauthTimeout=null;if(oauthPopup&&!oauthPopup.closed)try{oauthPopup.close()}catch{}oauthPopup=null;$("oauth-ready").hidden=true;$("oauth-result").hidden=true;$("oauth-consent").checked=false;$("oauth-connect").disabled=false;$("oauth-personal").checked=false;$("github-install").hidden=true;$("oauth-slug").readOnly=false;$("oauth-account").disabled=false;$("oauth-publish").textContent="Publish";}
+ function clearGitHubGuide(){$("github-install").hidden=true;$("github-create").hidden=true;$("github-create-note").hidden=true;$("github-create").removeAttribute("href");$("github-approve").removeAttribute("href")}
+ function clearOAuth(){clearGitHubGuide();$("external-messages-consent").disabled=false;oauthGeneration++;oauthConnection=null;if(oauthChannel)oauthChannel.close();oauthChannel=null;clearTimeout(oauthTimeout);oauthTimeout=null;if(oauthPopup&&!oauthPopup.closed)try{oauthPopup.close()}catch{}oauthPopup=null;$("oauth-ready").hidden=true;$("oauth-result").hidden=true;$("oauth-consent").checked=false;$("oauth-connect").disabled=false;$("oauth-personal").checked=false;$("github-install").hidden=true;$("oauth-slug").readOnly=false;$("oauth-account").disabled=false;$("oauth-publish").textContent="Publish";}
  async function loadOAuth(){
   const provider=currentProvider(),generation=oauthGeneration;
   $("oauth-panel").hidden=true;$("oauth-connect").hidden=true;$("oauth-signin").hidden=true;$("oauth-state").textContent="";
@@ -884,25 +1011,39 @@ if(typeof document!=="undefined"){
    popup.location.href=u.href;$("oauth-state").textContent="Authorize in the new tab, then return here.";
   }catch(e){if(generation===oauthGeneration){clearOAuth();$("oauth-state").textContent=e.message;$("oauth-connect").disabled=false;}}finally{externalBusy=false;}
  };
- $("github-approve").onclick=()=>{
-  const conn=oauthConnection;if(!conn?.installationUrl||conn.provider!=="github")return;
-  try{const u=new URL(conn.installationUrl);if(u.origin!=="https://github.com"||u.username||u.password||u.search||u.hash||!/^\/apps\/[a-z0-9][a-z0-9-]+\/installations\/new$/.test(u.pathname))throw Error();
-   if(oauthChannel)oauthChannel.close();oauthChannel=new BroadcastChannel("fj-github-install");oauthChannel.onmessage=({data})=>{if(data?.returned&&oauthConnection===conn){$("oauth-state").textContent="Return complete. Checking repository…";oauthChannel.close();oauthChannel=null;$("oauth-publish").click();}};
-   const popup=window.open("about:blank","_blank");if(!popup)throw Error();popup.opener=null;oauthPopup=popup;popup.location.href=u.href;$("oauth-state").textContent="Approve only the new repository, then return here.";
-  }catch{$("oauth-state").textContent="Allow the GitHub approval tab and try again.";}
- };
  $("oauth-publish").onclick=async()=>{
   const conn=oauthConnection,slug=normalizeSlug($("oauth-slug").value),project=externalProject();if(externalBusy||!conn||conn.who!==publishUser||externalBlocked(conn.provider))return;
   if(!slug||!$("oauth-consent").checked||(conn.provider==="github"&&!$("oauth-personal").checked)){$("oauth-state").textContent=conn.provider==="github"?"Confirm personal, public publishing and choose an address.":"Choose an address and confirm public publishing.";return;}
-  if(Date.now()/1000>=conn.expires){clearOAuth();$("oauth-connect").hidden=false;$("oauth-state").textContent="Connection expired. Connect again.";return;}
-  const generation=oauthGeneration;let pending=false;externalBusy=true;$("oauth-publish").disabled=true;$("oauth-disconnect").disabled=true;$("oauth-state").textContent="Publishing…";
-  try{const assistant=await prepareAssistant(conn.provider,slug,project,conn.who);if(generation!==oauthGeneration||conn.who!==publishUser)return;const r=await oauthRequest(conn.provider,conn.installationUrl?"resume":"publish",{ticket:conn.ticket,accountId:$("oauth-account").value,accepted:true,pageCount:1,slug,project,bot:assistant.id,...(conn.provider==="github"?{personalUse:true}:{})});if(generation!==oauthGeneration||conn.who!==publishUser)return;
-   if(conn.provider==="github"&&r.status==="installation_required"){
-    const u=new URL(r.installationUrl);if(u.origin!=="https://github.com"||u.search||u.hash||u.username||u.password||!/^\/apps\/[a-z0-9][a-z0-9-]+\/installations\/new$/.test(u.pathname)||typeof r.ticket!=="string"||r.repository.toLowerCase()!==($("oauth-account").value+"/"+slug).toLowerCase())throw Error("Unexpected repository approval request.");
-    pending=true;oauthConnection={...conn,ticket:r.ticket,expires:r.expires,installationUrl:u.href};$("github-repository").textContent=r.repository;$("github-install").hidden=false;$("oauth-slug").readOnly=true;$("oauth-account").disabled=true;$("oauth-publish").textContent="Continue publishing";$("oauth-state").textContent="GitHub needs permission for your new repository.";return;
+  if(Date.now()/1000>=conn.expires){const guided=!!conn.resumePayload;clearOAuth();$("oauth-connect").hidden=false;$("oauth-state").textContent=guided?"Connection expired. Your draft is saved. Check the repository on GitHub before trying again.":"Connection expired. Connect again.";return;}
+  const generation=oauthGeneration,account=$("oauth-account").value;let pending=!!conn.resumePayload;externalBusy=true;$("oauth-publish").disabled=true;$("oauth-disconnect").disabled=true;$("oauth-state").textContent="Publishing…";
+  try{
+   let payload;
+   if(conn.resumePayload){
+    if(conn.resumePayload.slug!==slug||conn.resumePayload.accountId!==account||JSON.stringify(conn.resumePayload.project)!==JSON.stringify(project))throw Error("Your draft changed. Restore the original draft before continuing, or disconnect.");
+    payload={...conn.resumePayload,ticket:conn.ticket};
+   }else{
+    const assistant=await prepareAssistant(conn.provider,slug,project,conn.who);if(generation!==oauthGeneration||conn.who!==publishUser)return;
+    payload={ticket:conn.ticket,accountId:account,accepted:true,pageCount:1,slug,project,bot:assistant.id,...(conn.provider==="github"?{personalUse:true}:{})};
    }
+   const r=await oauthRequest(conn.provider,conn.resumePayload?"resume":"publish",payload);if(generation!==oauthGeneration||conn.who!==publishUser)return;
+   if(conn.provider==="github"&&["installation_required","repository_creation_required"].includes(r.status)){
+    const u=new URL(r.installationUrl),repo=r.repository;
+    if(u.origin!=="https://github.com"||u.search||u.hash||u.username||u.password||!/^\/apps\/[a-z0-9][a-z0-9-]+\/installations\/new$/.test(u.pathname)||typeof r.ticket!=="string"||!Number.isFinite(r.expires)||r.expires<=Date.now()/1000||r.expires>conn.expires||typeof repo!=="string"||repo.toLowerCase()!==(account+"/"+slug).toLowerCase())throw Error("Unexpected repository approval request.");
+    let create=null;
+    if(r.status==="repository_creation_required"){
+     const v=new URL(r.repositoryUrl);
+     if(v.origin!=="https://github.com"||v.pathname!=="/new"||v.hash||v.username||v.password||[...v.searchParams.keys()].length!==2||v.searchParams.get("name")!==slug||v.searchParams.get("visibility")!=="public")throw Error("Unexpected repository creation address.");
+     create=v.href;
+    }
+    pending=true;oauthConnection={...conn,ticket:r.ticket,expires:r.expires,installationUrl:u.href,resumePayload:{...payload,ticket:undefined}};
+    $("github-repository").textContent=repo;$("github-install").hidden=false;$("github-create").hidden=$("github-create-note").hidden=!create;
+    if(create)$("github-create").href=create;else $("github-create").removeAttribute("href");
+    $("github-approve").href=u.href;$("oauth-slug").readOnly=true;$("oauth-account").disabled=true;$("external-messages-consent").disabled=true;
+    $("oauth-publish").textContent="Continue publishing";$("oauth-state").textContent=create?"Create the new repository, then approve it.":"Approve only this new repository.";return;
+   }
+   pending=false;
    await finishExternal(conn.provider,slug,$("oauth-account").value,r);
-  }catch(e){if(generation===oauthGeneration)$("oauth-state").textContent=e.message;}finally{externalBusy=false;$("oauth-publish").disabled=false;$("oauth-disconnect").disabled=false;if(generation===oauthGeneration&&!pending){oauthConnection=null;$("oauth-ready").hidden=true;$("oauth-connect").hidden=false;$("github-install").hidden=true;$("oauth-slug").readOnly=false;$("oauth-account").disabled=false;$("oauth-publish").textContent="Publish";}renderExternalVerification()}
+  }catch(e){if(generation===oauthGeneration)$("oauth-state").textContent=e.message;}finally{externalBusy=false;$("oauth-publish").disabled=false;$("oauth-disconnect").disabled=false;if(generation===oauthGeneration&&!pending){oauthConnection=null;$("oauth-ready").hidden=true;$("oauth-connect").hidden=false;clearGitHubGuide();$("external-messages-consent").disabled=false;$("oauth-slug").readOnly=false;$("oauth-account").disabled=false;$("oauth-publish").textContent="Publish";}renderExternalVerification()}
  };
  $("oauth-disconnect").onclick=async()=>{const c=oauthConnection;clearOAuth();$("oauth-connect").hidden=false;$("oauth-state").textContent="Disconnected.";if(c)try{await oauthRequest(c.provider,"disconnect",{ticket:c.ticket})}catch{}};
  function externalPayload(bot){return {accepted:$("boom-consent").checked,pageCount:1,slug:normalizeSlug($("boom-slug").value),project:externalProject(),bot};}
@@ -945,6 +1086,7 @@ if(typeof document!=="undefined"){
   else out.textContent={firebase:"Address assigned by Firebase, such as your-project.web.app.",gitlab:"Address assigned by GitLab Pages after deployment.",neocities:"Address assigned by Neocities, such as your-site.neocities.org."}[provider]||"";
  }
  function chooseHost(host){
+  if(editMode())host="fj";
   const previous=lastChosenHost;
   if(selectedHost!==host||host==="more")clearExternal();selectedHost=host;
   const selected=currentHost();
@@ -969,9 +1111,10 @@ if(typeof document!=="undefined"){
  }
  for(const btn of document.querySelectorAll(".host-choice"))btn.onclick=()=>{if(externalBusy||verificationBusy||selectedHost==="drop"&&$("drop-publish").disabled&&!verificationRecords.has("drop"))return;const id=btn.dataset.host;if(Object.hasOwn(extraHosts,id)){$("other-host").value=id;chooseHost("more");}else chooseHost(id);};
  $("host-more").onclick=()=>{if(!externalBusy&&!verificationBusy)chooseHost("more")};
- const chosenParam=badDraft?null:params.get("host"),chosen=DRAFT_HOSTS.includes(chosenParam)?chosenParam:prefs.host||"fj";
+ const chosenParam=badDraft?null:params.get("host"),chosen=editMode()?"fj":DRAFT_HOSTS.includes(chosenParam)?chosenParam:prefs.host||"fj";
  $("bot-name").value=$("external-bot-name").value=prefs.botName??"Site Assistant";
- $("publish-slug").value=prefs.slugs?.fj||"";
+ $("publish-slug").value=editMeta?.slug||prefs.slugs?.fj||"";
+ if(editMode()){$("destinations").hidden=true;$("extra-plan").hidden=true;$("publish-slug").readOnly=true;$("publish-heading-title").textContent="Update website";$("publish-top").textContent="Update";$("preview-publish").textContent="Update";$("edit-site-banner").hidden=false;$("edit-site-banner").textContent=editMeta?"Editing /"+editMeta.slug+" · Same address and billing.":"Invalid edit draft. Open the website again.";document.querySelector(".publish-heading .overview").hidden=true;}
  const initialSlugField={drop:"drop-slug",boom:"boom-slug",pages:"oauth-slug",github:"oauth-slug",netlify:"oauth-slug"}[chosen];
  if(initialSlugField)$(initialSlugField).value=prefs.slugs?.[chosen]||"";
  if(Object.hasOwn(extraHosts,chosen)){$("other-host").value=chosen;chooseHost("more")}else chooseHost(chosen);

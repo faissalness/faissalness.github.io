@@ -1,7 +1,7 @@
 import {proofOptions} from './site-message-links.mjs';
 import {settleVerification} from './external-verification.mjs';
 import {dropReady,dropRoute} from './drop-host.mjs';
-import {githubConfig,githubAccounts,revokeGitHub,prepareGitHub,selectedInstallation,installURL,deployGitHub} from './github-host.mjs';
+import {githubConfig,githubAccounts,revokeGitHub,prepareGitHub,resolveGuidedRepository,guidedRepositoryURL,selectedInstallation,installURL,deployGitHub} from './github-host.mjs';
 import {cf,deployPages,pageHTML,tagged} from './external-hosts.mjs';
 const fail=(status,message)=>Object.assign(new Error(message),{status});
 const enc=new TextEncoder(),dec=new TextDecoder(),now=()=>Math.floor(Date.now()/1000);
@@ -92,16 +92,21 @@ export async function oauthRoute(req,e,user,readBody,fetcher=fetch){
   let repo,html,installation;
   if(initial){
    const w=await db.prepare('UPDATE studio_external_attempts SET attempts=2 WHERE uid=? AND challenge=? AND expires>? AND attempts=1').bind(uid,ticket.state,t).run();if(!w.meta?.changes)throw fail(409,'Connection already used.');
-   try{const p=await prepareGitHub(fetcher,e,user,d,ticket);repo=p.repository;html=p.html;installation=await selectedInstallation(fetcher,c,ticket.token,repo);}
+   try{const p=await prepareGitHub(fetcher,e,user,d,ticket);repo=p.repository;html=p.html;installation=repo.guided?null:await selectedInstallation(fetcher,c,ticket.token,repo);}
    catch(err){await revokeGitHub(fetcher,c,ticket.token);throw err;}
    if(!installation){
     const w=await db.prepare('UPDATE studio_external_attempts SET attempts=3 WHERE uid=? AND challenge=? AND expires>? AND attempts=2').bind(uid,ticket.state,t).run();if(!w.meta?.changes)throw fail(409,'Connection expired. Check your new repository.');
-    return {status:'installation_required',repository:repo.owner+'/'+repo.name,installationUrl:installURL(c),ticket:await seal(e,{...ticket,repository:repo}),expires:ticket.expires};
+    return {status:repo.guided?'repository_creation_required':'installation_required',repository:repo.owner+'/'+repo.name,...repo.guided?{repositoryUrl:guidedRepositoryURL(repo)}:{},installationUrl:installURL(c),ticket:await seal(e,{...ticket,repository:repo}),expires:ticket.expires};
    }
   }else{
    repo=ticket.repository;if(repo.owner.toLowerCase()!==d.accountId.toLowerCase()||repo.name!==d.slug)throw fail(409,'The connected repository does not match your new page.');
    const page=await tagged(await pageHTML(db,user,d,provider));if(page.marker!==repo.marker)throw fail(409,'The draft changed. Reconnect using a new repository name.');html=page.html;
    const pending=await db.prepare('SELECT attempts FROM studio_external_attempts WHERE uid=? AND challenge=? AND expires>?').bind(uid,ticket.state,t).first();if(pending?.attempts!==3)throw fail(409,'Connection already used.');
+   if(repo.guided){
+    const resolved=await resolveGuidedRepository(fetcher,ticket.token,repo);
+    if(!resolved)return {status:'repository_creation_required',repository:repo.owner+'/'+repo.name,repositoryUrl:guidedRepositoryURL(repo),installationUrl:installURL(c),ticket:d.ticket,expires:ticket.expires};
+    repo=resolved;
+   }
    installation=await selectedInstallation(fetcher,c,ticket.token,repo);
    if(!installation)return {status:'installation_required',repository:repo.owner+'/'+repo.name,installationUrl:installURL(c),ticket:d.ticket,expires:ticket.expires};
    const w=await db.prepare('UPDATE studio_external_attempts SET attempts=4 WHERE uid=? AND challenge=? AND expires>? AND attempts=3').bind(uid,ticket.state,t).run();if(!w.meta?.changes)throw fail(409,'Connection already used.');

@@ -1,5 +1,5 @@
 import {messageLinkFor} from './site-message-links.mjs';
-import {cleanUtilities,validUtilities,publicLocation} from "./asset-overrides/studio/site-utilities.mjs";
+import {cleanCalendarEvent,cleanUtilities,validUtilities,publicLocation} from "./asset-overrides/studio/site-utilities.mjs";
 import {render,botLabel,validSlug,assistantName,studioImage} from './asset-overrides/studio/hosted-view.mjs';
 export {render};
 const fail=(status,message)=>Object.assign(new Error(message),{status});
@@ -25,8 +25,9 @@ export async function publicBot(e,slug){
 }
 export function publicFacts(p){
  // Whitelist only text already visible in the rendered page. No identity or order metadata.
+ const calendar=cleanCalendarEvent(p.calendarEvent);
  const facts=[['About',[p.name,p.tagline,p.description].filter(Boolean).join(' · ')],
-  ['Hours',p.hours],['Location',p.location],['Contact',[p.contact,p.phone,p.whatsapp].filter(Boolean).join(' · ')],
+  ['Hours',p.hours],...(calendar?[['Event',calendar.title+' · '+calendar.date+(calendar.allDay?'':' '+calendar.time+' '+calendar.timeZone)]]:[]),['Location',p.location],['Contact',[p.contact,p.phone,p.whatsapp].filter(Boolean).join(' · ')],
   ...p.blocks.map(b=>[b.title,[b.body,b.price,b.price&&p.currency].filter(Boolean).join(' · ')])];
  return {name:assistantName(p),site:p.name,facts:facts.filter(([k,v])=>k&&v)};
 }
@@ -50,7 +51,7 @@ export function validate(data){
   if(!data||data.pageCount!==1||typeof data.slug!=="string"||data.slug.endsWith("-")||!/^([a-z0-9][a-z0-9-]{1,39})$/.test(data.slug||''))throw fail(400,'Invalid slug or page count');
   const p=data.project;
   if(!p||p.version!==1||!Array.isArray(p.blocks)||p.blocks.length>40)throw fail(400,'Invalid project');
-  if(Object.keys(p).some(x=>!Object.hasOwn(caps,x)&&!['version','blocks','botName','photo','logo','utilities'].includes(x)))throw fail(400,'Unsupported project field');
+  if(Object.keys(p).some(x=>!Object.hasOwn(caps,x)&&!['version','blocks','botName','photo','logo','utilities','calendarEvent'].includes(x)))throw fail(400,'Unsupported project field');
   const result={version:1};for(const [k,n] of Object.entries(caps))result[k]=clean(p[k]??'',n);
   if(!result.name||!actions.includes(result.action))throw fail(400,'Missing name or invalid action');
   if(!['orbit','linen','forest','signal','neon','obsidian','lunar','ember'].includes(result.theme))throw fail(400,'Unsupported theme');
@@ -64,6 +65,7 @@ export function validate(data){
    if(!validUtilities(p.utilities))throw fail(400,'Invalid public website tools');
    const options=cleanUtilities(p.utilities);if(Object.keys(options).length)result.utilities=options;
   }
+  if(Object.hasOwn(p,'calendarEvent')){const event=cleanCalendarEvent(p.calendarEvent);if(!event)throw fail(400,'Invalid public calendar event');result.calendarEvent=event;}
   // The renderer constructs contact actions only from validated fields. Never accept user URLs.
   if(/https?:\/\/|www\.|javascript:|data:text\/html/i.test(JSON.stringify(result)))throw fail(400,'External links or executable content are not supported');
   for(const kind of ['photo','logo'])if(Object.hasOwn(p,kind)&&p[kind]!==''){
@@ -200,12 +202,20 @@ async function reviewRoute(req,e,user,data){
  if(!activeSite(site,e)||site.uid!==row.uid)throw fail(409,'Publication unavailable');
  return verifyPublication(site,e);
 }
+const projectRevision=async project=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(project))),b=>b.toString(16).padStart(2,'0')).join('');
+// Return only the public draft schema; never internal cooldown/revision fields or private notes.
+function publicProject(s){
+ const p=JSON.parse(s.project),out={version:p.version,blocks:p.blocks};
+ for(const k of [...Object.keys(caps),'botName','photo','logo','utilities','calendarEvent'])if(Object.hasOwn(p,k))out[k]=p[k];
+ return validate({slug:s.slug,pageCount:1,project:out});
+}
 const managementRow=(s,e)=>{
  const active=activeSite(s,e),hidden=s.owner_hidden_at!=null;
  return {slug:s.slug,name:JSON.parse(s.project).name,url:e.PUBLICATION_ORIGIN+'/s/'+s.slug,
   visibility:hidden?'hidden':'public',visibilityRevision:s.visibility_revision,
   canRestore:active&&hidden&&e.PUBLICATION_ENABLED==='true'&&studioReady(e),
   canUnpublish:!hidden&&Number.isSafeInteger(s.published_at)&&s.published_at>0,
+  canEdit:active&&e.PUBLICATION_ENABLED==='true'&&studioReady(e),
   billing:ownerGrant(s)||s.uid===OWNER_UID&&s.terms_version===OWNER_VERSION?'owner':s.free_slot===1?'free':'annual',
   state:s.state==='suspended'?'suspended':active?'published':'expired',hostingExpiresAt:s.hosting_expires_at??null};
 };
@@ -240,6 +250,55 @@ export async function manageSites(req,e,user,readJSON){
  if(!changed(r)&&(current.owner_hidden_at!=null)!==hide)throw fail(409,'Page changed. Refresh and try again.');
  if((current.owner_hidden_at!=null)!==hide)throw fail(409,'Page visibility changed. Refresh and try again.');
  return json({site:managementRow(current,e)});
+}
+export async function manageSiteProject(req,e,user,readJSON,slug){
+ if(!user?.sub||user.email_verified!==true)throw fail(401,'Verified email sign-in required');
+ if(!e.COMMERCE_DB||!origin(e.PUBLICATION_ORIGIN))throw fail(503,'Site management unavailable');
+ if(!validSlug(slug)||slug.endsWith('-'))throw fail(404,'Published page not found');
+ const db=e.COMMERCE_DB,s=await bySlug(db,slug);
+ if(!s||s.uid!==user.sub||!['published','suspended'].includes(s.state)||!Number.isSafeInteger(s.published_at)||s.published_at<=0)throw fail(404,'Published page not found');
+ const revision=await projectRevision(s.project),currentDraft=publicProject(s);
+ if(req.method==='GET')return json({site:managementRow(s,e),project:currentDraft,projectRevision:revision,assistantEnabled:!!assistantName(JSON.parse(s.project))});
+ if(req.method!=='POST')throw fail(404,'Not found');
+ if(req.headers.get('Origin')!==e.COMMERCE_ORIGIN||!/^application\/json(?:;|$)/i.test(req.headers.get('Content-Type')||''))throw fail(403,'Use Studio');
+ if(!activeSite(s,e))throw fail(409,'Hosting is expired or suspended');
+ if(!studioReady(e)||e.PUBLICATION_ENABLED!=='true')throw fail(503,'Public hosting unavailable');
+ const data=await readJSON(req);
+ if(!data||Object.keys(data).some(k=>!['operation','confirm','project','pageCount','projectRevision','visibilityRevision'].includes(k))||data.operation!=='update'||data.confirm!==true||data.pageCount!==1||typeof data.projectRevision!=='string'||!(/^[a-f0-9]{64}$/.test(data.projectRevision))||!Number.isSafeInteger(data.visibilityRevision)||data.visibilityRevision<0)throw fail(400,'Confirm an update to your current page');
+ if(data.visibilityRevision!==s.visibility_revision)throw fail(409,'Page visibility changed. Reload the page before editing.');
+ const draft=validate({slug,pageCount:1,project:data.project});
+ const identical=JSON.stringify(draft)===JSON.stringify(currentDraft);
+ let desired=s.project;
+ if(!identical){
+  if(data.projectRevision!==revision)throw fail(409,'Page changed. Reload the published version before editing.');
+  screenDirectProject(slug,draft);
+  // Preserve the assistant rename cooldown; editing other fields does not consume it.
+  const prior=JSON.parse(s.project),renamed=assistantName(prior)!==assistantName({...draft,...Number.isSafeInteger(prior.botChangedAt)?{botChangedAt:prior.botChangedAt}:{}});
+  if(renamed&&prior.botChangedAt>nowSec()-60)throw fail(429,'Wait a minute before changing the assistant name again');
+  const stored={...draft,...renamed?{botChangedAt:nowSec()}:Number.isSafeInteger(prior.botChangedAt)?{botChangedAt:prior.botChangedAt}:{},_fjEditNonce:crypto.randomUUID()};
+  desired=JSON.stringify(stored);
+  if(enc.encode(desired).length>65536)throw fail(413,'Project exceeds publication limit');
+  // Immutable entitlement, ID, slug, owner, dates and visibility. Compare exact old bytes
+  // plus entitlement/visibility snapshot; server-only nonce prevents ABA stale edits.
+  const r=await db.prepare("UPDATE studio_sites SET project=? WHERE id=? AND uid=? AND slug=? AND state='published' AND project=? AND visibility_revision=? AND owner_hidden_at IS ? AND free_slot=? AND terms_version=? AND published_at=? AND hosting_expires_at IS ?")
+   .bind(desired,s.id,user.sub,slug,s.project,s.visibility_revision,s.owner_hidden_at,s.free_slot,s.terms_version,s.published_at,s.hosting_expires_at).run();
+  if(!changed(r)){
+   const concurrent=await bySlug(db,slug);
+   if(!concurrent||concurrent.id!==s.id||concurrent.uid!==user.sub||!activeSite(concurrent,e)||concurrent.visibility_revision!==s.visibility_revision||JSON.stringify(publicProject(concurrent))!==JSON.stringify(draft))throw fail(409,'Page changed. Reload the published version before editing.');
+   desired=concurrent.project; // exact same requested content was already committed by a retry.
+  }
+ }
+ const saved=await bySlug(db,slug);
+ if(!saved||saved.id!==s.id||saved.uid!==user.sub||!activeSite(saved,e)||saved.visibility_revision!==s.visibility_revision||saved.project!==desired)throw fail(409,'Page changed. Reload the published version before editing.');
+ const rev=await projectRevision(saved.project),site=managementRow(saved,e);
+ const assistantEnabled=!!assistantName(JSON.parse(saved.project));
+ if(saved.owner_hidden_at!=null)return json({site,projectRevision:rev,assistantEnabled,status:'hidden'});
+ const evidence=await verifyPublication(saved,e,rev);
+ // A concurrent edit/hide must not report a different page as this saved revision.
+ const latest=await bySlug(db,slug);
+ if(!latest||latest.id!==saved.id||latest.uid!==user.sub||!visibleSite(latest,e)||latest.project!==saved.project||latest.visibility_revision!==saved.visibility_revision)throw fail(409,'Page changed. Reload the published version before editing.');
+ const result=await evidence.json();
+ return json({site,projectRevision:rev,assistantEnabled,...result},evidence.status);
 }
 export async function studioRoute(req,e,identity,{checkout,paidTerms,freshMerchantReady}){
  const path=new URL(req.url).pathname,db=e.COMMERCE_DB;
@@ -337,13 +396,13 @@ export async function studioRoute(req,e,identity,{checkout,paidTerms,freshMercha
  if(response.status===200&&site.free_slot===1)try{await db.prepare("DELETE FROM studio_free_reviews WHERE uid=? AND slug=? AND project=? AND state='pending'").bind(identity.sub,site.slug,site.project).run();}catch{/* Public page verified; legacy cleanup can retry. */}
  return response;
 }
-async function verifyPublication(site,e){
+async function verifyPublication(site,e,expectedRevision){
  const url=e.PUBLICATION_ORIGIN+'/s/'+site.slug;
  try{
- const probe=await e.PUBLICATION_PROBE.fetch(new Request('https://probe.internal/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url,siteId:site.id})}));
+ const probe=await e.PUBLICATION_PROBE.fetch(new Request('https://probe.internal/verify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url,siteId:site.id,...expectedRevision?{projectRevision:expectedRevision}:{}})}));
  if(!probe.ok)return json({status:'publication_pending',reason:'Public URL has not been verified'},202);
  const evidence=await probe.json();
- if(evidence.url!==url||evidence.siteId!==site.id||evidence.verified!==true)return json({status:'publication_pending',reason:'Public URL verification failed'},202);
+ if(evidence.url!==url||evidence.siteId!==site.id||evidence.verified!==true||expectedRevision&&evidence.projectRevision!==expectedRevision)return json({status:'publication_pending',reason:'Public URL verification failed'},202);
  return json({status:'published',url});
  }catch{return json({status:'publication_pending',reason:'Public URL has not been verified'},202);}
 }
@@ -367,7 +426,7 @@ export async function publicSite(req,e){
  const u=new URL(req.url);const match=u.pathname.match(/^\/s\/([a-z0-9][a-z0-9-]{1,39})$/);
  if(!match||req.method!=='GET')return new Response('Not found',{status:404});
  const s=await bySlug(e.COMMERCE_DB,match[1]);if(!visibleSite(s,e))return new Response('Not found',{status:404,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
- return new Response(render(JSON.parse(s.project),s.slug,s.uid===OWNER_UID&&s.slug==='jimyasset',{messageUrl:await messageLinkFor(e.COMMERCE_DB,s.uid,s.slug,s.id)}),{headers:{'Content-Type':'text/html;charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cache-Control':'no-store','X-FJ-Publication-ID':s.id}});
+ return new Response(render(JSON.parse(s.project),s.slug,s.uid===OWNER_UID&&s.slug==='jimyasset',{messageUrl:await messageLinkFor(e.COMMERCE_DB,s.uid,s.slug,s.id)}),{headers:{'Content-Type':'text/html;charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cache-Control':'no-store','X-FJ-Publication-ID':s.id,'X-FJ-Project-Revision':await projectRevision(s.project)}});
 }
 export async function reserveStudio(e,o){
  if(!studioReady(e))throw fail(503,'Hosting unavailable');
