@@ -300,7 +300,7 @@ export async function publicSite(req,e){
  const u=new URL(req.url);const match=u.pathname.match(/^\/s\/([a-z0-9][a-z0-9-]{1,39})$/);
  if(!match||req.method!=='GET')return new Response('Not found',{status:404});
  const s=await bySlug(e.COMMERCE_DB,match[1]);if(!activeSite(s,e))return new Response('Not found',{status:404});
- return new Response(render(JSON.parse(s.project),s.slug),{headers:{'Content-Type':'text/html;charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cache-Control':'no-store','X-FJ-Publication-ID':s.id}});
+ return new Response(render(JSON.parse(s.project),s.slug,s.uid===OWNER_UID&&s.slug==='jimyasset'),{headers:{'Content-Type':'text/html;charset=utf-8','Content-Security-Policy':"default-src 'none'; style-src 'unsafe-inline'; img-src data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Cache-Control':'no-store','X-FJ-Publication-ID':s.id}});
 }
 export async function reserveStudio(e,o){
  if(!studioReady(e))throw fail(503,'Hosting unavailable');
