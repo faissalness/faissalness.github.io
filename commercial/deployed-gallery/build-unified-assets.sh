@@ -117,6 +117,9 @@ for file in \
   museum/index.html \
   museum/rent.css \
   museum/rent.mjs \
+  museum/collectibles/index.html \
+  museum/collectibles/drafts.css \
+  museum/collectibles/drafts.mjs \
   museum/nft-studio/index.html \
   museum/nft-studio/nft.css \
   museum/nft-studio/nft.mjs \
