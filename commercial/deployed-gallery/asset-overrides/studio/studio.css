@@ -149,3 +149,14 @@ body[data-step="publish"] .preview-panel{top:102px}
 .media-status{margin:2px 0!important;min-height:0;font-size:.72rem;line-height:1.35;color:#e9b9a5;overflow-wrap:anywhere}
 .media-status:empty{display:none}
 @media(max-width:850px){.media-thumb{aspect-ratio:2/1}.media-select{min-height:68px!important}.media-actions,.media-remove{min-height:40px!important}}
+
+/* A draft switcher belongs beside the editor, not in the publishing flow. */
+.studio-title{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.draft-controls{display:flex;align-items:center;gap:6px;margin-left:auto;max-width:100%;min-width:0}
+.draft-controls label{font-size:.77rem;white-space:nowrap;margin:0;color:#c5c5c5}
+.draft-controls select{width:min(230px,21vw);min-width:110px;max-width:100%;font-size:.86rem;padding:8px 10px;margin:0;min-height:40px}
+.draft-controls button{white-space:nowrap;min-height:40px;padding:8px 10px;background:#1a1a1a;color:#eee;font-size:.81rem}
+.draft-status{width:100%;margin:2px 0!important;font-size:.8rem;color:#ffc8a8;overflow-wrap:anywhere}
+.draft-status:empty{display:none}
+@media(max-width:850px){.draft-controls{width:100%;margin:6px 0 0}.draft-controls select{width:auto;flex:1;min-width:0;font-size:16px}.draft-controls button{font-size:.76rem;min-height:44px}.draft-controls label{font-size:.72rem}.studio-title{gap:5px}}
+@media(max-width:350px){.draft-controls{gap:4px}.draft-controls button{padding-inline:7px}.draft-controls label{font-size:.69rem}}

@@ -67,13 +67,107 @@ export function chooseTemplate(draft,id){
  }
  return result;
 }
+// Local draft IDs are deliberately opaque, never public site IDs or account credentials.
+const DRAFT_BASE="fj.studio.v1",DRAFT_PREFIX=DRAFT_BASE+".draft.",PREF_PREFIX=DRAFT_BASE+".prefs.";
+const DRAFT_HOSTS=["fj","drop","pages","boom","github","netlify","firebase","neocities","gitlab"];
+export const validDraftId=id=>typeof id==="string"&&/^[a-f0-9]{32}$/.test(id);
+export function draftStorageKey(id=""){return validDraftId(id)?DRAFT_PREFIX+id:DRAFT_BASE}
+export function draftUrl(id="",step="style",host="fj"){
+ const query=new URLSearchParams();
+ if(step!=="style"&&["details","content","preview","publish"].includes(step))query.set("step",step);
+ if(DRAFT_HOSTS.includes(host)&&(step==="publish"||host!=="fj"))query.set("host",host);
+ if(validDraftId(id))query.set("draft",id);
+ const text=query.toString();return "/studio/"+(text?"?"+text:"");
+}
+function draftRecord(raw){try{const value=JSON.parse(raw);return value&&value.version===1&&Array.isArray(value.blocks)?value:null}catch{return null}}
 if(typeof document!=="undefined"){
- const $=s=>document.getElementById(s), key="fj.studio.v1";
+ const $=s=>document.getElementById(s),params=new URLSearchParams(location.search);
+ let draftId="",badDraft=false,readFailed=false,rawAtLoad=null;
+ const requestedDraft=params.get("draft");
+ if(requestedDraft!==null){
+  try{if(validDraftId(requestedDraft)&&draftRecord(localStorage.getItem(draftStorageKey(requestedDraft))))draftId=requestedDraft;else badDraft=true;}catch{badDraft=true;readFailed=true}
+ }
+ const key=draftStorageKey(draftId),prefsKey=PREF_PREFIX+(draftId||"default");
+ if(badDraft)try{const u=new URL(location.href);u.searchParams.delete("draft");history.replaceState(null,"",u.pathname+u.search+u.hash)}catch{}
+
  let model=defaults(), dragIndex=-1, timer;
  const mediaRun={photo:0,logo:0},mediaPending=new Set();
- try{const saved=localStorage.getItem(key);if(saved)model=clean(JSON.parse(saved));}catch{}
+ try{rawAtLoad=localStorage.getItem(key);if(rawAtLoad!==null){const value=draftRecord(rawAtLoad);if(value)model=clean(value);else readFailed=true;}}catch{readFailed=true}
+ let savedFingerprint=JSON.stringify(model);
  const updateStatus=s=>{$("save-status").textContent=s};
- function save(){try{localStorage.setItem(key,JSON.stringify(model));updateStatus("Draft saved");}catch{updateStatus("Draft not saved. Keep this tab open.");}}
+ const draftNotice=s=>{$("draft-status").textContent=s};
+ function draftOptions(){
+  const select=$("draft-select"),entries=[{id:"",title:"Original draft"}];
+  try{
+   const original=draftRecord(localStorage.getItem(DRAFT_BASE));
+   if(original?.name&&original.name!=="Your brand")entries[0].title=original.name.slice(0,80)+" (original)";
+   for(let i=0;i<localStorage.length;i++){
+    const storageKey=localStorage.key(i);if(typeof storageKey!=="string"||!storageKey.startsWith(DRAFT_PREFIX))continue;
+    const id=storageKey.slice(DRAFT_PREFIX.length);if(!validDraftId(id))continue;
+    const value=draftRecord(localStorage.getItem(storageKey));if(!value)continue;
+    const title=typeof value.name==="string"&&value.name.trim()&&value.name!=="Your brand"?value.name.slice(0,80):"Untitled draft";
+    entries.push({id,title});
+   }
+  }catch{}
+  const original=entries.shift(),sorted=entries.sort((a,b)=>a.title.localeCompare(b.title)||a.id.localeCompare(b.id));
+  const counts=new Map();
+  select.replaceChildren(...[original,...sorted].map(entry=>{const n=(counts.get(entry.title)||0)+1;counts.set(entry.title,n);return new Option(entry.title+(n>1?" ("+n+")":""),entry.id)}));
+  select.value=draftId;
+ }
+ function save(){
+  const json=JSON.stringify(model);
+  if(json===savedFingerprint){return true}
+  try{
+   if(readFailed||localStorage.getItem(key)!==rawAtLoad){updateStatus("Draft not saved");draftNotice("This draft changed in another tab or could not be opened. Back up this draft before reloading.");return false;}
+   localStorage.setItem(key,json);rawAtLoad=json;savedFingerprint=json;
+   updateStatus("Draft saved");draftOptions();return true;
+  }catch{updateStatus("Draft not saved");draftNotice("Storage is full or unavailable. Keep this tab open or back up your draft.");return false;}
+ }
+ // Preferences exclude provider credentials, tickets, claim links, and private text.
+ let prefs={};
+ try{const p=JSON.parse(localStorage.getItem(prefsKey));if(p&&typeof p==="object"){
+  if(DRAFT_HOSTS.includes(p.host))prefs.host=p.host;
+  if(typeof p.botName==="string")prefs.botName=p.botName.slice(0,32);
+  if(p.slugs&&typeof p.slugs==="object")prefs.slugs=Object.fromEntries(DRAFT_HOSTS.filter(h=>normalizeSlug(p.slugs[h])).map(h=>[h,normalizeSlug(p.slugs[h])]));
+ }}catch{}
+ const currentHost=()=>selectedHost==="more"?$("other-host").value:selectedHost;
+ function savePrefs(){
+  const host=currentHost();if(!DRAFT_HOSTS.includes(host))return;
+  const slugInput={fj:"publish-slug",drop:"drop-slug",boom:"boom-slug",pages:"oauth-slug",github:"oauth-slug",netlify:"oauth-slug"}[host];
+  const slug=slugInput?normalizeSlug($(slugInput).value):"";
+  const slugs={...(prefs.slugs||{})};if(slugInput){if(slug)slugs[host]=slug;else delete slugs[host];}
+  prefs={host,botName:$("bot-name").value.slice(0,32),slugs};
+  try{localStorage.setItem(prefsKey,JSON.stringify(prefs))}catch{/* Draft content still saves independently. */}
+ }
+ function switchBlocked(){
+  return publishBusy||publishConfirming||externalBusy||mediaPending.size||dropWorker||selectedHost==="drop"&&$("drop-publish").disabled||oauthChannel||oauthPopup&&!oauthPopup.closed;
+ }
+ function canLeave(){
+  if(switchBlocked()){draftNotice("Finish or cancel the current publishing step first.");$("draft-select").value=draftId;return false}
+  if(!save()){$("draft-select").value=draftId;return false}
+  savePrefs();return true;
+ }
+ function newDraft(){
+  if(!canLeave())return;
+  try{
+   let id;
+   for(let i=0;i<5;i++){const candidate=crypto.randomUUID().replaceAll("-","");if(validDraftId(candidate)&&localStorage.getItem(draftStorageKey(candidate))===null){id=candidate;break}}
+   if(!id)throw Error();
+   localStorage.setItem(draftStorageKey(id),JSON.stringify(defaults()));
+   location.assign(draftUrl(id));
+  }catch{draftNotice("Could not create a new draft. Your current draft is safe.");}
+ }
+ function switchDraft(){
+  const target=$("draft-select").value;if(target===draftId)return;
+  try{if(target&&(!validDraftId(target)||!draftRecord(localStorage.getItem(draftStorageKey(target))))){draftOptions();draftNotice("That draft is not available in this browser.");return}}catch{draftNotice("Draft storage is unavailable.");$("draft-select").value=draftId;return}
+  if(canLeave())location.assign(draftUrl(target));
+ }
+ $("new-draft").onclick=newDraft;$("draft-select").onchange=switchDraft;
+ window.addEventListener("storage",event=>{if(event.storageArea===localStorage&&(event.key===key||event.key===null||event.key?.startsWith(DRAFT_PREFIX)||event.key===DRAFT_BASE)){draftOptions();if((event.key===key||event.key===null)&&event.newValue!==rawAtLoad)draftNotice("This draft changed in another tab. Reload before editing.");}});
+ draftOptions();
+ if(readFailed)draftNotice("Draft storage could not be read. You can try creating a new draft.");
+ else if(badDraft)draftNotice("That draft is not available in this browser. Original draft opened.");
+
  let hosted=true;
  const hostedProject=()=>({...publicProject(model),botName:$("bot-name").value.trim()||"Site Assistant"});
  const withinPageBudget=project=>new TextEncoder().encode(JSON.stringify(project)).length<=65536;
@@ -179,7 +273,7 @@ if(typeof document!=="undefined"){
   if(document.querySelector(".mobile-preview").getClientRects().length)showStep("preview");
   $("hosted-view").focus();
  };
- $("bot-name").oninput=()=>{pendingFingerprint=null;$("external-bot-name").value=$("bot-name").value;renderPreview()};$("external-bot-name").oninput=()=>{$("bot-name").value=$("external-bot-name").value;renderPreview()};
+ $("bot-name").oninput=()=>{pendingFingerprint=null;$("external-bot-name").value=$("bot-name").value;savePrefs();renderPreview()};$("external-bot-name").oninput=()=>{$("bot-name").value=$("external-bot-name").value;savePrefs();renderPreview()};
  $("mobile").addEventListener("click",()=>device(true));$("desktop").addEventListener("click",()=>device(false));
  function download(filename,content,mime){const url=URL.createObjectURL(new Blob([content],{type:mime}));const a=document.createElement("a");a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);}
  $("site-package").onclick=()=>download("fj-website.zip",sitePackage(model,exportChoice()),"application/zip");
@@ -245,7 +339,7 @@ if(typeof document!=="undefined"){
     const [app,auth,cfg]=await Promise.all([import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js"),import("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js"),import("../firebase-config.js")]);
     const instance=app.getApps().length?app.getApp():app.initializeApp(cfg.firebaseConfig);
     const a=auth.getAuth(instance);
-    await new Promise((resolve,reject)=>{let initial=true;auth.onAuthStateChanged(a,user=>{publishUser=user;clearProfile();clearExternal();if(selectedHost==="boom")loadExternal();else if(selectedHost==="drop")loadDrop();else if(selectedHost==="pages"||selectedHost==="more")loadOAuth();if($("external-assistant").open)loadProfile();if(!initial){publishState=null;$("bot-name").value="Site Assistant";botSettings();}lastRequest=null;$("published-link").hidden=true;$("copy-published").hidden=true;$("create-next-page").hidden=true;$("checkout-link").hidden=true;$("accept-terms").checked=false;$("accept-recurring").checked=false;$("accept-territory").checked=false;if(initial){initial=false;resolve();}else refreshPublish();},reject);});
+    await new Promise((resolve,reject)=>{let initial=true;auth.onAuthStateChanged(a,user=>{publishUser=user;clearProfile();clearExternal();if(selectedHost==="boom")loadExternal();else if(selectedHost==="drop")loadDrop();else if(selectedHost==="pages"||selectedHost==="more")loadOAuth();if($("external-assistant").open)loadProfile();if(!initial){publishState=null;$("bot-name").value=$("external-bot-name").value=prefs.botName??"Site Assistant";botSettings();}lastRequest=null;$("published-link").hidden=true;$("copy-published").hidden=true;$("create-next-page").hidden=true;$("checkout-link").hidden=true;$("accept-terms").checked=false;$("accept-recurring").checked=false;$("accept-territory").checked=false;if(initial){initial=false;resolve();}else refreshPublish();},reject);});
    })();
    return authPromise;
  }
@@ -275,7 +369,7 @@ if(typeof document!=="undefined"){
     }
     if(publishState.capacityFull){renderPublish("FJ hosting is full. Choose another host.");return;}
     if(!publicationReady(publishState)){renderPublish(publishState.reason||"Publishing is unavailable right now. Choose another host.");return;}
-    if(publishState.firstPageFree&&!$("publish-slug").value)$("publish-slug").value="site-"+crypto.randomUUID().slice(0,8);
+    if(publishState.firstPageFree&&!$("publish-slug").value)$("publish-slug").value="site-"+crypto.randomUUID().slice(0,8); if(currentHost()==="fj")savePrefs();
     renderPublish(publishState.review?.state==="declined"?"Declined. Edit and resubmit or choose another host.":publishState.requiresReview?"FJ publishes the submitted page after approval.":publishState.firstPageFree?(publishState.ownerPublishing?"Owner page · free.":"First page · free."):"Extra page · $10/year until cancelled.");
    }catch(e){publishState=null;renderPublish("Publishing unavailable. "+e.message);}
  }
@@ -445,11 +539,12 @@ if(typeof document!=="undefined"){
  $("owner-reviews").ontoggle=()=>{if($("owner-reviews").open)loadReviews()};
  $("load-reviews").onclick=loadReviews;
  $("publish-refresh").addEventListener("click",refreshPublish);
- $("publish-slug").addEventListener("input",()=>{pendingFingerprint=null;renderPublish()});
+ $("publish-slug").addEventListener("input",()=>{pendingFingerprint=null;savePrefs();renderPublish()});
+ for(const id of ["drop-slug","boom-slug","oauth-slug"])$(id).addEventListener("input",savePrefs);
  $("accept-terms").addEventListener("change",()=>renderPublish());
  $("accept-recurring").addEventListener("change",()=>renderPublish());$("accept-territory").addEventListener("change",()=>renderPublish());
  const extraHosts={github:{url:"https://github.com/new",name:"GitHub Pages",summary:"Personal or noncommercial only. Your repository and page are public.",steps:["Create a public repository and upload index.html (Files below).","In Settings → Pages, publish from main / root.","Open the github.io address when deployment finishes."]},netlify:{url:"https://app.netlify.com/drop",name:"Netlify",summary:"Commercial sites allowed. Free monthly credits; sites pause at the limit.",steps:["Sign in to Netlify on Free.","Drop your website ZIP into Netlify Drop.","Open your published netlify.app address. Leave paid options off."]},firebase:{url:"https://console.firebase.google.com/",name:"Firebase Hosting",summary:"Spark plan · static site. Free quota; no paid billing link.",steps:["Create your own Spark Firebase project, then open Hosting.","Follow Firebase Hosting setup and deploy the exported index.html with their CLI.","Open the assigned web.app address. Do not select Blaze."]},neocities:{url:"https://neocities.org/",name:"Neocities",summary:"Ad-free static site on a free subdomain; external features may be limited.",steps:["Create a free Neocities site.","Upload index.html from Files below in the site editor.","Open your neocities.org address. No paid custom domain needed."]},gitlab:{url:"https://gitlab.com/projects/new",name:"GitLab Pages",summary:"Static website on GitLab Free. CI or identity verification may be required.",steps:["Create a GitLab Pages project using its HTML template.","Replace public/index.html with your exported file. Commit the change.","When the Pages pipeline succeeds, open the GitLab Pages URL."]}};
- let selectedHost="fj",externalChallenge=null,externalBusy=false;
+ let selectedHost="fj",lastChosenHost=null,externalChallenge=null,externalBusy=false;
  const externalSiteKey=(provider,slug)=>provider+"-"+slug;
  function externalProject(){return {...publicProject(model),botName:$("external-bot-name").value.trim()||"Site Assistant"}}
  async function prepareAssistant(provider,slug,project,who){
@@ -473,7 +568,7 @@ if(typeof document!=="undefined"){
   try{await connectAuth();const status=await request("/studio/external/status");if(selectedHost!=="drop")return;
    if(!status.connections?.drop){fail();return}
    if(!status.verified){$("drop-state").textContent="Sign in to create a preview.";$("drop-signin").hidden=false;return}
-   $("drop-controls").hidden=false;$("drop-state").textContent="Create a free preview, then claim it on Cloudflare.";if(!$("drop-slug").value)$("drop-slug").value="site-"+crypto.randomUUID().slice(0,8);
+   $("drop-controls").hidden=false;$("drop-state").textContent="Create a free preview, then claim it on Cloudflare.";if(!$("drop-slug").value)$("drop-slug").value="site-"+crypto.randomUUID().slice(0,8);savePrefs();
   }catch{if(selectedHost==="drop")fail()}
  }
  $("drop-cancel").onclick=()=>stopDrop("Cancelled. You can try again.");
@@ -521,7 +616,7 @@ if(typeof document!=="undefined"){
    await connectAuth(); const status=await request("/studio/external/status");if(selectedHost!=="boom")return;
    if(!status.verified){$("external-state").textContent="Sign in with a verified email.";$("external-signin").hidden=false;return;}
    $("boom-controls").hidden=false;$("external-state").textContent="We'll send a code to your verified email.";
-   if(!$("boom-slug").value)$("boom-slug").value="site-"+crypto.randomUUID().slice(0,8);
+   if(!$("boom-slug").value)$("boom-slug").value="site-"+crypto.randomUUID().slice(0,8);savePrefs();
   }catch{$("external-state").textContent="BoomURL cannot publish directly from FJ right now.";}
  }
  async function loadPages(){
@@ -557,7 +652,7 @@ if(typeof document!=="undefined"){
    $("provider-state").hidden=true;$("oauth-panel").hidden=false;
    if(!status.verified){$("oauth-signin").hidden=false;$("oauth-state").textContent="Sign in with a verified email.";return;}
    $("oauth-connect").hidden=false;$("oauth-state").textContent="Connect your account securely.";$("oauth-personal-label").hidden=provider!=="github";
-   if(!$("oauth-slug").value)$("oauth-slug").value="site-"+crypto.randomUUID().slice(0,8);
+   if(!$("oauth-slug").value)$("oauth-slug").value="site-"+crypto.randomUUID().slice(0,8);savePrefs();
   }catch{if(generation===oauthGeneration&&provider===currentProvider())$("oauth-state").textContent="Connection unavailable.";}
  }
  function oauthRequest(provider,action,d){return request("/studio/external/oauth/"+provider+"/"+action,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)});}
@@ -626,9 +721,13 @@ if(typeof document!=="undefined"){
  }
  $("boom-code-request").onclick=()=>boomAction(false);$("boom-send").onclick=()=>boomAction(true);
  function chooseHost(host){
+  const previous=lastChosenHost;
   if(selectedHost!==host||host==="more")clearExternal();selectedHost=host;
-  const selected=host==="more"?$("other-host").value:host;
-  for(const id of ["signin","drop-signin","external-signin","oauth-signin","profile-login"]){const a=$(id);if(a)a.href="/sign-in/?next="+encodeURIComponent("/studio/?step=publish&host="+selected)}
+  const selected=currentHost();
+  const slugField={fj:"publish-slug",drop:"drop-slug",boom:"boom-slug",pages:"oauth-slug",github:"oauth-slug",netlify:"oauth-slug"}[selected];
+  if(slugField&&previous!==null&&selected!==previous)$(slugField).value=prefs.slugs?.[selected]||"";
+  lastChosenHost=selected;savePrefs();
+  for(const id of ["signin","drop-signin","external-signin","oauth-signin","profile-login"]){const a=$(id);if(a)a.href="/sign-in/?next="+encodeURIComponent(draftUrl(draftId,"publish",selected))}
   for(const btn of document.querySelectorAll(".host-choice"))btn.setAttribute("aria-pressed",String(btn.dataset.host===selected));
   $("host-more").setAttribute("aria-pressed",String(host==="more"));
   const fj=host==="fj",drop=host==="drop",pages=host==="pages",boom=host==="boom",more=host==="more";
@@ -645,8 +744,12 @@ if(typeof document!=="undefined"){
  }
  for(const btn of document.querySelectorAll(".host-choice"))btn.onclick=()=>{const id=btn.dataset.host;if(Object.hasOwn(extraHosts,id)){$("other-host").value=id;chooseHost("more");}else chooseHost(id);};
  $("host-more").onclick=()=>chooseHost("more");
- const chosenParam=new URLSearchParams(location.search).get("host");
- if(chosenParam&&document.querySelector(".host-choice[data-host='"+CSS.escape(chosenParam)+"']")){if(Object.hasOwn(extraHosts,chosenParam)){$("other-host").value=chosenParam;chooseHost("more")}else chooseHost(chosenParam)}
+ const chosenParam=badDraft?null:params.get("host"),chosen=DRAFT_HOSTS.includes(chosenParam)?chosenParam:prefs.host||"fj";
+ $("bot-name").value=$("external-bot-name").value=prefs.botName??"Site Assistant";
+ $("publish-slug").value=prefs.slugs?.fj||"";
+ const initialSlugField={drop:"drop-slug",boom:"boom-slug",pages:"oauth-slug",github:"oauth-slug",netlify:"oauth-slug"}[chosen];
+ if(initialSlugField)$(initialSlugField).value=prefs.slugs?.[chosen]||"";
+ if(Object.hasOwn(extraHosts,chosen)){$("other-host").value=chosen;chooseHost("more")}else chooseHost(chosen);
 
  $("other-host").onchange=()=>chooseHost("more");
  function showStep(step,scroll=true){
